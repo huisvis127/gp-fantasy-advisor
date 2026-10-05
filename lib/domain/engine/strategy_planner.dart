@@ -48,6 +48,7 @@ class StrategyPlanner {
         driverIds: [...initialTeam.driverIds],
         constructorIds: [...initialTeam.constructorIds],
         bank: initialTeam.remainingBudgetMillions,
+        freeTransfers: initialTeam.freeTransfersAvailable,
         prices: initialPrices,
         histories: histories,
         rounds: const [],
@@ -81,6 +82,7 @@ class StrategyPlanner {
           driverPredictions: drivers,
           constructorPredictions: constructors,
           remainingBudgetMillions: state.bank,
+          freeTransfersAvailable: state.freeTransfers,
           candidatesPerTransferCount: 2,
         );
         for (final candidate in candidates) {
@@ -153,6 +155,9 @@ class StrategyPlanner {
               driverIds: nextDrivers,
               constructorIds: nextConstructors,
               bank: nextBank,
+              freeTransfers: candidate.numberOfTransfers < state.freeTransfers
+                  ? 3
+                  : 2,
               prices: nextPrices,
               histories: nextHistories,
               rounds: [...state.rounds, plannedRound],
@@ -169,7 +174,7 @@ class StrategyPlanner {
         final constructors = [...state.constructorIds]..sort();
         final key =
             '${drivers.join(',')}|${constructors.join(',')}|'
-            '${state.bank.toStringAsFixed(2)}';
+            '${state.bank.toStringAsFixed(2)}|${state.freeTransfers}';
         final previous = deduplicated[key];
         if (previous == null || state.objective > previous.objective) {
           deduplicated[key] = state;
@@ -218,11 +223,11 @@ class StrategyPlanner {
       if (!used.contains('wildcard'))
         ChipAdvice(
           chip: 'Wildcard',
-          level: transferCount >= 3
+          level: first.transferPenalty < 0
               ? ChipRecommendationLevel.use
               : ChipRecommendationLevel.hold,
           score: (transferCount * 30).clamp(10, 100).toInt(),
-          reason: transferCount >= 3
+          reason: first.transferPenalty < 0
               ? 'El plan necesita $transferCount cambios; evita penalizaciones.'
               : 'El equipo se puede corregir con los cambios gratuitos.',
         ),
@@ -293,6 +298,9 @@ class StrategyPlanner {
         top10Probability: prediction.top10Probability,
         priceMillions: price,
         breakdown: prediction.breakdown,
+        expectedQualifyingPosition: prediction.expectedQualifyingPosition,
+        expectedRacePosition: prediction.expectedRacePosition,
+        expectedSprintPosition: prediction.expectedSprintPosition,
       );
 
   double _teamCost(List<String> ids, List<AssetPrediction> predictions) {
@@ -311,6 +319,7 @@ class _PlanState {
     required this.driverIds,
     required this.constructorIds,
     required this.bank,
+    required this.freeTransfers,
     required this.prices,
     required this.histories,
     required this.rounds,
@@ -321,6 +330,7 @@ class _PlanState {
   final List<String> driverIds;
   final List<String> constructorIds;
   final double bank;
+  final int freeTransfers;
   final Map<String, double> prices;
   final Map<String, List<int>> histories;
   final List<PlannedRound> rounds;

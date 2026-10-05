@@ -90,6 +90,32 @@ void main() {
     expect(sprint - regular, closeTo(8.75, .001));
   });
 
+  test('expone posiciones esperadas de clasificación y carrera', () {
+    final engine = PredictionEngine(
+      _weights,
+      ScoringTable.fromJson(_scoringJson()),
+    );
+    final regular = engine
+        .predictDrivers(
+          drivers: [_driver()],
+          currentPricesMillions: const {'d1': 20},
+          isSprintWeekend: false,
+        )
+        .single;
+    final sprint = engine
+        .predictDrivers(
+          drivers: [_driver()],
+          currentPricesMillions: const {'d1': 20},
+          isSprintWeekend: true,
+        )
+        .single;
+
+    expect(regular.expectedQualifyingPosition, 1);
+    expect(regular.expectedRacePosition, 1);
+    expect(regular.expectedSprintPosition, isNull);
+    expect(sprint.expectedSprintPosition, 1);
+  });
+
   test('combina riesgo de DNF del piloto y del constructor', () {
     final engine = PredictionEngine(
       _weights,

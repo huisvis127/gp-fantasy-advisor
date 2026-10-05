@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'dart:async';
+import 'dart:ui' show PlatformDispatcher;
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/date_symbol_data_local.dart';
@@ -10,16 +12,39 @@ import 'core/providers.dart' show remoteConfigProvider;
 import 'core/remote_config.dart';
 import 'core/theme.dart';
 import 'core/app_appearance.dart';
+import 'core/advisor_history.dart';
+import 'core/local_diagnostics.dart';
 import 'ui/screens/root_shell.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await initializeDateFormatting('es');
   final remoteConfig = await RemoteConfig.load();
+  final diagnostics = LocalDiagnostics();
+  final originalFlutterError = FlutterError.onError;
+  FlutterError.onError = (details) {
+    originalFlutterError?.call(details);
+    unawaited(
+      diagnostics
+          .recordError('flutter', details.exception)
+          .catchError((Object _) {}),
+    );
+  };
+  final originalPlatformError = PlatformDispatcher.instance.onError;
+  PlatformDispatcher.instance.onError = (error, stack) {
+    unawaited(
+      diagnostics.recordError('async', error).catchError((Object _) {}),
+    );
+    return originalPlatformError?.call(error, stack) ?? false;
+  };
 
   runApp(
     ProviderScope(
-      overrides: [remoteConfigProvider.overrideWithValue(remoteConfig)],
+      overrides: [
+        remoteConfigProvider.overrideWithValue(remoteConfig),
+        localDiagnosticsProvider.overrideWithValue(diagnostics),
+      ],
+      observers: [DiagnosticsObserver(diagnostics)],
       child: const GpFantasyAdvisorApp(),
     ),
   );
@@ -52,6 +77,35 @@ class _GpFantasyAdvisorAppState extends ConsumerState<GpFantasyAdvisorApp> {
     Theme.of(context);
     final languageCode = ref.watch(appLocaleProvider);
     AppColors.brightness = ref.watch(appAppearanceProvider);
+    ref.watch(automaticAdvisorCaptureProvider);
+    ref.listen(liveFantasyProvider, (previous, next) {
+      final before = previous?.valueOrNull;
+      final after = next.valueOrNull;
+      if (after != null &&
+          (before?.deadline != after.deadline ||
+              before?.round != after.round ||
+              before?.season != after.season)) {
+        unawaited(
+          ref
+              .read(alertSettingsProvider.notifier)
+              .refreshSchedule()
+              .catchError((Object _) {}),
+        );
+      }
+    });
+    ref.listen(syncControllerProvider, (previous, next) {
+      if (previous?.syncing == true && !next.syncing && next.hasWarnings) {
+        unawaited(
+          ref
+              .read(localDiagnosticsProvider)
+              .recordError(
+                'sync',
+                next.fatalError ?? next.report!.errors.join(' '),
+              )
+              .catchError((Object _) {}),
+        );
+      }
+    });
     ref.listen(driverPredictionsProvider, (previous, next) {
       next.whenData((predictions) {
         final stage =
@@ -80,6 +134,26 @@ class _GpFantasyAdvisorAppState extends ConsumerState<GpFantasyAdvisorApp> {
         GlobalCupertinoLocalizations.delegate,
       ],
       home: const RootShell(),
+    );
+  }
+}
+
+class DiagnosticsObserver extends ProviderObserver {
+  DiagnosticsObserver(this.diagnostics);
+  final LocalDiagnostics diagnostics;
+
+  @override
+  void providerDidFail(
+    ProviderBase<Object?> provider,
+    Object error,
+    StackTrace stackTrace,
+    ProviderContainer container,
+  ) {
+    // Provider names are identifiers from app source; no private request data.
+    unawaited(
+      diagnostics
+          .recordError(provider.name ?? 'provider', error)
+          .catchError((Object _) {}),
     );
   }
 }

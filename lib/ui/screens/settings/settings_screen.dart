@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 
 import '../../../core/app_providers.dart';
 import '../../../core/app_locale.dart';
 import '../../../core/alert_settings.dart';
+import '../../../core/local_diagnostics.dart';
 import '../../../core/theme.dart';
 import '../../../core/app_appearance.dart';
 import '../../widgets/ref_widgets.dart';
@@ -21,6 +23,9 @@ class SettingsScreen extends ConsumerWidget {
     Theme.of(context);
     final sync = ref.watch(syncControllerProvider);
     final alerts = ref.watch(alertSettingsProvider);
+    final live = ref.watch(liveFantasyProvider);
+    final diagnosticsEnabled = ref.watch(localDiagnosticsEnabledProvider);
+    final diagnosticsRevision = ref.watch(localDiagnosticsRevisionProvider);
     final languageCode = ref.watch(appLocaleProvider);
     final strings = AppStrings(languageCode);
 
@@ -125,22 +130,22 @@ class SettingsScreen extends ConsumerWidget {
               children: [
                 const SectionHead(
                   kicker: 'Recordatorios',
-                  title: 'Alertas de cierre',
+                  title: 'Avisos de F1 Fantasy',
                 ),
                 const SizedBox(height: 7),
                 Text(
-                  'Recibe avisos locales 24 horas y 1 hora antes del cierre '
-                  'oficial. No requiere cuenta ni servidor.',
+                  'Los avisos usan el cierre oficial del feed de F1 Fantasy y '
+                  'se programan en la hora local de este dispositivo.',
                   style: AppText.body(12, color: AppColors.textSecondary),
                 ),
                 const SizedBox(height: 8),
                 SwitchListTile.adaptive(
                   contentPadding: EdgeInsets.zero,
                   title: Text(
-                    'Avisarme antes del cierre',
+                    'Avisarme antes del cierre oficial',
                     style: AppText.body(13, weight: FontWeight.w700),
                   ),
-                  value: alerts.valueOrNull ?? false,
+                  value: alerts.valueOrNull?.enabled ?? false,
                   onChanged: alerts.isLoading
                       ? null
                       : (value) async {
@@ -159,6 +164,259 @@ class SettingsScreen extends ConsumerWidget {
                         },
                   activeThumbColor: AppColors.lime,
                 ),
+                if (alerts.valueOrNull case final config?) ...[
+                  const Divider(height: 20),
+                  Text(
+                    'Cuándo avisar',
+                    style: AppText.body(13, weight: FontWeight.w700),
+                  ),
+                  const SizedBox(height: 8),
+                  SegmentedButton<ReminderMode>(
+                    segments: const [
+                      ButtonSegment(
+                        value: ReminderMode.beforeDeadline,
+                        label: Text('Antes del cierre'),
+                      ),
+                      ButtonSegment(
+                        value: ReminderMode.localTime,
+                        label: Text('Hora fija local'),
+                      ),
+                    ],
+                    selected: {config.mode},
+                    onSelectionChanged: (selection) => ref
+                        .read(alertSettingsProvider.notifier)
+                        .updatePreferences(
+                          config.copyWith(mode: selection.first),
+                        ),
+                  ),
+                  if (config.mode == ReminderMode.beforeDeadline) ...[
+                    const SizedBox(height: 10),
+                    Wrap(
+                      spacing: 6,
+                      children: [
+                        for (final hours in [24, 12, 3, 1])
+                          FilterChip(
+                            label: Text(
+                              hours >= 24 ? '24 h antes' : '$hours h antes',
+                            ),
+                            selected: config.leadHours.contains(hours),
+                            onSelected: (selected) {
+                              final leads = [...config.leadHours];
+                              if (selected) {
+                                leads.add(hours);
+                              } else {
+                                leads.remove(hours);
+                              }
+                              leads.sort((a, b) => b.compareTo(a));
+                              ref
+                                  .read(alertSettingsProvider.notifier)
+                                  .updatePreferences(
+                                    config.copyWith(leadHours: leads),
+                                  );
+                            },
+                          ),
+                      ],
+                    ),
+                  ] else ...[
+                    const SizedBox(height: 10),
+                    OutlinedButton.icon(
+                      icon: const Icon(Icons.schedule_rounded),
+                      label: Text(
+                        'Elegir hora · ${config.hour.toString().padLeft(2, '0')}:${config.minute.toString().padLeft(2, '0')}',
+                      ),
+                      onPressed: () async {
+                        final picked = await showTimePicker(
+                          context: context,
+                          initialTime: TimeOfDay(
+                            hour: config.hour,
+                            minute: config.minute,
+                          ),
+                        );
+                        if (picked != null) {
+                          await ref
+                              .read(alertSettingsProvider.notifier)
+                              .updatePreferences(
+                                config.copyWith(
+                                  hour: picked.hour,
+                                  minute: picked.minute,
+                                ),
+                              );
+                        }
+                      },
+                    ),
+                  ],
+                  const SizedBox(height: 9),
+                  Text(switch (live.valueOrNull?.deadline) {
+                    final deadline? =>
+                      config.occurrences(deadline).isEmpty
+                          ? 'No hay avisos futuros para programar en este momento.'
+                          : 'Próximo cierre: ${live.valueOrNull!.meetingName}\n${config.occurrences(deadline).map((date) => DateFormat('EEE d MMM, HH:mm').format(date)).join(' · ')}',
+                    _ => 'Cargando el próximo cierre oficial…',
+                  }, style: AppText.body(11.5, color: AppColors.textTertiary)),
+                  if (config.enabled)
+                    TextButton.icon(
+                      onPressed: () async {
+                        try {
+                          await ref
+                              .read(alertServiceProvider)
+                              .showTestNotification();
+                          if (context.mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text(
+                                  'Aviso de prueba enviado a este dispositivo.',
+                                ),
+                              ),
+                            );
+                          }
+                        } catch (error) {
+                          await ref
+                              .read(localDiagnosticsProvider)
+                              .recordError('reminders', error);
+                        }
+                      },
+                      icon: const Icon(Icons.notifications_active_outlined),
+                      label: const Text('Enviar aviso de prueba'),
+                    ),
+                ],
+              ],
+            ),
+          ),
+          const SizedBox(height: 14),
+          RefCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const SectionHead(
+                  kicker: 'Privacidad',
+                  title: 'Diagnóstico local',
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  'Opcional: cuenta las aperturas de pestañas y guarda hasta 20 errores recientes para ayudarte a detectar problemas. Todo queda en este dispositivo; no hay telemetría ni envío a servidores.',
+                  style: AppText.body(12, color: AppColors.textSecondary),
+                ),
+                SwitchListTile.adaptive(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(
+                    'Guardar uso y errores en este dispositivo',
+                    style: AppText.body(13, weight: FontWeight.w700),
+                  ),
+                  value: diagnosticsEnabled.valueOrNull ?? false,
+                  onChanged: diagnosticsEnabled.isLoading
+                      ? null
+                      : (value) => ref
+                            .read(localDiagnosticsEnabledProvider.notifier)
+                            .setEnabled(value),
+                  activeThumbColor: AppColors.lime,
+                ),
+                if (diagnosticsEnabled.valueOrNull ?? false) ...[
+                  FutureBuilder<Map<String, dynamic>>(
+                    key: ValueKey(diagnosticsRevision),
+                    future: ref.read(localDiagnosticsProvider).snapshot(),
+                    builder: (context, snapshot) {
+                      final data = snapshot.data;
+                      final counts = Map<String, dynamic>.from(
+                        data?['counts'] as Map? ?? {},
+                      );
+                      final seconds = Map<String, dynamic>.from(
+                        data?['seconds'] as Map? ?? {},
+                      );
+                      final errors = List<dynamic>.from(
+                        data?['errors'] as List? ?? [],
+                      );
+                      final labels = {
+                        'settings': 'Ajustes',
+                        'summary': 'Resumen',
+                        'analysis': 'Análisis',
+                        'fantasy': 'Fantasy',
+                        'circuit': 'Circuito',
+                        'league': 'Liga',
+                        'fantasy.ideal': 'Fantasy · Ideal',
+                        'fantasy.my_team': 'Fantasy · Mi equipo',
+                        'fantasy.market': 'Fantasy · Mercado',
+                        'fantasy.plan': 'Fantasy · Plan',
+                        'fantasy.live': 'Fantasy · Directo',
+                        'fantasy.history': 'Fantasy · Historial',
+                      };
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            counts.isEmpty
+                                ? 'Aún no hay aperturas registradas.'
+                                : counts.entries
+                                      .map(
+                                        (e) =>
+                                            '${labels[e.key] ?? e.key}: ${e.value} · ${_formatLocalDuration((seconds[e.key] as num?)?.toInt() ?? 0)}',
+                                      )
+                                      .join('\n'),
+                            style: AppText.body(
+                              11.5,
+                              color: AppColors.textTertiary,
+                            ),
+                          ),
+                          if (errors.isNotEmpty) ...[
+                            const SizedBox(height: 10),
+                            Text(
+                              'Problemas recientes',
+                              style: AppText.body(12, weight: FontWeight.w700),
+                            ),
+                            const SizedBox(height: 4),
+                            for (final error in errors.reversed.take(3))
+                              Padding(
+                                padding: const EdgeInsets.only(bottom: 4),
+                                child: Text(
+                                  '${error['source']} · ${error['message']}',
+                                  style: AppText.body(
+                                    11,
+                                    color: AppColors.textTertiary,
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ],
+                      );
+                    },
+                  ),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 8,
+                    children: [
+                      OutlinedButton.icon(
+                        onPressed: () async {
+                          await Clipboard.setData(
+                            ClipboardData(
+                              text: await ref
+                                  .read(localDiagnosticsProvider)
+                                  .exportText(),
+                            ),
+                          );
+                          if (context.mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text(
+                                  'Diagnóstico copiado al portapapeles.',
+                                ),
+                              ),
+                            );
+                          }
+                        },
+                        icon: const Icon(Icons.copy_rounded),
+                        label: const Text('Copiar diagnóstico'),
+                      ),
+                      TextButton(
+                        onPressed: () async {
+                          await ref.read(localDiagnosticsProvider).clear();
+                          ref
+                              .read(localDiagnosticsRevisionProvider.notifier)
+                              .state++;
+                        },
+                        child: const Text('Borrar datos locales'),
+                      ),
+                    ],
+                  ),
+                ],
               ],
             ),
           ),
@@ -235,5 +493,11 @@ class SettingsScreen extends ConsumerWidget {
         ],
       ),
     );
+  }
+
+  String _formatLocalDuration(int seconds) {
+    if (seconds < 60) return '${seconds}s';
+    final minutes = seconds ~/ 60;
+    return minutes < 60 ? '${minutes}m' : '${minutes ~/ 60}h ${minutes % 60}m';
   }
 }

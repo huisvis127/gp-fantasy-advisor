@@ -353,9 +353,43 @@ class _PredictionsScreenState extends ConsumerState<PredictionsScreen> {
             _probPill('TOP 10', pred.top10Probability),
           ],
         ),
+        if (pred.expectedQualifyingPosition != null ||
+            pred.expectedRacePosition != null) ...[
+          const SizedBox(height: 8),
+          Text(
+            'POSICIÓN ESPERADA POR EL MODELO',
+            style: AppText.mono(8.5, color: AppColors.textTertiary),
+          ),
+          const SizedBox(height: 4),
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              if (pred.expectedQualifyingPosition case final position?)
+                _positionPill('Clasificación', position),
+              if (pred.expectedRacePosition case final position?)
+                _positionPill('Carrera', position),
+              if (pred.expectedSprintPosition case final position?)
+                _positionPill('Sprint', position),
+            ],
+          ),
+        ],
       ],
     );
   }
+
+  Widget _positionPill(String label, double position) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+    decoration: BoxDecoration(
+      color: AppColors.glassFill,
+      border: Border.all(color: AppColors.border1),
+      borderRadius: BorderRadius.circular(99),
+    ),
+    child: Text(
+      '$label · P${position.toStringAsFixed(1)}',
+      style: AppText.mono(8.5, color: AppColors.textSecondary),
+    ),
+  );
 
   Widget _probPill(String label, double prob) {
     return Container(

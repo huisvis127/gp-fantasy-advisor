@@ -78,6 +78,10 @@ class PredictionEngine {
     for (var i = 0; i < drivers.length; i++) {
       final ctx = drivers[i];
       final positionProbs = positionMatrix[i];
+      final expectedRacePosition = _expectedPosition(positionProbs);
+      final expectedQualifyingPosition = _expectedPosition(
+        qualifyingPositionMatrix[i],
+      );
       final podiumProb = positionProbs.length >= 3
           ? positionProbs[0] + positionProbs[1] + positionProbs[2]
           : 0.0;
@@ -116,11 +120,22 @@ class PredictionEngine {
           top10Probability: top10Prob,
           priceMillions: currentPricesMillions[ctx.driverId] ?? 0,
           breakdown: breakdowns[ctx.driverId]!,
+          expectedQualifyingPosition: expectedQualifyingPosition,
+          expectedRacePosition: expectedRacePosition,
+          expectedSprintPosition: isSprintWeekend
+              ? expectedRacePosition
+              : null,
         ),
       );
     }
     return predictions;
   }
+
+  double _expectedPosition(List<double> probabilities) =>
+      probabilities.indexed.fold<double>(
+        0,
+        (sum, entry) => sum + (entry.$1 + 1) * entry.$2,
+      );
 
   Map<String, double> _extractFeatures(
     DriverContext ctx, {

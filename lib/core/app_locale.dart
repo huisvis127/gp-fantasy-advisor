@@ -69,7 +69,8 @@ const _translations = <String, Map<String, String>>{
     'live': 'Directo',
     'strategy': 'Estrategia',
     'your_game': 'Tu juego',
-    'your_game_sub': 'Construye, compara y decide.',
+    'your_game_sub':
+        '5 pilotos + 2 constructores · boost ×2. Los constructores puntúan con ambos pilotos.',
     'manual_imported': 'PLANTILLA BASE',
     'my_team': 'Mi equipo',
     'team_intro': 'Toca un activo para cambiarlo o importa tu equipo.',
@@ -123,7 +124,8 @@ const _translations = <String, Map<String, String>>{
     'live': 'Live',
     'strategy': 'Strategy',
     'your_game': 'Your game',
-    'your_game_sub': 'Build, compare and decide.',
+    'your_game_sub':
+        '5 drivers + 2 constructors · ×2 boost. Constructors score through both drivers.',
     'manual_imported': 'BASE LINE-UP',
     'my_team': 'My team',
     'team_intro': 'Tap an asset to replace it or import your team.',
@@ -177,7 +179,8 @@ const _translations = <String, Map<String, String>>{
     'live': 'Live',
     'strategy': 'Strategia',
     'your_game': 'Il tuo gioco',
-    'your_game_sub': 'Crea, confronta e decidi.',
+    'your_game_sub':
+        '5 piloti + 2 costruttori · boost ×2. I costruttori includono entrambi i piloti.',
     'manual_imported': 'FORMAZIONE BASE',
     'my_team': 'La mia squadra',
     'team_intro': 'Tocca un elemento per cambiarlo o importa la squadra.',
@@ -231,7 +234,8 @@ const _translations = <String, Map<String, String>>{
     'live': 'Live',
     'strategy': 'Strategie',
     'your_game': 'Dein Spiel',
-    'your_game_sub': 'Bauen, vergleichen, entscheiden.',
+    'your_game_sub':
+        '5 Fahrer + 2 Konstrukteure · ×2 Boost. Beide Fahrer zählen für den Konstrukteur.',
     'manual_imported': 'BASISAUFSTELLUNG',
     'my_team': 'Mein Team',
     'team_intro': 'Tippe zum Wechseln oder importiere dein Team.',
@@ -285,7 +289,8 @@ const _translations = <String, Map<String, String>>{
     'live': 'Langsung',
     'strategy': 'Strategi',
     'your_game': 'Permainan Anda',
-    'your_game_sub': 'Susun, bandingkan, putuskan.',
+    'your_game_sub':
+        '5 pembalap + 2 konstruktor · boost ×2. Kedua pembalap menyumbang poin konstruktor.',
     'manual_imported': 'SUSUNAN DASAR',
     'my_team': 'Tim saya',
     'team_intro': 'Ketuk aset untuk mengganti atau impor tim Anda.',

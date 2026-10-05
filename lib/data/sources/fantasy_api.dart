@@ -53,23 +53,32 @@ class FantasyApi {
     for (var round = firstRound; round <= currentRound; round++) {
       final assets = await _getOfficialAssetsForGameDay(round);
       final prices = _pricesFromAssets(assets, season: season, round: round);
-      final points = assets.map((json) {
-        final isConstructor = json['is_constructor'] == true;
-        final rawPoints = json['GamedayPoints'] ?? json['gameday_points'] ?? 0;
-        return FantasyPoints(
-          assetId: json['canonical_id'].toString(),
-          assetType: isConstructor
-              ? FantasyAssetType.constructor
-              : FantasyAssetType.driver,
-          season: season,
-          round: round,
-          points:
-              (rawPoints is num
-                      ? rawPoints
-                      : double.tryParse(rawPoints.toString()) ?? 0)
-                  .round(),
-        );
-      }).toList();
+      final points = assets
+          .where((json) {
+            final raw = json['GamedayPoints'] ?? json['gameday_points'];
+            final value = raw is num
+                ? raw.toDouble()
+                : double.tryParse(raw?.toString() ?? '');
+            return value != null && value.isFinite;
+          })
+          .map((json) {
+            final isConstructor = json['is_constructor'] == true;
+            final rawPoints = json['GamedayPoints'] ?? json['gameday_points'];
+            return FantasyPoints(
+              assetId: json['canonical_id'].toString(),
+              assetType: isConstructor
+                  ? FantasyAssetType.constructor
+                  : FantasyAssetType.driver,
+              season: season,
+              round: round,
+              points:
+                  (rawPoints is num
+                          ? rawPoints
+                          : double.tryParse(rawPoints.toString()) ?? 0)
+                      .round(),
+            );
+          })
+          .toList();
       snapshots.add(
         FantasyRoundSnapshot(
           season: season,

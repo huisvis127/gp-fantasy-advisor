@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
+import 'dart:math' as math;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/app_locale.dart';
 import '../../../core/theme.dart';
+import '../../../core/local_diagnostics.dart';
+import '../../../core/fantasy_navigation.dart';
 import '../../widgets/ref_widgets.dart';
 import '../../widgets/lazy_tab_stack.dart';
 import '../ideal/ideal_screen.dart';
@@ -10,6 +13,7 @@ import '../my_team/my_team_screen.dart';
 import '../market/market_screen.dart';
 import '../strategy/strategy_screen.dart';
 import '../live/live_screen.dart';
+import 'history_screen.dart';
 
 /// Reúne las dos herramientas de juego en la pestaña Fantasy, igual que la
 /// aplicación de referencia: propuesta óptima y equipo real del usuario.
@@ -44,16 +48,32 @@ class _FantasyScreenState extends ConsumerState<FantasyScreen> {
                 style: AppText.body(12, color: AppColors.textSecondary),
               ),
               const SizedBox(height: 12),
-              SubTabs(
-                labels: [
-                  strings.t('ideal'),
-                  strings.t('team'),
-                  strings.t('market'),
-                  strings.t('plan'),
-                  strings.t('live'),
-                ],
-                selectedIndex: _tab,
-                onSelected: (value) => setState(() => _tab = value),
+              LayoutBuilder(
+                builder: (context, constraints) => SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: SizedBox(
+                    width: math.max(570, constraints.maxWidth),
+                    child: SubTabs(
+                      labels: [
+                        strings.t('ideal'),
+                        strings.t('team'),
+                        strings.t('market'),
+                        strings.t('plan'),
+                        strings.t('live'),
+                        'Historial',
+                      ],
+                      selectedIndex: _tab,
+                      onSelected: (value) {
+                        if (_tab == value) return;
+                        setState(() => _tab = value);
+                        ref.read(fantasySubtabProvider.notifier).state = value;
+                        ref
+                            .read(localDiagnosticsProvider)
+                            .recordTab('fantasy.${fantasyTabIds[value]}');
+                      },
+                    ),
+                  ),
+                ),
               ),
               const SizedBox(height: 2),
             ],
@@ -68,6 +88,7 @@ class _FantasyScreenState extends ConsumerState<FantasyScreen> {
               MarketScreen(),
               StrategyScreen(),
               LiveScreen(),
+              HistoryScreen(),
             ],
           ),
         ),

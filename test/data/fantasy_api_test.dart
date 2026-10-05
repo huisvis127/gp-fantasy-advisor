@@ -7,6 +7,8 @@ import 'package:gp_fantasy_advisor/data/sources/fantasy_api.dart';
 import 'package:gp_fantasy_advisor/domain/models/fantasy_price.dart';
 
 class _FeedAdapter implements HttpClientAdapter {
+  _FeedAdapter({this.withPoints = false});
+  final bool withPoints;
   final paths = <String>[];
 
   @override
@@ -42,6 +44,7 @@ class _FeedAdapter implements HttpClientAdapter {
                   'Value': 30.0,
                   'FUllName': 'Andrea Kimi Antonelli',
                   'TeamName': 'Mercedes',
+                  if (withPoints) 'GamedayPoints': 0,
                 },
                 {
                   'PlayerId': '101',
@@ -50,6 +53,7 @@ class _FeedAdapter implements HttpClientAdapter {
                   'Value': 28.0,
                   'FUllName': 'Mercedes',
                   'TeamName': 'Mercedes',
+                  if (withPoints) 'GamedayPoints': 32,
                 },
               ],
             },
@@ -107,9 +111,23 @@ void main() {
     expect(snapshots.map((item) => item.round), [8, 9, 10]);
     expect(snapshots.last.isCurrent, isTrue);
     expect(snapshots.first.prices, hasLength(2));
-    expect(snapshots.first.points, hasLength(2));
+    expect(snapshots.first.points, isEmpty);
     expect(adapter.paths, hasLength(4));
   });
+
+  test(
+    'missing official points remain unavailable while published zero is valid',
+    () async {
+      final api = FantasyApi(
+        Dio()..httpClientAdapter = _FeedAdapter(withPoints: true),
+        publicBaseUrl: 'https://fantasy.formula1.com',
+      );
+      final snapshots = await api.getRecentRoundSnapshots(2026);
+      expect(snapshots.first.points, hasLength(2));
+      expect(snapshots.first.points.first.points, 0);
+      expect(snapshots.first.points.last.points, 32);
+    },
+  );
 
   test(
     'construye la clasificación provisional desde el feed oficial',

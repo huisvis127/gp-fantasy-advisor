@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/app_providers.dart';
+import '../../core/local_diagnostics.dart';
+import '../../core/fantasy_navigation.dart';
 import '../../core/app_locale.dart';
 import '../../core/theme.dart';
 import '../widgets/ref_widgets.dart';
@@ -23,8 +25,52 @@ class RootShell extends ConsumerStatefulWidget {
   ConsumerState<RootShell> createState() => _RootShellState();
 }
 
-class _RootShellState extends ConsumerState<RootShell> {
+class _RootShellState extends ConsumerState<RootShell>
+    with WidgetsBindingObserver {
   int _index = 0;
+  bool _diagnosticsReady = false;
+  bool _settingsOpen = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    final diagnostics = ref.read(localDiagnosticsProvider);
+    if (state == AppLifecycleState.resumed) {
+      diagnostics.resumeLastTab();
+      final last = ref.read(syncControllerProvider).lastSync;
+      if (last == null ||
+          DateTime.now().difference(last) > const Duration(minutes: 1)) {
+        ref.read(syncControllerProvider.notifier).syncNow();
+      }
+    } else if (state == AppLifecycleState.inactive ||
+        state == AppLifecycleState.paused ||
+        state == AppLifecycleState.detached) {
+      diagnostics.pauseActiveTab();
+    }
+  }
+
+  void _recordTab(int index) {
+    _recordTabId(_tabs[index].$1);
+    if (index == 2) {
+      final subtab = ref.read(fantasySubtabProvider);
+      _recordTabId('fantasy.${fantasyTabIds[subtab]}');
+    }
+  }
+
+  void _recordTabId(String tabId) {
+    ref.read(localDiagnosticsProvider).recordTab(tabId);
+  }
 
   static const _tabs = [
     ('summary', Icons.speed_rounded),
@@ -45,6 +91,28 @@ class _RootShellState extends ConsumerState<RootShell> {
   @override
   Widget build(BuildContext context) {
     Theme.of(context);
+    ref.listen(localDiagnosticsEnabledProvider, (previous, next) {
+      final isEnabled = next.valueOrNull ?? false;
+      if (!_diagnosticsReady) {
+        _diagnosticsReady = true;
+        if (isEnabled) {
+          ref.read(localDiagnosticsProvider).startSession(_tabs[_index].$1);
+        }
+      } else if (isEnabled && previous?.valueOrNull != true) {
+        _recordTabId(_settingsOpen ? 'settings' : _tabs[_index].$1);
+      }
+    });
+    final diagnosticsEnabled = ref.watch(localDiagnosticsEnabledProvider);
+    if (!_diagnosticsReady && diagnosticsEnabled.hasValue) {
+      _diagnosticsReady = true;
+      if (diagnosticsEnabled.valueOrNull == true) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) {
+            ref.read(localDiagnosticsProvider).startSession(_tabs[_index].$1);
+          }
+        });
+      }
+    }
     final selectedRace = ref.watch(selectedRaceProvider).valueOrNull;
     final strings = AppStrings(ref.watch(appLocaleProvider));
 
@@ -102,11 +170,20 @@ class _RootShellState extends ConsumerState<RootShell> {
                       IconButton(
                         tooltip: strings.t('settings'),
                         visualDensity: VisualDensity.compact,
-                        onPressed: () => Navigator.of(context).push(
-                          MaterialPageRoute(
-                            builder: (_) => const SettingsScreen(),
-                          ),
-                        ),
+                        onPressed: () async {
+                          _settingsOpen = true;
+                          _recordTabId('settings');
+                          try {
+                            await Navigator.of(context).push<void>(
+                              MaterialPageRoute<void>(
+                                builder: (_) => const SettingsScreen(),
+                              ),
+                            );
+                          } finally {
+                            _settingsOpen = false;
+                          }
+                          if (mounted) _recordTab(_index);
+                        },
                         icon: Icon(
                           Icons.settings_rounded,
                           size: 19,
@@ -139,7 +216,11 @@ class _RootShellState extends ConsumerState<RootShell> {
                   Expanded(
                     child: GestureDetector(
                       behavior: HitTestBehavior.opaque,
-                      onTap: () => setState(() => _index = i),
+                      onTap: () {
+                        if (i == _index) return;
+                        setState(() => _index = i);
+                        _recordTab(i);
+                      },
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [

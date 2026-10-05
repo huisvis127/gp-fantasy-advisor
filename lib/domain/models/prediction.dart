@@ -10,6 +10,9 @@ class AssetPrediction {
     required this.top10Probability,
     required this.priceMillions,
     required this.breakdown,
+    this.expectedQualifyingPosition,
+    this.expectedRacePosition,
+    this.expectedSprintPosition,
   });
 
   final String assetId;
@@ -21,6 +24,12 @@ class AssetPrediction {
 
   /// Nombre de feature -> valor normalizado 0-100, para el desglose "por qué".
   final Map<String, double> breakdown;
+
+  /// Expected finishing positions from the model's position distributions.
+  /// Sprint is null when the selected Grand Prix has no Sprint.
+  final double? expectedQualifyingPosition;
+  final double? expectedRacePosition;
+  final double? expectedSprintPosition;
 
   /// Puntos-por-valor, equivalente a `scorePerValue` de la app de referencia.
   double get pointsPerValue =>

@@ -190,6 +190,7 @@ class _BranchingOptimizer extends TeamOptimizer {
     required double remainingBudgetMillions,
     int maxTransfersToConsider = 3,
     int extraTransferPenalty = -10,
+    int freeTransfersAvailable = 2,
     int candidatesPerTransferCount = 2,
   }) {
     final byId = {

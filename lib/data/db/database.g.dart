@@ -775,6 +775,18 @@ class $RacesTable extends Races with TableInfo<$RacesTable, RaceRow> {
     ),
     defaultValue: const Constant(false),
   );
+  static const VerificationMeta _sessionScheduleJsonMeta =
+      const VerificationMeta('sessionScheduleJson');
+  @override
+  late final GeneratedColumn<String> sessionScheduleJson =
+      GeneratedColumn<String>(
+        'session_schedule_json',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+        defaultValue: const Constant('[]'),
+      );
   @override
   List<GeneratedColumn> get $columns => [
     season,
@@ -785,6 +797,7 @@ class $RacesTable extends Races with TableInfo<$RacesTable, RaceRow> {
     country,
     date,
     hasSprint,
+    sessionScheduleJson,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -863,6 +876,15 @@ class $RacesTable extends Races with TableInfo<$RacesTable, RaceRow> {
         hasSprint.isAcceptableOrUnknown(data['has_sprint']!, _hasSprintMeta),
       );
     }
+    if (data.containsKey('session_schedule_json')) {
+      context.handle(
+        _sessionScheduleJsonMeta,
+        sessionScheduleJson.isAcceptableOrUnknown(
+          data['session_schedule_json']!,
+          _sessionScheduleJsonMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -904,6 +926,10 @@ class $RacesTable extends Races with TableInfo<$RacesTable, RaceRow> {
         DriftSqlType.bool,
         data['${effectivePrefix}has_sprint'],
       )!,
+      sessionScheduleJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}session_schedule_json'],
+      )!,
     );
   }
 
@@ -922,6 +948,7 @@ class RaceRow extends DataClass implements Insertable<RaceRow> {
   final String country;
   final DateTime date;
   final bool hasSprint;
+  final String sessionScheduleJson;
   const RaceRow({
     required this.season,
     required this.round,
@@ -931,6 +958,7 @@ class RaceRow extends DataClass implements Insertable<RaceRow> {
     required this.country,
     required this.date,
     required this.hasSprint,
+    required this.sessionScheduleJson,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -943,6 +971,7 @@ class RaceRow extends DataClass implements Insertable<RaceRow> {
     map['country'] = Variable<String>(country);
     map['date'] = Variable<DateTime>(date);
     map['has_sprint'] = Variable<bool>(hasSprint);
+    map['session_schedule_json'] = Variable<String>(sessionScheduleJson);
     return map;
   }
 
@@ -956,6 +985,7 @@ class RaceRow extends DataClass implements Insertable<RaceRow> {
       country: Value(country),
       date: Value(date),
       hasSprint: Value(hasSprint),
+      sessionScheduleJson: Value(sessionScheduleJson),
     );
   }
 
@@ -973,6 +1003,9 @@ class RaceRow extends DataClass implements Insertable<RaceRow> {
       country: serializer.fromJson<String>(json['country']),
       date: serializer.fromJson<DateTime>(json['date']),
       hasSprint: serializer.fromJson<bool>(json['hasSprint']),
+      sessionScheduleJson: serializer.fromJson<String>(
+        json['sessionScheduleJson'],
+      ),
     );
   }
   @override
@@ -987,6 +1020,7 @@ class RaceRow extends DataClass implements Insertable<RaceRow> {
       'country': serializer.toJson<String>(country),
       'date': serializer.toJson<DateTime>(date),
       'hasSprint': serializer.toJson<bool>(hasSprint),
+      'sessionScheduleJson': serializer.toJson<String>(sessionScheduleJson),
     };
   }
 
@@ -999,6 +1033,7 @@ class RaceRow extends DataClass implements Insertable<RaceRow> {
     String? country,
     DateTime? date,
     bool? hasSprint,
+    String? sessionScheduleJson,
   }) => RaceRow(
     season: season ?? this.season,
     round: round ?? this.round,
@@ -1008,6 +1043,7 @@ class RaceRow extends DataClass implements Insertable<RaceRow> {
     country: country ?? this.country,
     date: date ?? this.date,
     hasSprint: hasSprint ?? this.hasSprint,
+    sessionScheduleJson: sessionScheduleJson ?? this.sessionScheduleJson,
   );
   RaceRow copyWithCompanion(RacesCompanion data) {
     return RaceRow(
@@ -1021,6 +1057,9 @@ class RaceRow extends DataClass implements Insertable<RaceRow> {
       country: data.country.present ? data.country.value : this.country,
       date: data.date.present ? data.date.value : this.date,
       hasSprint: data.hasSprint.present ? data.hasSprint.value : this.hasSprint,
+      sessionScheduleJson: data.sessionScheduleJson.present
+          ? data.sessionScheduleJson.value
+          : this.sessionScheduleJson,
     );
   }
 
@@ -1034,7 +1073,8 @@ class RaceRow extends DataClass implements Insertable<RaceRow> {
           ..write('circuitName: $circuitName, ')
           ..write('country: $country, ')
           ..write('date: $date, ')
-          ..write('hasSprint: $hasSprint')
+          ..write('hasSprint: $hasSprint, ')
+          ..write('sessionScheduleJson: $sessionScheduleJson')
           ..write(')'))
         .toString();
   }
@@ -1049,6 +1089,7 @@ class RaceRow extends DataClass implements Insertable<RaceRow> {
     country,
     date,
     hasSprint,
+    sessionScheduleJson,
   );
   @override
   bool operator ==(Object other) =>
@@ -1061,7 +1102,8 @@ class RaceRow extends DataClass implements Insertable<RaceRow> {
           other.circuitName == this.circuitName &&
           other.country == this.country &&
           other.date == this.date &&
-          other.hasSprint == this.hasSprint);
+          other.hasSprint == this.hasSprint &&
+          other.sessionScheduleJson == this.sessionScheduleJson);
 }
 
 class RacesCompanion extends UpdateCompanion<RaceRow> {
@@ -1073,6 +1115,7 @@ class RacesCompanion extends UpdateCompanion<RaceRow> {
   final Value<String> country;
   final Value<DateTime> date;
   final Value<bool> hasSprint;
+  final Value<String> sessionScheduleJson;
   final Value<int> rowid;
   const RacesCompanion({
     this.season = const Value.absent(),
@@ -1083,6 +1126,7 @@ class RacesCompanion extends UpdateCompanion<RaceRow> {
     this.country = const Value.absent(),
     this.date = const Value.absent(),
     this.hasSprint = const Value.absent(),
+    this.sessionScheduleJson = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   RacesCompanion.insert({
@@ -1094,6 +1138,7 @@ class RacesCompanion extends UpdateCompanion<RaceRow> {
     required String country,
     required DateTime date,
     this.hasSprint = const Value.absent(),
+    this.sessionScheduleJson = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : season = Value(season),
        round = Value(round),
@@ -1111,6 +1156,7 @@ class RacesCompanion extends UpdateCompanion<RaceRow> {
     Expression<String>? country,
     Expression<DateTime>? date,
     Expression<bool>? hasSprint,
+    Expression<String>? sessionScheduleJson,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -1122,6 +1168,8 @@ class RacesCompanion extends UpdateCompanion<RaceRow> {
       if (country != null) 'country': country,
       if (date != null) 'date': date,
       if (hasSprint != null) 'has_sprint': hasSprint,
+      if (sessionScheduleJson != null)
+        'session_schedule_json': sessionScheduleJson,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -1135,6 +1183,7 @@ class RacesCompanion extends UpdateCompanion<RaceRow> {
     Value<String>? country,
     Value<DateTime>? date,
     Value<bool>? hasSprint,
+    Value<String>? sessionScheduleJson,
     Value<int>? rowid,
   }) {
     return RacesCompanion(
@@ -1146,6 +1195,7 @@ class RacesCompanion extends UpdateCompanion<RaceRow> {
       country: country ?? this.country,
       date: date ?? this.date,
       hasSprint: hasSprint ?? this.hasSprint,
+      sessionScheduleJson: sessionScheduleJson ?? this.sessionScheduleJson,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -1177,6 +1227,11 @@ class RacesCompanion extends UpdateCompanion<RaceRow> {
     if (hasSprint.present) {
       map['has_sprint'] = Variable<bool>(hasSprint.value);
     }
+    if (sessionScheduleJson.present) {
+      map['session_schedule_json'] = Variable<String>(
+        sessionScheduleJson.value,
+      );
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -1194,6 +1249,7 @@ class RacesCompanion extends UpdateCompanion<RaceRow> {
           ..write('country: $country, ')
           ..write('date: $date, ')
           ..write('hasSprint: $hasSprint, ')
+          ..write('sessionScheduleJson: $sessionScheduleJson, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -3538,6 +3594,17 @@ class $MyTeamTableTable extends MyTeamTable
     requiredDuringInsert: false,
     defaultValue: const Constant(''),
   );
+  static const VerificationMeta _freeTransfersAvailableMeta =
+      const VerificationMeta('freeTransfersAvailable');
+  @override
+  late final GeneratedColumn<int> freeTransfersAvailable = GeneratedColumn<int>(
+    'free_transfers_available',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(2),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -3547,6 +3614,7 @@ class $MyTeamTableTable extends MyTeamTable
     boostedDriverId,
     source,
     chipsUsedCsv,
+    freeTransfersAvailable,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -3622,6 +3690,15 @@ class $MyTeamTableTable extends MyTeamTable
         ),
       );
     }
+    if (data.containsKey('free_transfers_available')) {
+      context.handle(
+        _freeTransfersAvailableMeta,
+        freeTransfersAvailable.isAcceptableOrUnknown(
+          data['free_transfers_available']!,
+          _freeTransfersAvailableMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -3659,6 +3736,10 @@ class $MyTeamTableTable extends MyTeamTable
         DriftSqlType.string,
         data['${effectivePrefix}chips_used_csv'],
       )!,
+      freeTransfersAvailable: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}free_transfers_available'],
+      )!,
     );
   }
 
@@ -3676,6 +3757,7 @@ class MyTeamRow extends DataClass implements Insertable<MyTeamRow> {
   final String? boostedDriverId;
   final String source;
   final String chipsUsedCsv;
+  final int freeTransfersAvailable;
   const MyTeamRow({
     required this.id,
     required this.driverIdsCsv,
@@ -3684,6 +3766,7 @@ class MyTeamRow extends DataClass implements Insertable<MyTeamRow> {
     this.boostedDriverId,
     required this.source,
     required this.chipsUsedCsv,
+    required this.freeTransfersAvailable,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -3699,6 +3782,7 @@ class MyTeamRow extends DataClass implements Insertable<MyTeamRow> {
     }
     map['source'] = Variable<String>(source);
     map['chips_used_csv'] = Variable<String>(chipsUsedCsv);
+    map['free_transfers_available'] = Variable<int>(freeTransfersAvailable);
     return map;
   }
 
@@ -3713,6 +3797,7 @@ class MyTeamRow extends DataClass implements Insertable<MyTeamRow> {
           : Value(boostedDriverId),
       source: Value(source),
       chipsUsedCsv: Value(chipsUsedCsv),
+      freeTransfersAvailable: Value(freeTransfersAvailable),
     );
   }
 
@@ -3731,6 +3816,9 @@ class MyTeamRow extends DataClass implements Insertable<MyTeamRow> {
       boostedDriverId: serializer.fromJson<String?>(json['boostedDriverId']),
       source: serializer.fromJson<String>(json['source']),
       chipsUsedCsv: serializer.fromJson<String>(json['chipsUsedCsv']),
+      freeTransfersAvailable: serializer.fromJson<int>(
+        json['freeTransfersAvailable'],
+      ),
     );
   }
   @override
@@ -3746,6 +3834,7 @@ class MyTeamRow extends DataClass implements Insertable<MyTeamRow> {
       'boostedDriverId': serializer.toJson<String?>(boostedDriverId),
       'source': serializer.toJson<String>(source),
       'chipsUsedCsv': serializer.toJson<String>(chipsUsedCsv),
+      'freeTransfersAvailable': serializer.toJson<int>(freeTransfersAvailable),
     };
   }
 
@@ -3757,6 +3846,7 @@ class MyTeamRow extends DataClass implements Insertable<MyTeamRow> {
     Value<String?> boostedDriverId = const Value.absent(),
     String? source,
     String? chipsUsedCsv,
+    int? freeTransfersAvailable,
   }) => MyTeamRow(
     id: id ?? this.id,
     driverIdsCsv: driverIdsCsv ?? this.driverIdsCsv,
@@ -3768,6 +3858,8 @@ class MyTeamRow extends DataClass implements Insertable<MyTeamRow> {
         : this.boostedDriverId,
     source: source ?? this.source,
     chipsUsedCsv: chipsUsedCsv ?? this.chipsUsedCsv,
+    freeTransfersAvailable:
+        freeTransfersAvailable ?? this.freeTransfersAvailable,
   );
   MyTeamRow copyWithCompanion(MyTeamTableCompanion data) {
     return MyTeamRow(
@@ -3788,6 +3880,9 @@ class MyTeamRow extends DataClass implements Insertable<MyTeamRow> {
       chipsUsedCsv: data.chipsUsedCsv.present
           ? data.chipsUsedCsv.value
           : this.chipsUsedCsv,
+      freeTransfersAvailable: data.freeTransfersAvailable.present
+          ? data.freeTransfersAvailable.value
+          : this.freeTransfersAvailable,
     );
   }
 
@@ -3800,7 +3895,8 @@ class MyTeamRow extends DataClass implements Insertable<MyTeamRow> {
           ..write('remainingBudgetMillions: $remainingBudgetMillions, ')
           ..write('boostedDriverId: $boostedDriverId, ')
           ..write('source: $source, ')
-          ..write('chipsUsedCsv: $chipsUsedCsv')
+          ..write('chipsUsedCsv: $chipsUsedCsv, ')
+          ..write('freeTransfersAvailable: $freeTransfersAvailable')
           ..write(')'))
         .toString();
   }
@@ -3814,6 +3910,7 @@ class MyTeamRow extends DataClass implements Insertable<MyTeamRow> {
     boostedDriverId,
     source,
     chipsUsedCsv,
+    freeTransfersAvailable,
   );
   @override
   bool operator ==(Object other) =>
@@ -3825,7 +3922,8 @@ class MyTeamRow extends DataClass implements Insertable<MyTeamRow> {
           other.remainingBudgetMillions == this.remainingBudgetMillions &&
           other.boostedDriverId == this.boostedDriverId &&
           other.source == this.source &&
-          other.chipsUsedCsv == this.chipsUsedCsv);
+          other.chipsUsedCsv == this.chipsUsedCsv &&
+          other.freeTransfersAvailable == this.freeTransfersAvailable);
 }
 
 class MyTeamTableCompanion extends UpdateCompanion<MyTeamRow> {
@@ -3836,6 +3934,7 @@ class MyTeamTableCompanion extends UpdateCompanion<MyTeamRow> {
   final Value<String?> boostedDriverId;
   final Value<String> source;
   final Value<String> chipsUsedCsv;
+  final Value<int> freeTransfersAvailable;
   const MyTeamTableCompanion({
     this.id = const Value.absent(),
     this.driverIdsCsv = const Value.absent(),
@@ -3844,6 +3943,7 @@ class MyTeamTableCompanion extends UpdateCompanion<MyTeamRow> {
     this.boostedDriverId = const Value.absent(),
     this.source = const Value.absent(),
     this.chipsUsedCsv = const Value.absent(),
+    this.freeTransfersAvailable = const Value.absent(),
   });
   MyTeamTableCompanion.insert({
     this.id = const Value.absent(),
@@ -3853,6 +3953,7 @@ class MyTeamTableCompanion extends UpdateCompanion<MyTeamRow> {
     this.boostedDriverId = const Value.absent(),
     required String source,
     this.chipsUsedCsv = const Value.absent(),
+    this.freeTransfersAvailable = const Value.absent(),
   }) : driverIdsCsv = Value(driverIdsCsv),
        constructorIdsCsv = Value(constructorIdsCsv),
        remainingBudgetMillions = Value(remainingBudgetMillions),
@@ -3865,6 +3966,7 @@ class MyTeamTableCompanion extends UpdateCompanion<MyTeamRow> {
     Expression<String>? boostedDriverId,
     Expression<String>? source,
     Expression<String>? chipsUsedCsv,
+    Expression<int>? freeTransfersAvailable,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -3875,6 +3977,8 @@ class MyTeamTableCompanion extends UpdateCompanion<MyTeamRow> {
       if (boostedDriverId != null) 'boosted_driver_id': boostedDriverId,
       if (source != null) 'source': source,
       if (chipsUsedCsv != null) 'chips_used_csv': chipsUsedCsv,
+      if (freeTransfersAvailable != null)
+        'free_transfers_available': freeTransfersAvailable,
     });
   }
 
@@ -3886,6 +3990,7 @@ class MyTeamTableCompanion extends UpdateCompanion<MyTeamRow> {
     Value<String?>? boostedDriverId,
     Value<String>? source,
     Value<String>? chipsUsedCsv,
+    Value<int>? freeTransfersAvailable,
   }) {
     return MyTeamTableCompanion(
       id: id ?? this.id,
@@ -3896,6 +4001,8 @@ class MyTeamTableCompanion extends UpdateCompanion<MyTeamRow> {
       boostedDriverId: boostedDriverId ?? this.boostedDriverId,
       source: source ?? this.source,
       chipsUsedCsv: chipsUsedCsv ?? this.chipsUsedCsv,
+      freeTransfersAvailable:
+          freeTransfersAvailable ?? this.freeTransfersAvailable,
     );
   }
 
@@ -3925,6 +4032,11 @@ class MyTeamTableCompanion extends UpdateCompanion<MyTeamRow> {
     if (chipsUsedCsv.present) {
       map['chips_used_csv'] = Variable<String>(chipsUsedCsv.value);
     }
+    if (freeTransfersAvailable.present) {
+      map['free_transfers_available'] = Variable<int>(
+        freeTransfersAvailable.value,
+      );
+    }
     return map;
   }
 
@@ -3937,7 +4049,8 @@ class MyTeamTableCompanion extends UpdateCompanion<MyTeamRow> {
           ..write('remainingBudgetMillions: $remainingBudgetMillions, ')
           ..write('boostedDriverId: $boostedDriverId, ')
           ..write('source: $source, ')
-          ..write('chipsUsedCsv: $chipsUsedCsv')
+          ..write('chipsUsedCsv: $chipsUsedCsv, ')
+          ..write('freeTransfersAvailable: $freeTransfersAvailable')
           ..write(')'))
         .toString();
   }
@@ -5613,6 +5726,7 @@ typedef $$RacesTableCreateCompanionBuilder =
       required String country,
       required DateTime date,
       Value<bool> hasSprint,
+      Value<String> sessionScheduleJson,
       Value<int> rowid,
     });
 typedef $$RacesTableUpdateCompanionBuilder =
@@ -5625,6 +5739,7 @@ typedef $$RacesTableUpdateCompanionBuilder =
       Value<String> country,
       Value<DateTime> date,
       Value<bool> hasSprint,
+      Value<String> sessionScheduleJson,
       Value<int> rowid,
     });
 
@@ -5673,6 +5788,11 @@ class $$RacesTableFilterComposer extends Composer<_$AppDatabase, $RacesTable> {
 
   ColumnFilters<bool> get hasSprint => $composableBuilder(
     column: $table.hasSprint,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get sessionScheduleJson => $composableBuilder(
+    column: $table.sessionScheduleJson,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -5725,6 +5845,11 @@ class $$RacesTableOrderingComposer
     column: $table.hasSprint,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get sessionScheduleJson => $composableBuilder(
+    column: $table.sessionScheduleJson,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$RacesTableAnnotationComposer
@@ -5761,6 +5886,11 @@ class $$RacesTableAnnotationComposer
 
   GeneratedColumn<bool> get hasSprint =>
       $composableBuilder(column: $table.hasSprint, builder: (column) => column);
+
+  GeneratedColumn<String> get sessionScheduleJson => $composableBuilder(
+    column: $table.sessionScheduleJson,
+    builder: (column) => column,
+  );
 }
 
 class $$RacesTableTableManager
@@ -5799,6 +5929,7 @@ class $$RacesTableTableManager
                 Value<String> country = const Value.absent(),
                 Value<DateTime> date = const Value.absent(),
                 Value<bool> hasSprint = const Value.absent(),
+                Value<String> sessionScheduleJson = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => RacesCompanion(
                 season: season,
@@ -5809,6 +5940,7 @@ class $$RacesTableTableManager
                 country: country,
                 date: date,
                 hasSprint: hasSprint,
+                sessionScheduleJson: sessionScheduleJson,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -5821,6 +5953,7 @@ class $$RacesTableTableManager
                 required String country,
                 required DateTime date,
                 Value<bool> hasSprint = const Value.absent(),
+                Value<String> sessionScheduleJson = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => RacesCompanion.insert(
                 season: season,
@@ -5831,6 +5964,7 @@ class $$RacesTableTableManager
                 country: country,
                 date: date,
                 hasSprint: hasSprint,
+                sessionScheduleJson: sessionScheduleJson,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -7052,6 +7186,7 @@ typedef $$MyTeamTableTableCreateCompanionBuilder =
       Value<String?> boostedDriverId,
       required String source,
       Value<String> chipsUsedCsv,
+      Value<int> freeTransfersAvailable,
     });
 typedef $$MyTeamTableTableUpdateCompanionBuilder =
     MyTeamTableCompanion Function({
@@ -7062,6 +7197,7 @@ typedef $$MyTeamTableTableUpdateCompanionBuilder =
       Value<String?> boostedDriverId,
       Value<String> source,
       Value<String> chipsUsedCsv,
+      Value<int> freeTransfersAvailable,
     });
 
 class $$MyTeamTableTableFilterComposer
@@ -7105,6 +7241,11 @@ class $$MyTeamTableTableFilterComposer
 
   ColumnFilters<String> get chipsUsedCsv => $composableBuilder(
     column: $table.chipsUsedCsv,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get freeTransfersAvailable => $composableBuilder(
+    column: $table.freeTransfersAvailable,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -7152,6 +7293,11 @@ class $$MyTeamTableTableOrderingComposer
     column: $table.chipsUsedCsv,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<int> get freeTransfersAvailable => $composableBuilder(
+    column: $table.freeTransfersAvailable,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$MyTeamTableTableAnnotationComposer
@@ -7191,6 +7337,11 @@ class $$MyTeamTableTableAnnotationComposer
 
   GeneratedColumn<String> get chipsUsedCsv => $composableBuilder(
     column: $table.chipsUsedCsv,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get freeTransfersAvailable => $composableBuilder(
+    column: $table.freeTransfersAvailable,
     builder: (column) => column,
   );
 }
@@ -7233,6 +7384,7 @@ class $$MyTeamTableTableTableManager
                 Value<String?> boostedDriverId = const Value.absent(),
                 Value<String> source = const Value.absent(),
                 Value<String> chipsUsedCsv = const Value.absent(),
+                Value<int> freeTransfersAvailable = const Value.absent(),
               }) => MyTeamTableCompanion(
                 id: id,
                 driverIdsCsv: driverIdsCsv,
@@ -7241,6 +7393,7 @@ class $$MyTeamTableTableTableManager
                 boostedDriverId: boostedDriverId,
                 source: source,
                 chipsUsedCsv: chipsUsedCsv,
+                freeTransfersAvailable: freeTransfersAvailable,
               ),
           createCompanionCallback:
               ({
@@ -7251,6 +7404,7 @@ class $$MyTeamTableTableTableManager
                 Value<String?> boostedDriverId = const Value.absent(),
                 required String source,
                 Value<String> chipsUsedCsv = const Value.absent(),
+                Value<int> freeTransfersAvailable = const Value.absent(),
               }) => MyTeamTableCompanion.insert(
                 id: id,
                 driverIdsCsv: driverIdsCsv,
@@ -7259,6 +7413,7 @@ class $$MyTeamTableTableTableManager
                 boostedDriverId: boostedDriverId,
                 source: source,
                 chipsUsedCsv: chipsUsedCsv,
+                freeTransfersAvailable: freeTransfersAvailable,
               ),
           withReferenceMapper: (p0) => p0
               .map((e) => (e.readTable(table), BaseReferences(db, table, e)))

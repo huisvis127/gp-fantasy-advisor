@@ -1,6 +1,6 @@
 # GP Fantasy Advisor
 
-Aplicación Android no oficial para preparar equipos de F1 Fantasy, consultar datos de pista y analizar ligas. Versión actual: **1.4.4+32**. No está afiliada a Formula One Licensing B.V.
+Aplicación Android no oficial para preparar equipos de F1 Fantasy, consultar datos de pista y analizar ligas. Versión actual: **1.5.0+33**. No está afiliada a Formula One Licensing B.V.
 
 ## Empezar
 
@@ -16,15 +16,17 @@ node --test test/data/capture_league_limit_test.cjs
 flutter build apk --release
 ```
 
-La APK se genera en `build/app/outputs/flutter-apk/app-release.apk`. La copia local entregada de la versión 1.4.4 está en `dist/GP-Fantasy-Advisor-1.4.4.apk`. Los instaladores quedan fuera de Git; el repositorio contiene el código fuente.
+La APK se genera en `build/app/outputs/flutter-apk/app-release.apk`. La copia local entregada está en `dist/GP-Fantasy-Advisor-1.5.0.apk`. Los instaladores quedan fuera de Git; el repositorio contiene el código fuente.
 
 ## Funciones actuales
 
-- **Resumen y análisis:** próximo GP, sincronización, predicciones y pesos configurables.
-- **Fantasy:** equipo personal e ideal con el ×2 incluido en sus proyecciones, mercado de precios, plan de tres GP, chips y puntuación provisional en directo.
-- **Circuito:** contexto del GP y datos de sesiones.
+- **Resumen y análisis:** próximo GP, sincronización, resumen del último GP de la liga capturada y sus picks disponibles, estados DSQ oficiales y posiciones esperadas de clasificación, carrera y Sprint cuando corresponde.
+- **Fantasy:** cinco pilotos y dos constructores, equipo personal e ideal con ×2, variaciones publicadas de precios separadas de estimaciones, plan de tres GP, chips F1, historial personal y trayectoria virtual independiente del asesor. Banco y dos o tres cambios gratuitos según la cuenta; la disponibilidad se confirma manualmente en Mi equipo. La trayectoria del asesor usa capturas reales antes del cierre, conserva su banco y no activa chips automáticamente.
+- **Circuito:** agenda en hora local, consulta de otros GP conservando el activo, últimos ganadores, constructores dominantes, récord de vuelta con fuente oficial, resultados y mapa de puntos del Mundial oficial.
 - **Liga:** clasificación, evolución, medallero y diferenciales. Se admiten ligas de hasta **20 equipos**. Las ligas mayores aparecen bloqueadas: no se pueden seleccionar ni descargar su historial o alineaciones. Si falta el tamaño, se comprueba la clasificación antes de continuar. La captura solicita solo la liga activa y su historial de forma secuencial. Cada equipo puede elegir entre **40 colores (20 neón y 20 normales)**, combinados en la paleta y guardados por liga y equipo. El color se aplica a la clasificación, leyendas, gráficas, medallero y detalle desplegable. El detalle muestra pilotos, constructores, multiplicadores y puntos del fin de semana, separados del total de temporada.
-- **Ajustes:** modo claro u oscuro, idiomas, sincronización y alertas locales de cierre. La apariencia se conserva entre sesiones.
+- **Ajustes:** modo claro u oscuro, idiomas, sincronización, recordatorios configurables con vista previa y diagnóstico local opcional de pestañas utilizadas y problemas. El diagnóstico puede exportarse o borrarse; no se envía a un servidor. La apariencia se conserva entre sesiones.
+
+El alcance aprobado y las limitaciones de esta versión están en [el plan de entrega](docs/plans/2026-10-05-funciones-aprobadas-f1.md). No se han modificado funciones de MotoGP.
 
 ## Dónde está cada cosa
 
@@ -68,7 +70,7 @@ git push -u origin feature/nombre-del-cambio
 
 ## Firma y distribución
 
-La numeración de Android (`versionCode`, después de `+` en `pubspec.yaml`) debe superar todas las APK distribuidas anteriormente. El Android de prueba tenía instalada la versión 1.4.0 con código 28; las entregas posteriores usan códigos crecientes; la actual 1.4.4 usa código 32. Antes de entregar una APK, verifica la firma y prueba la actualización sobre una versión anterior, además de comprobar que la copia de `dist/` coincida con la compilación.
+La numeración de Android (`versionCode`, después de `+` en `pubspec.yaml`) debe superar todas las APK distribuidas anteriormente. La versión 1.4.4 usaba código 32; la actual 1.5.0 usa código 33. Antes de entregar una APK, verifica la firma y prueba la actualización sobre una versión anterior, además de comprobar que la copia de `dist/` coincida con la compilación.
 
 Sin `android/key.properties`, la APK de release se firma con la clave de desarrollo y sirve para instalación y pruebas locales. Para Google Play, configura una clave de subida privada con `android/key.properties.example` como referencia y genera:
 

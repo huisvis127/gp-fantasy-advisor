@@ -10,6 +10,7 @@ import '../../../core/app_providers.dart';
 import '../../../core/league_colors.dart';
 import '../../../core/league_colors_provider.dart';
 import '../../../core/league_current_board_provider.dart';
+import '../../../core/selected_league.dart';
 import '../../../core/league_team_details_provider.dart';
 import '../../../domain/models/league_team_details.dart';
 import '../../widgets/league_team_weekend_details.dart';
@@ -124,6 +125,11 @@ class _LeagueDashboardState extends ConsumerState<_LeagueDashboard> {
     _load();
   }
 
+  void _selectLeague(String? id) {
+    setState(() => _selectedLeagueId = id);
+    ref.read(selectedLeagueIdProvider.notifier).select(id);
+  }
+
   void _readSnapshot(String? raw) {
     if (raw == null || raw.isEmpty) return;
     try {
@@ -176,7 +182,7 @@ class _LeagueDashboardState extends ConsumerState<_LeagueDashboard> {
         leagues: leagues,
         selectedId: _selectedLeagueId,
         accessById: accessById,
-        onChanged: (id) => setState(() => _selectedLeagueId = id),
+        onChanged: _selectLeague,
       ),
       const SizedBox(height: 18),
       const StatusBanner(
@@ -204,7 +210,7 @@ class _LeagueDashboardState extends ConsumerState<_LeagueDashboard> {
         leagues: leagues,
         selectedId: _selectedLeagueId,
         accessById: accessById,
-        onChanged: (id) => setState(() => _selectedLeagueId = id),
+        onChanged: _selectLeague,
       ),
       for (final league in leagues)
         if (accessById[_leagueId(league)]?.isBlocked == true)
@@ -269,6 +275,8 @@ class _LeagueDashboardState extends ConsumerState<_LeagueDashboard> {
           return _blockedView(leagues, accessById);
         }
         final ids = eligible.map(_leagueId).whereType<String>().toList();
+        final remembered = ref.watch(selectedLeagueIdProvider).valueOrNull;
+        _selectedLeagueId ??= ids.contains(remembered) ? remembered : null;
         if (_selectedLeagueId == null || !ids.contains(_selectedLeagueId)) {
           _selectedLeagueId = ids.firstOrNull;
         }
@@ -307,7 +315,7 @@ class _LeagueDashboardState extends ConsumerState<_LeagueDashboard> {
                     leagues: leagues,
                     selectedId: selectedId,
                     accessById: shownAccess,
-                    onChanged: (id) => setState(() => _selectedLeagueId = id),
+                    onChanged: _selectLeague,
                   ),
                   const SizedBox(height: 18),
                   StatusBanner(
@@ -383,7 +391,7 @@ class _LeagueDashboardState extends ConsumerState<_LeagueDashboard> {
                     leagues: leagues,
                     selectedId: selectedId,
                     accessById: shownAccess,
-                    onChanged: (id) => setState(() => _selectedLeagueId = id),
+                    onChanged: _selectLeague,
                   ),
                   const SizedBox(height: 10),
                   OutlinedButton.icon(

@@ -116,6 +116,7 @@ class TeamOptimizer {
     required double remainingBudgetMillions,
     int maxTransfersToConsider = 3,
     int extraTransferPenalty = -10,
+    int freeTransfersAvailable = 2,
     String? currentBoostedDriverId,
   }) {
     final plans = transferCandidates(
@@ -126,6 +127,7 @@ class TeamOptimizer {
       remainingBudgetMillions: remainingBudgetMillions,
       maxTransfersToConsider: maxTransfersToConsider,
       extraTransferPenalty: extraTransferPenalty,
+      freeTransfersAvailable: freeTransfersAvailable,
       candidatesPerTransferCount: 1,
       currentBoostedDriverId: currentBoostedDriverId,
     );
@@ -144,6 +146,7 @@ class TeamOptimizer {
     required double remainingBudgetMillions,
     int maxTransfersToConsider = 3,
     int extraTransferPenalty = -10,
+    int freeTransfersAvailable = 2,
     int candidatesPerTransferCount = 2,
     String? currentBoostedDriverId,
   }) {
@@ -275,8 +278,9 @@ class TeamOptimizer {
 
     final result = <TransferPlan>[];
     for (final entry in bestByChanges.entries) {
-      final penalty = entry.key > 2
-          ? extraTransferPenalty * (entry.key - 2)
+      final free = freeTransfersAvailable.clamp(2, 3);
+      final penalty = entry.key > free
+          ? extraTransferPenalty * (entry.key - free)
           : 0;
       for (final candidate in entry.value) {
         result.add(
@@ -308,6 +312,7 @@ class TeamOptimizer {
     required List<AssetPrediction> constructorPredictions,
     required double remainingBudgetMillions,
     String? currentBoostedDriverId,
+    int freeTransfersAvailable = 2,
   }) {
     final currentCost =
         _sumCost(currentDriverIds, driverPredictions) +
@@ -330,6 +335,7 @@ class TeamOptimizer {
       remainingBudgetMillions: remainingBudgetMillions,
       maxTransfersToConsider: 2,
       currentBoostedDriverId: currentBoostId,
+      freeTransfersAvailable: freeTransfersAvailable,
     );
 
     TransferPlan? exact(int count) {

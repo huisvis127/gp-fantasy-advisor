@@ -8,6 +8,7 @@ class MyTeam {
     this.boostedDriverId,
     this.source = MyTeamSource.manual,
     this.chipsUsed = const <String>{},
+    this.freeTransfersAvailable = 2,
   });
 
   final List<String> driverIds; // exactamente 5
@@ -16,6 +17,7 @@ class MyTeam {
   final String? boostedDriverId;
   final MyTeamSource source;
   final Set<String> chipsUsed;
+  final int freeTransfersAvailable;
 
   bool get isComplete => driverIds.length == 5 && constructorIds.length == 2;
 
@@ -48,6 +50,7 @@ class MyTeam {
     String? boostedDriverId,
     MyTeamSource? source,
     Set<String>? chipsUsed,
+    int? freeTransfersAvailable,
   }) {
     return MyTeam(
       driverIds: driverIds ?? this.driverIds,
@@ -57,6 +60,7 @@ class MyTeam {
       boostedDriverId: boostedDriverId ?? this.boostedDriverId,
       source: source ?? this.source,
       chipsUsed: chipsUsed ?? this.chipsUsed,
+      freeTransfersAvailable: freeTransfersAvailable ?? this.freeTransfersAvailable,
     );
   }
 }

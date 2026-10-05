@@ -42,20 +42,24 @@ class AlertService {
   Future<void> scheduleDeadline({
     required DateTime deadline,
     required String raceName,
+    required List<DateTime> occurrences,
   }) async {
     await initialize();
     await cancelDeadlineAlerts();
     final now = DateTime.now();
-    final alerts = <(int, Duration, String)>[
-      (7101, const Duration(hours: 24), 'Queda un día'),
-      (7102, const Duration(hours: 1), 'Queda una hora'),
-    ];
-    for (final alert in alerts) {
-      final when = deadline.subtract(alert.$2);
+    final sorted = [...occurrences]..sort();
+    for (var index = 0; index < sorted.length && index < 2; index++) {
+      final when = sorted[index];
       if (!when.isAfter(now)) continue;
+      final remaining = deadline.difference(when);
+      final label = remaining.inHours >= 24
+          ? 'Queda ${remaining.inDays} día${remaining.inDays == 1 ? '' : 's'}'
+          : remaining.inMinutes >= 60
+          ? 'Quedan ${remaining.inHours} horas'
+          : 'Cierra pronto';
       await _plugin.zonedSchedule(
-        id: alert.$1,
-        title: '${alert.$3} para cerrar tu equipo',
+        id: index == 0 ? 7101 : 7102,
+        title: '$label para cerrar tu equipo',
         body: '$raceName: revisa cambios, boost y chips antes del cierre.',
         scheduledDate: tz.TZDateTime.from(when, tz.local),
         notificationDetails: const NotificationDetails(
@@ -72,6 +76,27 @@ class AlertService {
         payload: 'fantasy_deadline',
       );
     }
+  }
+
+  Future<void> showTestNotification() async {
+    await initialize();
+    await _plugin.show(
+      id: 7104,
+      title: 'Avisos activados',
+      body:
+          'Las notificaciones de GP Fantasy Advisor funcionan en este dispositivo.',
+      notificationDetails: const NotificationDetails(
+        android: AndroidNotificationDetails(
+          'fantasy_deadlines',
+          'Cierres de F1 Fantasy',
+          channelDescription: 'Avisos antes del cierre de cada jornada',
+          importance: Importance.high,
+          priority: Priority.high,
+        ),
+        iOS: DarwinNotificationDetails(),
+      ),
+      payload: 'notification_test',
+    );
   }
 
   Future<void> cancelDeadlineAlerts() async {

@@ -33,7 +33,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(super.executor);
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -42,6 +42,10 @@ class AppDatabase extends _$AppDatabase {
     },
     onUpgrade: (m, from, to) async {
       if (from < 2) await m.createTable(teamSnapshots);
+      if (from < 3) {
+        await m.addColumn(races, races.sessionScheduleJson);
+        await m.addColumn(myTeamTable, myTeamTable.freeTransfersAvailable);
+      }
     },
   );
 
@@ -50,6 +54,10 @@ class AppDatabase extends _$AppDatabase {
   Future<List<DriverRow>> allDrivers() => select(drivers).get();
 
   Future<List<ConstructorRow>> allConstructors() => select(constructors).get();
+
+  Future<List<ResultRow>> resultsForRound(int season, int round) => (select(
+    results,
+  )..where((row) => row.season.equals(season) & row.round.equals(round))).get();
 
   Future<List<RaceRow>> allRaces(int season) =>
       (select(races)..where((r) => r.season.equals(season))).get();

@@ -44,12 +44,14 @@ class _MyTeamScreenState extends ConsumerState<MyTeamScreen> {
   String? _boostedDriverId;
   double? _budgetCapMillions;
   double _storedBankMillions = 0;
+  int _freeTransfersAvailable = 2;
 
   void _hydrate(MyTeam? team) {
     if (_loadedFromStorage || team == null) return;
     _loadedFromStorage = true;
     _storedBankMillions = team.remainingBudgetMillions;
     _boostedDriverId = team.boostedDriverId;
+    _freeTransfersAvailable = team.freeTransfersAvailable;
     for (var i = 0; i < _driverSlots && i < team.driverIds.length; i++) {
       _drivers[i] = team.driverIds[i];
     }
@@ -317,7 +319,8 @@ class _MyTeamScreenState extends ConsumerState<MyTeamScreen> {
                 children: [
                   Expanded(
                     child: ElevatedButton(
-                      onPressed: isComplete
+                      onPressed:
+                          isComplete && remaining >= 0 && predictionsReady
                           ? () => _save(remaining, selectedBoostId)
                           : null,
                       child: Text(strings.t('save_team')),
@@ -341,6 +344,32 @@ class _MyTeamScreenState extends ConsumerState<MyTeamScreen> {
             ],
           ),
         ),
+
+        if (isComplete) ...[
+          const SizedBox(height: 14),
+          RefCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Cambios gratuitos disponibles', style: AppText.body(13)),
+                const SizedBox(height: 6),
+                Text(
+                  'Comprueba tu saldo en F1 Fantasy: dos por GP y como máximo '
+                  'uno sin usar de la jornada anterior. Guarda el equipo para aplicar el saldo al plan.',
+                  style: AppText.body(11, color: AppColors.textSecondary),
+                ),
+                const SizedBox(height: 8),
+                SubTabs(
+                  labels: const ['2 cambios', '3 con arrastre'],
+                  selectedIndex: _freeTransfersAvailable == 3 ? 1 : 0,
+                  onSelected: (index) => setState(
+                    () => _freeTransfersAvailable = index == 1 ? 3 : 2,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
 
         // ===== BOOST =====
         if (isComplete && predictionsReady && selectedBoostId != null) ...[
@@ -529,6 +558,8 @@ class _MyTeamScreenState extends ConsumerState<MyTeamScreen> {
       remainingBudgetMillions: remainingBudget < 0 ? 0 : remainingBudget,
       boostedDriverId: boostedDriverId,
       source: MyTeamSource.manual,
+      freeTransfersAvailable: _freeTransfersAvailable,
+      chipsUsed: ref.read(myTeamProvider).valueOrNull?.chipsUsed ?? const {},
     );
     setState(() => _boostedDriverId = boostedDriverId);
     await ref.read(myTeamProvider.notifier).save(team);

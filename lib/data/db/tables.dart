@@ -40,6 +40,8 @@ class Races extends Table {
   TextColumn get country => text()();
   DateTimeColumn get date => dateTime()();
   BoolColumn get hasSprint => boolean().withDefault(const Constant(false))();
+  TextColumn get sessionScheduleJson =>
+      text().withDefault(const Constant('[]'))();
 
   @override
   Set<Column> get primaryKey => {season, round};
@@ -124,6 +126,8 @@ class MyTeamTable extends Table {
   TextColumn get boostedDriverId => text().nullable()();
   TextColumn get source => text()();
   TextColumn get chipsUsedCsv => text().withDefault(const Constant(''))();
+  IntColumn get freeTransfersAvailable =>
+      integer().withDefault(const Constant(2))();
 
   @override
   Set<Column> get primaryKey => {id};

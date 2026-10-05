@@ -4,8 +4,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/app_providers.dart';
 import '../../../core/app_locale.dart';
 import '../../../core/fantasy_standings_provider.dart';
+import '../../../core/published_prices_provider.dart';
 import '../../../core/team_colors.dart';
 import '../../../core/theme.dart';
+import '../../../domain/models/published_price_movement.dart';
 import '../../../domain/models/price_forecast.dart';
 import '../../widgets/ref_widgets.dart';
 
@@ -23,6 +25,9 @@ class _MarketScreenState extends ConsumerState<MarketScreen> {
   Widget build(BuildContext context) {
     Theme.of(context);
     final forecastsAsync = ref.watch(priceForecastsProvider);
+    final publishedMovements =
+        ref.watch(publishedPriceMovementsProvider).valueOrNull ??
+        const <String, PublishedPriceMovement>{};
     final catalog = ref.watch(fantasyAssetNameProvider).valueOrNull ?? const {};
     final strings = AppStrings(ref.watch(appLocaleProvider));
 
@@ -65,6 +70,15 @@ class _MarketScreenState extends ConsumerState<MarketScreen> {
             }
             return Column(
               children: [
+                if (filtered.every(
+                  (item) => publishedMovements[item.assetId] == null,
+                )) ...[
+                  const StatusBanner(
+                    message:
+                        'No hay dos precios oficiales publicados para comparar. Las cifras PREVISIÓN son proyecciones del modelo.',
+                  ),
+                  const SizedBox(height: 10),
+                ],
                 if (filtered.any((item) => !item.hasOfficialHistory)) ...[
                   StatusBanner(message: strings.t('estimated_history_note')),
                   const SizedBox(height: 10),
@@ -72,6 +86,7 @@ class _MarketScreenState extends ConsumerState<MarketScreen> {
                 for (final forecast in filtered) ...[
                   _MarketCard(
                     forecast: forecast,
+                    publishedMovement: publishedMovements[forecast.assetId],
                     strings: strings,
                     name:
                         catalog[forecast.assetId]?.name ??
@@ -105,11 +120,13 @@ class _MarketScreenState extends ConsumerState<MarketScreen> {
 class _MarketCard extends StatelessWidget {
   const _MarketCard({
     required this.forecast,
+    required this.publishedMovement,
     required this.name,
     required this.strings,
   });
 
   final PriceForecast forecast;
+  final PublishedPriceMovement? publishedMovement;
   final String name;
   final AppStrings strings;
 
@@ -142,20 +159,42 @@ class _MarketCard extends StatelessWidget {
                       '· ${strings.t('last_points')} $history',
                       style: AppText.body(10.5, color: AppColors.textTertiary),
                     ),
+                    if (publishedMovement case final movement?) ...[
+                      const SizedBox(height: 4),
+                      Text(
+                        'OFICIAL · R${movement.fromRound} → R${movement.toRound}  '
+                        '${movement.deltaMillions >= 0 ? '+' : ''}'
+                        '${movement.deltaMillions.toStringAsFixed(1)} M\$',
+                        style: AppText.mono(8.5, color: AppColors.cyan),
+                      ),
+                    ],
                   ],
                 ),
               ),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
-                decoration: BoxDecoration(
-                  color: color.withValues(alpha: 0.1),
-                  border: Border.all(color: color.withValues(alpha: 0.45)),
-                  borderRadius: BorderRadius.circular(99),
-                ),
-                child: Text(
-                  '${delta >= 0 ? '+' : ''}${delta.toStringAsFixed(1)} M\$',
-                  style: AppText.mono(11, color: color),
-                ),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Text(
+                    'PREVISIÓN',
+                    style: AppText.mono(7, color: AppColors.textTertiary),
+                  ),
+                  const SizedBox(height: 3),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 9,
+                      vertical: 5,
+                    ),
+                    decoration: BoxDecoration(
+                      color: color.withValues(alpha: 0.1),
+                      border: Border.all(color: color.withValues(alpha: 0.45)),
+                      borderRadius: BorderRadius.circular(99),
+                    ),
+                    child: Text(
+                      '${delta >= 0 ? '+' : ''}${delta.toStringAsFixed(1)} M\$',
+                      style: AppText.mono(11, color: color),
+                    ),
+                  ),
+                ],
               ),
             ],
           ),

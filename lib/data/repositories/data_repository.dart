@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:drift/drift.dart' show Value;
 
 import '../../domain/engine/driver_context.dart';
@@ -195,6 +197,19 @@ class DataRepository {
   Future<double?> currentPrice(String assetId, {required bool isConstructor}) =>
       _db.latestPrice(assetId, isConstructor ? 'constructor' : 'driver');
 
+  Future<List<ResultRow>> resultsForRound(int season, int round) =>
+      _db.resultsForRound(season, round);
+
+  Future<List<FantasyPriceRow>> recentPriceRows(
+    String assetId, {
+    required bool isConstructor,
+    int limit = 3,
+  }) => _db.recentPrices(
+    assetId,
+    isConstructor ? 'constructor' : 'driver',
+    limit: limit,
+  );
+
   Future<List<int>> recentFantasyPoints(
     String assetId, {
     required bool isConstructor,
@@ -340,6 +355,7 @@ class DataRepository {
         boostedDriverId: Value(team.boostedDriverId),
         source: team.source.name,
         chipsUsedCsv: Value(team.chipsUsed.join(',')),
+        freeTransfersAvailable: Value(team.freeTransfersAvailable),
       ),
     );
     if (season != null && round != null) {
@@ -385,6 +401,7 @@ class DataRepository {
         orElse: () => MyTeamSource.manual,
       ),
       chipsUsed: row.chipsUsedCsv.split(',').where((s) => s.isNotEmpty).toSet(),
+      freeTransfersAvailable: row.freeTransfersAvailable,
     );
   }
 
@@ -399,6 +416,18 @@ class DataRepository {
     country: r.country,
     date: r.date,
     hasSprint: r.hasSprint,
+    sessions: (jsonDecode(r.sessionScheduleJson) as List)
+        .whereType<Map>()
+        .map(
+          (s) => RaceSession(
+            s['name'] as String,
+            DateTime.parse(s['date'] as String),
+            s['at'] == null
+                ? null
+                : DateTime.parse(s['at'] as String).toLocal(),
+          ),
+        )
+        .toList(),
   );
 
   RacesCompanion _raceToCompanion(Race r) => RacesCompanion.insert(
@@ -410,6 +439,16 @@ class DataRepository {
     country: r.country,
     date: r.date,
     hasSprint: Value(r.hasSprint),
+    sessionScheduleJson: Value(
+      jsonEncode([
+        for (final session in r.sessions)
+          {
+            'name': session.name,
+            'date': session.date.toIso8601String(),
+            'at': session.localDateTime?.toUtc().toIso8601String(),
+          },
+      ]),
+    ),
   );
 
   ResultsCompanion _resultToCompanion(RaceResult r) => ResultsCompanion.insert(

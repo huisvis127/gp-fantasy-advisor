@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/providers.dart';
 import '../../../core/theme.dart';
+import '../../../core/home_insights_provider.dart';
 import '../../../data/sources/fantasy_auth_service.dart';
 import '../../widgets/glass_card.dart';
 import '../my_team/manual_team_entry_screen.dart';
@@ -37,7 +38,10 @@ class _FantasyLoginScreenState extends ConsumerState<FantasyLoginScreen> {
         builder: (_) => FantasyLoginWebViewScreen(leagueId: widget.leagueId),
       ),
     );
-    if (result == true && mounted) Navigator.of(context).pop(true);
+    if (result == true && mounted) {
+      ref.invalidate(homeInsightsProvider);
+      Navigator.of(context).pop(true);
+    }
   }
 
   Future<void> _submitDirect() async {
@@ -52,7 +56,10 @@ class _FantasyLoginScreenState extends ConsumerState<FantasyLoginScreen> {
             username: _userController.text.trim(),
             password: _passController.text,
           );
-      if (mounted) Navigator.of(context).pop(true);
+      if (mounted) {
+        ref.invalidate(homeInsightsProvider);
+        Navigator.of(context).pop(true);
+      }
     } on FantasyAuthException catch (error) {
       if (mounted) setState(() => _error = error.message);
     } finally {

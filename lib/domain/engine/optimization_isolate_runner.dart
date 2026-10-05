@@ -24,11 +24,12 @@ class OptimizationIsolateRunner {
     required List<AssetPrediction> drivers,
     required List<AssetPrediction> constructors,
     required TeamPriority priority,
+    double budgetMillions = 100,
   }) => _run(
     () => optimizer.findOptimalTeam(
       driverPredictions: drivers,
       constructorPredictions: constructors,
-      totalBudgetMillions: 100,
+      totalBudgetMillions: budgetMillions,
       priority: priority,
     ),
   );
@@ -46,6 +47,7 @@ class OptimizationIsolateRunner {
       driverPredictions: drivers,
       constructorPredictions: constructors,
       remainingBudgetMillions: team.remainingBudgetMillions,
+      freeTransfersAvailable: team.freeTransfersAvailable,
     ),
   );
 
@@ -62,6 +64,7 @@ class OptimizationIsolateRunner {
       driverPredictions: drivers,
       constructorPredictions: constructors,
       remainingBudgetMillions: team.remainingBudgetMillions,
+      freeTransfersAvailable: team.freeTransfersAvailable,
     ),
   );
 

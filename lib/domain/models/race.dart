@@ -8,6 +8,7 @@ class Race {
     required this.country,
     required this.date,
     this.hasSprint = false,
+    this.sessions = const [],
   });
 
   final int season;
@@ -18,6 +19,7 @@ class Race {
   final String country;
   final DateTime date;
   final bool hasSprint;
+  final List<RaceSession> sessions;
 
   String get objectiveKey => hasSprint ? 'sprint' : 'race';
 
@@ -32,6 +34,29 @@ class Race {
         ? DateTime.parse(dateText)
         : DateTime.parse('${dateText}T$timeText').toLocal();
 
+    final sessions = <RaceSession>[];
+    for (final field in const [
+      'FirstPractice',
+      'SecondPractice',
+      'ThirdPractice',
+      'SprintQualifying',
+      'Sprint',
+      'Qualifying',
+      'Race',
+    ]) {
+      final raw = json[field];
+      if (raw is! Map<String, dynamic> || raw['date'] is! String) continue;
+      final sessionDate = raw['date'] as String;
+      final sessionTime = raw['time'] as String?;
+      final scheduledDate = DateTime.parse(sessionDate);
+      final localDateTime = sessionTime == null
+          ? null
+          : DateTime.parse('${sessionDate}T$sessionTime').toLocal();
+      sessions.add(
+        RaceSession(_sessionName(field), scheduledDate, localDateTime),
+      );
+    }
+
     return Race(
       season: int.parse(json['season'] as String),
       round: int.parse(json['round'] as String),
@@ -41,6 +66,27 @@ class Race {
       country: location['country'] as String,
       date: date,
       hasSprint: json.containsKey('Sprint'),
+      sessions: sessions,
     );
   }
+
+  static String _sessionName(String field) => switch (field) {
+    'FirstPractice' => 'Entrenamiento 1',
+    'SecondPractice' => 'Entrenamiento 2',
+    'ThirdPractice' => 'Entrenamiento 3',
+    'SprintQualifying' => 'Clasificación sprint',
+    'Sprint' => 'Sprint',
+    'Qualifying' => 'Clasificación',
+    _ => 'Carrera',
+  };
+}
+
+class RaceSession {
+  const RaceSession(this.name, this.date, this.localDateTime);
+
+  final String name;
+  final DateTime date;
+
+  /// Local device time, converted from Jolpica's UTC session time.
+  final DateTime? localDateTime;
 }
