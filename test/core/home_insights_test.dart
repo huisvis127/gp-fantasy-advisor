@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gp_fantasy_advisor/core/home_insights_provider.dart';
+import 'package:gp_fantasy_advisor/core/league_colors.dart';
 import 'package:gp_fantasy_advisor/domain/models/league_access.dart';
 import 'package:gp_fantasy_advisor/domain/models/league_analytics.dart';
 import 'package:gp_fantasy_advisor/domain/models/league_team_details.dart';
@@ -43,12 +44,12 @@ void main() {
         ),
       ]);
 
-      expect(picks?.$1.name, 'Driver B');
-      expect(picks?.$1.points, 6);
-      expect(picks?.$2.name, 'Driver A');
-      expect(picks?.$2.points, 20);
-      expect(picks?.$2.assetId, 'driver_a');
-      expect(picks?.$2.usedBy, 2);
+      expect(picks?.$1.name, 'Driver A');
+      expect(picks?.$1.points, 20);
+      expect(picks?.$1.assetId, 'driver_a');
+      expect(picks?.$1.usedBy, 2);
+      expect(picks?.$2.name, 'Driver B');
+      expect(picks?.$2.points, 6);
     },
   );
 
@@ -78,6 +79,53 @@ void main() {
       expect(rows[0].isCurrentUser, isTrue);
       expect(rows[0].seasonPosition, 4);
       expect(rows[0].seasonPoints, 650);
+    },
+  );
+
+  test('round rows retain league member identity for stable team colors', () {
+    final members = [
+      LeagueMemberTrend(key: 'owner:7', name: 'Reused team name')
+        ..eventPoints = const [10.0],
+    ];
+    final row = leagueRoundRows(members, 0, 'league-42').single;
+
+    expect(row.leagueId, 'league-42');
+    expect(row.memberKey, 'owner:7');
+    final saved = LeagueColors.palette[7].color;
+    expect(
+      LeagueColors.resolve(row.leagueId, row.memberKey, {'owner:7': 7}),
+      saved,
+    );
+    expect(
+      LeagueColors.resolve(row.leagueId, row.memberKey, const {}),
+      LeagueColors.forIdentity('league-42', 'owner:7'),
+    );
+    expect(
+      LeagueColors.indexForIdentity('league-42', 'owner:7'),
+      LeagueColors.indexForIdentity('league-42', 'owner:7'),
+    );
+    expect(
+      LeagueColors.indexForIdentity('league-42', 'owner:7'),
+      isNot(LeagueColors.indexForIdentity('league-42', 'owner:8')),
+    );
+  });
+
+  test(
+    'round rows retain canonical identities and their saved color aliases',
+    () {
+      const aliases = {
+        'socialId:7': 'officialteamid:7',
+        'GUID:old-7': 'officialteamid:7',
+      };
+      final row = leagueRoundRows(
+        [LeagueMemberTrend(key: 'officialteamid:7', name: 'Canonical team')],
+        0,
+        'league-42',
+        aliases,
+      ).single;
+
+      expect(row.memberKey, 'officialteamid:7');
+      expect(row.memberAliases, containsAll(['socialId:7', 'GUID:old-7']));
     },
   );
 
@@ -111,16 +159,29 @@ void main() {
     () {
       final snapshot = <String, dynamic>{
         'gameDay': 3,
+        'leaderboards': {
+          'league': {
+            'memrank': [
+              {
+                'teamid': 'officialteamid',
+                'teamno': 7,
+                'guid': 'GUID:old-7',
+                'socialid': 'socialId:7',
+                'teamname': 'Rival',
+              },
+            ],
+          },
+        },
         'leagueCompletedTeamDetails': {
           'league': {
-            'rival': {
+            'socialId:7': {
               'gameDay': 2,
               'Data': {
                 'Value': {
                   'capPlayerId': 44,
                   'userTeam': [
                     {
-                      'playerid': [44],
+                      'playerid': [44, 45, 46, 47, 48, 49, 50],
                     },
                   ],
                 },
@@ -130,7 +191,7 @@ void main() {
         },
         'leagueTeamDetails': {
           'league': {
-            'rival': {
+            'socialId:7': {
               'gameDay': 3,
               'Data': {
                 'Value': {
@@ -149,22 +210,24 @@ void main() {
       final eventSnapshot = leagueDetailsSnapshotForEvent(
         snapshot,
         'league',
-        'rival',
+        'officialteamid:7',
         2,
       );
       expect(eventSnapshot?['gameDay'], 2);
       final details = LeagueTeamDetails.fromSnapshot(
         eventSnapshot!,
         'league',
-        LeagueMemberTrend(key: 'rival', name: 'Rival'),
+        LeagueMemberTrend(key: 'officialteamid:7', name: 'Rival'),
         [
-          {
-            'id': '44',
-            'canonical_id': 'alonso',
-            'display_name': 'Fernando Alonso',
-            'round': 2,
-            'GamedayPoints': 8,
-          },
+          for (var id = 44; id <= 50; id++)
+            {
+              'id': '$id',
+              'canonical_id': id == 44 ? 'alonso' : 'asset-$id',
+              'display_name': id == 44 ? 'Fernando Alonso' : 'Asset $id',
+              'position': id >= 49 ? 'constructor' : 'driver',
+              'round': 2,
+              'GamedayPoints': 8,
+            },
           {
             'id': '99',
             'canonical_id': 'stale',
@@ -175,24 +238,44 @@ void main() {
         ],
       );
       expect(details.gameDayId, 2);
-      expect(details.drivers.single.playerId, '44');
-      expect(details.drivers.single.boostedPoints, 16);
+      final captain = details.drivers.singleWhere(
+        (driver) => driver.playerId == '44',
+      );
+      expect(captain.boostedPoints, 16);
 
       final staleOnly = <String, dynamic>{
         'gameDay': 3,
+        'leaderboards': {
+          'league': {
+            'memrank': [
+              {
+                'teamid': 'officialteamid',
+                'teamno': 7,
+                'guid': 'GUID:old-7',
+                'socialid': 'socialId:7',
+                'teamname': 'Rival',
+              },
+            ],
+          },
+        },
         'leagueCompletedTeamDetails': {
           'league': {
-            'rival': {'gameDay': 1},
+            'socialId:7': {'gameDay': 1},
           },
         },
         'leagueTeamDetails': {
           'league': {
-            'rival': {'gameDay': 3},
+            'socialId:7': {'gameDay': 3},
           },
         },
       };
       expect(
-        leagueDetailsSnapshotForEvent(staleOnly, 'league', 'rival', 2),
+        leagueDetailsSnapshotForEvent(
+          staleOnly,
+          'league',
+          'officialteamid:7',
+          2,
+        ),
         isNull,
       );
     },

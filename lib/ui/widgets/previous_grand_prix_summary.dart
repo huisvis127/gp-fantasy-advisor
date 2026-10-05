@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/f1_visual_identity.dart';
 import '../../core/fantasy_standings_provider.dart';
 import '../../core/home_insights_provider.dart';
+import '../../core/league_colors.dart';
+import '../../core/league_colors_provider.dart';
 import '../../core/theme.dart';
 import 'racing_identity_badge.dart';
 import 'ref_widgets.dart';
@@ -90,6 +93,32 @@ class PreviousGrandPrixSummary extends StatelessWidget {
               onCapture: onCapture,
               label: 'Actualizar liga',
             ),
+          if (summary.driverPicksAvailable &&
+              summary.teamsWithScoredDriverPicks > 0 &&
+              summary.leagueTeamCount > summary.teamsWithScoredDriverPicks)
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    'Alineaciones con puntos: '
+                    '${summary.teamsWithScoredDriverPicks}/'
+                    '${summary.leagueTeamCount}',
+                    style: AppText.body(12, color: AppColors.textSecondary),
+                  ),
+                  TextButton.icon(
+                    onPressed: onCapture,
+                    style: TextButton.styleFrom(
+                      visualDensity: VisualDensity.compact,
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    ),
+                    icon: const Icon(Icons.sync, size: 14),
+                    label: Text('Actualizar', style: AppText.body(12)),
+                  ),
+                ],
+              ),
+            ),
         ] else ...[
           const SizedBox(height: 16),
           _CapturePrompt(
@@ -116,85 +145,97 @@ class PreviousGrandPrixSummary extends StatelessWidget {
   }
 }
 
-class _LeagueWeekendRow extends StatelessWidget {
+class _LeagueWeekendRow extends ConsumerWidget {
   const _LeagueWeekendRow({required this.row});
   final HomeLeagueRoundRow row;
 
   @override
-  Widget build(BuildContext context) => Container(
-    key: ValueKey('league-weekend-${row.name}'),
-    padding: const EdgeInsets.fromLTRB(8, 16, 8, 16),
-    decoration: BoxDecoration(
-      color: row.isCurrentUser ? AppColors.surface3 : null,
-      border: Border(
-        left: BorderSide(
-          color: row.isCurrentUser ? AppColors.primary : Colors.transparent,
-          width: 3,
-        ),
-        bottom: BorderSide(color: AppColors.border1),
+  Widget build(BuildContext context, WidgetRef ref) {
+    final savedColors = row.leagueId.isEmpty || row.memberKey.isEmpty
+        ? const <String, int>{}
+        : ref.watch(leagueTeamColorsProvider(row.leagueId));
+    final memberColors = {...savedColors};
+    for (final alias in row.memberAliases) {
+      final index = savedColors[alias];
+      if (index != null) memberColors.putIfAbsent(row.memberKey, () => index);
+    }
+    final teamColor = row.leagueId.isEmpty || row.memberKey.isEmpty
+        ? Colors.transparent
+        : LeagueColors.resolve(row.leagueId, row.memberKey, memberColors);
+    return Container(
+      key: ValueKey(
+        'league-weekend-${row.memberKey.isEmpty ? row.name : row.memberKey}',
       ),
-    ),
-    child: Row(
-      children: [
-        SizedBox(
-          width: 40,
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.centerLeft,
-            child: Text(
-              row.position?.toString().padLeft(2, '0') ?? '—',
-              maxLines: 1,
-              softWrap: false,
-              style: AppText.syne(36, color: AppColors.textSecondary),
+      padding: const EdgeInsets.fromLTRB(8, 16, 8, 16),
+      decoration: BoxDecoration(
+        color: row.isCurrentUser ? AppColors.surface3 : null,
+        border: Border(
+          left: BorderSide(color: teamColor, width: 3),
+          bottom: BorderSide(color: AppColors.border1),
+        ),
+      ),
+      child: Row(
+        children: [
+          SizedBox(
+            width: 40,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(
+                row.position?.toString().padLeft(2, '0') ?? '—',
+                maxLines: 1,
+                softWrap: false,
+                style: AppText.syne(36, color: AppColors.textSecondary),
+              ),
             ),
           ),
-        ),
-        const SizedBox(width: 10),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                row.name,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: AppText.syne(24),
-              ),
-              if (row.seasonPosition != null || row.seasonPoints != null) ...[
-                const SizedBox(height: 6),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
                 Text(
-                  [
-                    if (row.seasonPosition != null)
-                      'Posición ${row.seasonPosition}',
-                    if (row.seasonPoints != null)
-                      '${formatSummaryPoints(row.seasonPoints!)} pts',
-                  ].join(' · '),
-                  style: AppText.body(12, color: AppColors.textSecondary),
+                  row.name,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppText.syne(24),
+                ),
+                if (row.seasonPosition != null || row.seasonPoints != null) ...[
+                  const SizedBox(height: 6),
+                  Text(
+                    [
+                      if (row.seasonPosition != null)
+                        'Posición ${row.seasonPosition}',
+                      if (row.seasonPoints != null)
+                        '${formatSummaryPoints(row.seasonPoints!)} pts',
+                    ].join(' · '),
+                    style: AppText.body(12, color: AppColors.textSecondary),
+                  ),
+                ],
+              ],
+            ),
+          ),
+          const SizedBox(width: 10),
+          SizedBox(
+            width: 82,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Text(
+                  row.points == null ? '—' : formatSummaryPoints(row.points!),
+                  style: AppText.syne(30),
+                ),
+                Text(
+                  row.points == null ? 'Sin puntos' : 'pts',
+                  style: AppText.body(11, color: AppColors.textSecondary),
                 ),
               ],
-            ],
+            ),
           ),
-        ),
-        const SizedBox(width: 10),
-        SizedBox(
-          width: 82,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Text(
-                row.points == null ? '—' : formatSummaryPoints(row.points!),
-                style: AppText.syne(30),
-              ),
-              Text(
-                row.points == null ? 'Sin puntos' : 'pts',
-                style: AppText.body(11, color: AppColors.textSecondary),
-              ),
-            ],
-          ),
-        ),
-      ],
-    ),
-  );
+        ],
+      ),
+    );
+  }
 }
 
 class _WeekendPickCard extends StatelessWidget {

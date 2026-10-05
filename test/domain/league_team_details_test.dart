@@ -19,40 +19,19 @@ void main() {
         },
       },
       'teamDetails': {
-        '1': {
-          'Data': {
-            'Value': {
-              'userTeam': [
-                {
-                  'playerid': [10],
-                },
-              ],
-            },
-          },
-        },
-        '2': {
-          'Data': {
-            'Value': {
-              'capPlayerId': 20,
-              'userTeam': [
-                {
-                  'playerid': [
-                    {'playerid': 20, 'iscaptain': 1, 'boostmultiplier': 2},
-                    {'playerid': 21},
-                    {'playerid': 30},
-                  ],
-                },
-              ],
-            },
-          },
-        },
+        '1': _rosterDetail([10, 11, 12, 13, 14, 15, 16]),
+        '2': _rosterDetail([20, 21, 22, 23, 24, 30, 31], captainId: 20),
       },
     };
     final assets = [
       _asset(10, 'wrong', 'Piloto equivocado', 5, 999),
       _asset(20, 'max_verstappen', 'Max Verstappen', 5, 0),
       _asset(21, 'lando_norris', 'Lando Norris', 5, -4),
+      _asset(22, 'perez', 'Sergio Perez', 5, 3),
+      _asset(23, 'russell', 'George Russell', 5, 5),
+      _asset(24, 'alonso', 'Fernando Alonso', 5, 7),
       _asset(30, 'mclaren', 'McLaren', 5, 12, constructor: true),
+      _asset(31, 'ferrari', 'Ferrari', 5, 13, constructor: true),
     ];
 
     final details = LeagueTeamDetails.fromSnapshot(
@@ -66,14 +45,193 @@ void main() {
     expect(details.teamNumber, 2);
     expect(details.gameDayId, 5);
     expect(details.teamName, 'Mi equipo 2');
-    expect(details.drivers.map((asset) => asset.playerId), ['20', '21']);
-    expect(details.constructors.single.assetId, 'mclaren');
+    expect(details.drivers.map((asset) => asset.playerId), [
+      '20',
+      '21',
+      '22',
+      '23',
+      '24',
+    ]);
+    expect(details.constructors.map((asset) => asset.assetId), [
+      'mclaren',
+      'ferrari',
+    ]);
     expect(details.drivers.first.points, 0);
     expect(details.drivers.first.boostMultiplier, 2);
     expect(details.drivers.first.boostedPoints, 0);
     expect(details.drivers[1].points, -4);
     expect(details.drivers[1].boostMultiplier, 1);
-    expect(details.weekendPoints, 8);
+    expect(details.weekendPoints, 36);
+  });
+
+  test('NoNegative usa puntos oficiales y dobla al capitán una sola vez', () {
+    final snapshot = <String, dynamic>{
+      'gameDay': 5,
+      'leagueTeamDetails': {
+        'league': {
+          'gasly-team:1': {
+            'gameDay': 5,
+            'boosterid': 5,
+            'Data': {
+              'Value': {
+                'capPlayerId': 20,
+                'userTeam': [
+                  {
+                    'playerid': [20, 21, 22, 23, 24],
+                  },
+                  {
+                    'playerid': [30, 31],
+                  },
+                ],
+              },
+            },
+          },
+        },
+      },
+    };
+    final assets = [
+      _asset(
+        20,
+        'gasly',
+        'Pierre Gasly',
+        5,
+        0,
+        noNegativePoints: 7,
+        sessions: [
+          {'sessiontype': 'Qualifying', 'points': -2, 'nonegative_points': 3},
+          {'sessiontype': 'Race', 'points': 2, 'nonegative_points': 4},
+        ],
+      ),
+      _asset(21, 'driver-21', 'Driver 21', 4, -3, noNegativePoints: 17),
+      _asset(22, 'driver-22', 'Driver 22', 5, 2, noNegativePoints: 2),
+      _asset(23, 'driver-23', 'Driver 23', 5, 3, noNegativePoints: 3),
+      _asset(24, 'driver-24', 'Driver 24', 5, 4, noNegativePoints: 4),
+      _asset(30, 'constructor-30', 'Constructor 30', 5, 5, constructor: true),
+      _asset(
+        31,
+        'constructor-31',
+        'Constructor 31',
+        5,
+        -2,
+        constructor: true,
+        noNegativePoints: 6,
+      ),
+    ];
+
+    final details = LeagueTeamDetails.fromSnapshot(
+      snapshot,
+      'league',
+      member('gasly-team:1'),
+      assets,
+    );
+    final gasly = details.drivers.firstWhere((asset) => asset.playerId == '20');
+    final missingNoNegative = details.drivers.firstWhere(
+      (asset) => asset.playerId == '21',
+    );
+
+    expect(details.available, isTrue);
+    expect(gasly.points, 7);
+    expect(gasly.boostMultiplier, 2);
+    expect(gasly.boostedPoints, 14);
+    expect(gasly.sessions.map((session) => session.points), [3, 4]);
+    expect(missingNoNegative.points, isNull);
+    expect(details.constructors.last.points, 6);
+
+    final inactiveDetail = <String, dynamic>{
+      'gameDay': 5,
+      'boosterInventory': [
+        {'boosterid': 5},
+      ],
+      'Data': {
+        'Value': {
+          'capPlayerId': 20,
+          'userTeam': [
+            {
+              'playerid': [20, 21, 22, 23, 24],
+            },
+            {
+              'playerid': [30, 31],
+            },
+          ],
+        },
+      },
+    };
+    final inactiveBoost = LeagueTeamDetails.fromSnapshot(
+      {
+        ...snapshot,
+        'leagueTeamDetails': {
+          'league': {'gasly-team:1': inactiveDetail},
+        },
+      },
+      'league',
+      member('gasly-team:1'),
+      assets,
+    );
+    expect(
+      inactiveBoost.drivers
+          .firstWhere((asset) => asset.playerId == '20')
+          .points,
+      0,
+    );
+  });
+
+  test('Final Fix con swaps deja puntos por activo pendientes', () {
+    final snapshot = <String, dynamic>{
+      'gameDay': 5,
+      'leagueTeamDetails': {
+        'league': {
+          'rival:1': {
+            'gameDay': 5,
+            'boosterid': 3,
+            'playerSwapDetails': [
+              {'swapped_out_player': 20, 'race_category': 'Q'},
+            ],
+            'Data': {
+              'Value': {
+                'userTeam': [
+                  {
+                    'playerid': [20, 21, 22, 23, 24],
+                  },
+                  {
+                    'playerid': [30, 31],
+                  },
+                ],
+              },
+            },
+          },
+        },
+      },
+      'leagueHistory': {
+        'league': {
+          '5': {
+            'leaderboard': [
+              {'userGuid': 'rival', 'teamNo': 1, 'gdPoints': 123},
+            ],
+          },
+        },
+      },
+    };
+    final assets = [
+      _asset(20, 'driver-20', 'Driver 20', 5, 8),
+      _asset(21, 'driver-21', 'Driver 21', 5, 4),
+      _asset(22, 'driver-22', 'Driver 22', 5, 3),
+      _asset(23, 'driver-23', 'Driver 23', 5, 2),
+      _asset(24, 'driver-24', 'Driver 24', 5, 1),
+      _asset(30, 'constructor-30', 'Constructor 30', 5, 5, constructor: true),
+      _asset(31, 'constructor-31', 'Constructor 31', 5, 6, constructor: true),
+    ];
+
+    final details = LeagueTeamDetails.fromSnapshot(
+      snapshot,
+      'league',
+      member('rival:1'),
+      assets,
+    );
+
+    expect(details.available, isTrue);
+    expect(details.weekendPoints, 123);
+    expect(details.drivers.every((asset) => asset.points == null), isTrue);
+    expect(details.constructors.map((asset) => asset.points), [5, 6]);
   });
 
   test(
@@ -124,28 +282,8 @@ void main() {
         ],
       },
       'teamDetails': {
-        '1': {
-          'Data': {
-            'Value': {
-              'userTeam': [
-                {
-                  'playerid': [11],
-                },
-              ],
-            },
-          },
-        },
-        '2': {
-          'Data': {
-            'Value': {
-              'userTeam': [
-                {
-                  'playerid': [22],
-                },
-              ],
-            },
-          },
-        },
+        '1': _rosterDetail([11, 12, 13, 14, 15, 16, 17]),
+        '2': _rosterDetail([22, 23, 24, 25, 26, 27, 28]),
       },
     };
 
@@ -157,12 +295,20 @@ void main() {
       [
         _asset(11, 'wrong', 'Otro piloto', 2, 70),
         _asset(22, 'leclerc', 'Charles Leclerc', 2, 12),
+        _asset(23, 'sainz', 'Carlos Sainz', 2, 8),
+        _asset(24, 'hamilton', 'Lewis Hamilton', 2, 7),
+        _asset(25, 'norris', 'Lando Norris', 2, 6),
+        _asset(26, 'verstappen', 'Max Verstappen', 2, 10),
+        _asset(27, 'mercedes', 'Mercedes', 2, 5, constructor: true),
+        _asset(28, 'ferrari', 'Ferrari', 2, 4, constructor: true),
       ],
     );
 
     expect(details.available, isTrue);
     expect(details.teamNumber, 2);
-    expect(details.drivers.single.playerId, '22');
+    expect(details.drivers.first.playerId, '22');
+    expect(details.drivers, hasLength(5));
+    expect(details.constructors, hasLength(2));
   });
 
   test(
@@ -174,15 +320,7 @@ void main() {
           'league': {
             'rival:2': {
               'gameDay': 4,
-              'Data': {
-                'Value': {
-                  'userTeam': [
-                    {
-                      'playerid': [44],
-                    },
-                  ],
-                },
-              },
+              ..._rosterDetail([44, 45, 46, 47, 48, 49, 50]),
             },
           },
         },
@@ -204,13 +342,24 @@ void main() {
         snapshot,
         'league',
         member('rival:2'),
-        [_asset(44, 'alonso', 'Fernando Alonso', 4, 99)],
+        [
+          _asset(44, 'alonso', 'Fernando Alonso', 4, 99),
+          _asset(45, 'sainz', 'Carlos Sainz', 4, 7),
+          _asset(46, 'hamilton', 'Lewis Hamilton', 4, 8),
+          _asset(47, 'norris', 'Lando Norris', 4, 9),
+          _asset(48, 'verstappen', 'Max Verstappen', 4, 10),
+          _asset(49, 'mclaren', 'McLaren', 4, 11, constructor: true),
+          _asset(50, 'ferrari', 'Ferrari', 4, 12, constructor: true),
+        ],
       );
 
       expect(details.available, isTrue);
       expect(details.userGuid, 'rival');
       expect(details.teamNumber, 2);
-      expect(details.drivers.single.points, 99);
+      expect(
+        details.drivers.firstWhere((asset) => asset.playerId == '44').points,
+        99,
+      );
       // Un cero explícito del event board prevalece sobre la suma del roster.
       expect(details.weekendPoints, 0);
     },
@@ -223,19 +372,7 @@ void main() {
         'league': {
           'rival': {
             'gameDay': 4,
-            'Data': {
-              'Value': {
-                'mgCapPlayerId': 88,
-                'userTeam': [
-                  {
-                    'playerid': [
-                      {'playerid': 88, 'ismegacaptain': true},
-                      {'playerid': 89, 'boostmultiplier': 2},
-                    ],
-                  },
-                ],
-              },
-            },
+            ..._rosterDetail([88, 89, 90, 91, 92, 93, 94], megaCaptainId: 88),
           },
         },
       },
@@ -253,25 +390,24 @@ void main() {
         },
       },
     };
-    final details = LeagueTeamDetails.fromSnapshot(
-      snapshot,
-      'league',
-      member('rival'),
-      [
-        _asset(88, 'hamilton', 'Lewis Hamilton', 4, 10),
-        _asset(89, 'norris', 'Lando Norris', 4, 5),
-      ],
-    );
+    final details =
+        LeagueTeamDetails.fromSnapshot(snapshot, 'league', member('rival'), [
+          _asset(88, 'hamilton', 'Lewis Hamilton', 4, 10),
+          _asset(89, 'norris', 'Lando Norris', 4, 5),
+          _asset(90, 'verstappen', 'Max Verstappen', 4, 7),
+          _asset(91, 'leclerc', 'Charles Leclerc', 4, 8),
+          _asset(92, 'sainz', 'Carlos Sainz', 4, 9),
+          _asset(93, 'mercedes', 'Mercedes', 4, 10, constructor: true),
+          _asset(94, 'ferrari', 'Ferrari', 4, 11, constructor: true),
+        ]);
 
     final megaCaptain = details.drivers.firstWhere(
       (asset) => asset.playerId == '88',
     );
-    final explicitBoost = details.drivers.firstWhere(
-      (asset) => asset.playerId == '89',
-    );
     expect(megaCaptain.boostMultiplier, 3);
     expect(megaCaptain.boostedPoints, 30);
-    expect(explicitBoost.boostMultiplier, 2);
+    expect(details.drivers, hasLength(5));
+    expect(details.constructors, hasLength(2));
     expect(details.weekendPoints, 0);
   });
 
@@ -349,8 +485,9 @@ void main() {
     );
 
     expect(details.gameDayId, 7);
-    expect(details.available, isTrue);
+    expect(details.available, isFalse);
     expect(details.drivers.single.points, isNull);
+    expect(details.drivers, hasLength(1));
     expect(details.weekendPoints, isNull);
   });
 
@@ -403,9 +540,149 @@ void main() {
       [_asset(99, 'alonso', 'Fernando Alonso', 8, 15)],
     );
 
-    expect(details.available, isTrue);
+    expect(details.available, isFalse);
+    expect(details.drivers, hasLength(1));
     expect(details.weekendPoints, isNull);
   });
+
+  test('resuelve teamid a socialId solo con una fila oficial inequívoca', () {
+    final snapshot = <String, dynamic>{
+      'gameDay': 4,
+      'leaderboards': {
+        'league': {
+          'memRank': [
+            {
+              'teamid': 'team-7',
+              'teamNo': 2,
+              'userTeamNo': [1, 2],
+              'socialId': 'social-7',
+              'teamName': 'Equipo siete',
+            },
+          ],
+        },
+      },
+      'leagueTeamDetails': {
+        'league': {
+          'social-7:2': {
+            'gameDay': 4,
+            'Data': {
+              'Value': {
+                'userTeam': [
+                  {
+                    'playerid': [1, 2, 3, 4, 5],
+                  },
+                  {
+                    'playerid': [6, 7],
+                  },
+                ],
+              },
+            },
+          },
+        },
+      },
+    };
+    final assets = [
+      for (var id = 1; id <= 5; id++)
+        _asset(id, 'driver-$id', 'Driver $id', 4, id),
+      _asset(6, 'constructor-1', 'Constructor 1', 4, 4, constructor: true),
+      _asset(7, 'constructor-2', 'Constructor 2', 4, 5, constructor: true),
+    ];
+
+    final details = LeagueTeamDetails.fromSnapshot(
+      snapshot,
+      'league',
+      member('team-7:2'),
+      assets,
+    );
+
+    expect(details.available, isTrue);
+    expect(details.teamNumber, 2);
+    expect(details.drivers, hasLength(5));
+    expect(details.constructors, hasLength(2));
+  });
+
+  test(
+    'mapa de activos vacío deja una alineación capturada como no disponible',
+    () {
+      final snapshot = <String, dynamic>{
+        'gameDay': 4,
+        'leagueTeamDetails': {
+          'league': {
+            'rival:1': {
+              'gameDay': 4,
+              'Data': {
+                'Value': {
+                  'userTeam': [
+                    {
+                      'playerid': [1, 2, 3, 4, 5],
+                    },
+                    {
+                      'playerid': [6, 7],
+                    },
+                  ],
+                },
+              },
+            },
+          },
+        },
+      };
+
+      final details = LeagueTeamDetails.fromSnapshot(
+        snapshot,
+        'league',
+        member('rival:1'),
+        const [],
+      );
+
+      expect(details.available, isFalse);
+      expect(details.assets, isEmpty);
+    },
+  );
+
+  test(
+    'siete selecciones con un piloto duplicado no forman un roster válido',
+    () {
+      final snapshot = <String, dynamic>{
+        'gameDay': 4,
+        'leagueTeamDetails': {
+          'league': {
+            'rival:1': {
+              'gameDay': 4,
+              'Data': {
+                'Value': {
+                  'userTeam': [
+                    {
+                      'playerid': [1, 1, 2, 3, 4],
+                    },
+                    {
+                      'playerid': [6, 7],
+                    },
+                  ],
+                },
+              },
+            },
+          },
+        },
+      };
+      final assets = [
+        for (var id = 1; id <= 4; id++)
+          _asset(id, 'driver-$id', 'Driver $id', 4, id),
+        _asset(6, 'constructor-1', 'Constructor 1', 4, 4, constructor: true),
+        _asset(7, 'constructor-2', 'Constructor 2', 4, 5, constructor: true),
+      ];
+
+      final details = LeagueTeamDetails.fromSnapshot(
+        snapshot,
+        'league',
+        member('rival:1'),
+        assets,
+      );
+
+      expect(details.available, isFalse);
+      expect(details.drivers, hasLength(4));
+      expect(details.constructors, hasLength(2));
+    },
+  );
 }
 
 Map<String, dynamic> _asset(
@@ -415,6 +692,8 @@ Map<String, dynamic> _asset(
   int round,
   num points, {
   bool constructor = false,
+  num? noNegativePoints,
+  List<Map<String, dynamic>>? sessions,
 }) => {
   'id': '$id',
   'PlayerId': id,
@@ -423,4 +702,22 @@ Map<String, dynamic> _asset(
   'is_constructor': constructor,
   'round': round,
   'GamedayPoints': points,
+  if (noNegativePoints != null) 'NoNegativePoints': noNegativePoints,
+  if (sessions != null) 'SessionWisePoints': sessions,
+};
+
+Map<String, dynamic> _rosterDetail(
+  List<int> playerIds, {
+  int? captainId,
+  int? megaCaptainId,
+}) => {
+  'Data': {
+    'Value': {
+      if (captainId != null) 'capPlayerId': captainId,
+      if (megaCaptainId != null) 'mgCapPlayerId': megaCaptainId,
+      'userTeam': [
+        {'playerid': playerIds},
+      ],
+    },
+  },
 };

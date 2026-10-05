@@ -24,6 +24,8 @@ import '../../../domain/models/my_team.dart';
 import '../../widgets/ref_widgets.dart';
 import '../../widgets/racing_identity_badge.dart';
 import '../login/fantasy_login_screen.dart';
+import '../login/fantasy_login_webview_screen.dart';
+import '../../../core/home_insights_provider.dart';
 
 class LeagueScreen extends ConsumerStatefulWidget {
   const LeagueScreen({super.key});
@@ -34,14 +36,35 @@ class LeagueScreen extends ConsumerStatefulWidget {
 
 class _LeagueScreenState extends ConsumerState<LeagueScreen> {
   int _refreshKey = 0;
+  late Future<List<String?>> _session;
+
+  @override
+  void initState() {
+    super.initState();
+    _reloadSession();
+  }
+
+  void _reloadSession() {
+    final auth = ref.read(fantasyAuthServiceProvider);
+    _session = Future.wait([
+      auth.readStoredToken(),
+      auth.readSessionSnapshot(),
+    ]);
+  }
+
+  void _sessionUpdated() {
+    setState(() {
+      _refreshKey++;
+      _reloadSession();
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
     Theme.of(context);
-    final auth = ref.watch(fantasyAuthServiceProvider);
     return FutureBuilder<List<String?>>(
       key: ValueKey(_refreshKey),
-      future: Future.wait([auth.readStoredToken(), auth.readSessionSnapshot()]),
+      future: _session,
       builder: (context, snapshot) {
         if (snapshot.connectionState != ConnectionState.done) {
           return const Center(child: CircularProgressIndicator(strokeWidth: 2));
@@ -55,7 +78,7 @@ class _LeagueScreenState extends ConsumerState<LeagueScreen> {
         return _LeagueDashboard(
           token: token ?? '',
           snapshotRaw: snapshotRaw,
-          onSessionUpdated: () => setState(() => _refreshKey++),
+          onSessionUpdated: _sessionUpdated,
         );
       },
     );
@@ -90,7 +113,7 @@ class _LeagueScreenState extends ConsumerState<LeagueScreen> {
                         builder: (_) => const FantasyLoginScreen(),
                       ),
                     );
-                    if (mounted) setState(() => _refreshKey++);
+                    if (mounted) _sessionUpdated();
                   },
                 ),
               ),
@@ -135,11 +158,22 @@ class _LeagueDashboardState extends ConsumerState<_LeagueDashboard> {
   }
 
   void _readSnapshot(String? raw) {
+    _snapshot = null;
     if (raw == null || raw.isEmpty) return;
     try {
       _snapshot = jsonDecode(raw) as Map<String, dynamic>;
     } catch (_) {
       _snapshot = null;
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant _LeagueDashboard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.snapshotRaw != widget.snapshotRaw ||
+        oldWidget.token != widget.token) {
+      _readSnapshot(widget.snapshotRaw);
+      _load();
     }
   }
 
@@ -155,13 +189,29 @@ class _LeagueDashboardState extends ConsumerState<_LeagueDashboard> {
   }
 
   Future<void> _captureHistory() async {
-    await Navigator.of(context).push(
+    final captured = await Navigator.of(context).push<bool>(
       MaterialPageRoute(
-        builder: (_) => FantasyLoginScreen(leagueId: _selectedLeagueId),
+        builder: (_) => FantasyLoginWebViewScreen(leagueId: _selectedLeagueId),
       ),
     );
-    if (!mounted) return;
+    if (!mounted || captured != true) return;
+    ref.invalidate(leagueWeekendAssetsProvider);
+    ref.invalidate(leagueCurrentBoardProvider);
+    ref.invalidate(homeInsightsProvider);
     widget.onSessionUpdated();
+  }
+
+  String? _captureCoverageLabel(String? leagueId) {
+    final root = _snapshot?['leagueCaptureCoverage'];
+    final coverage = root is Map ? root[leagueId] : null;
+    if (coverage is! Map) return null;
+    final expected = int.tryParse('${coverage['expectedTeams']}');
+    if (expected == null || expected <= 0) return null;
+    final current = int.tryParse('${coverage['currentTeams']}') ?? 0;
+    final completed = int.tryParse('${coverage['completedTeams']}') ?? 0;
+    final day = int.tryParse('${coverage['completedGameDay']}');
+    return 'Alineaciones: $current/$expected del GP actual'
+        '${day == null ? '' : ' · $completed/$expected del GP $day'}';
   }
 
   LeagueAccess _accessFor(Map<String, dynamic> league, String id) {
@@ -376,6 +426,41 @@ class _LeagueDashboardState extends ConsumerState<_LeagueDashboard> {
                           .valueOrNull ??
                       const <Map<String, dynamic>>[]
                 : const <Map<String, dynamic>>[];
+            final completedEvents =
+                analytics.events.where((event) => event.isComplete).toList()
+                  ..sort((a, b) => b.gameDayId.compareTo(a.gameDayId));
+            final completedDay = completedEvents.firstOrNull?.gameDayId;
+            final completedAssets =
+                completedDay != null && completedDay != gameDay
+                ? colorRef
+                          .watch(leagueWeekendAssetsProvider(completedDay))
+                          .valueOrNull ??
+                      const <Map<String, dynamic>>[]
+                : weekendAssets;
+            LeagueTeamDetails detailsFor(LeagueMemberTrend member) {
+              final current = LeagueTeamDetails.fromSnapshot(
+                _snapshot ?? const {},
+                selectedId ?? '',
+                member,
+                weekendAssets,
+              );
+              if (current.available || completedDay == null) return current;
+              final completedSnapshot = leagueDetailsSnapshotForEvent(
+                _snapshot ?? const {},
+                selectedId ?? '',
+                member.key,
+                completedDay,
+              );
+              if (completedSnapshot == null) return current;
+              final completed = LeagueTeamDetails.fromSnapshot(
+                completedSnapshot,
+                selectedId ?? '',
+                member,
+                completedAssets,
+              );
+              return completed.available ? completed : current;
+            }
+
             return RefreshIndicator(
               color: AppColors.primary,
               onRefresh: _captureHistory,
@@ -403,6 +488,13 @@ class _LeagueDashboardState extends ConsumerState<_LeagueDashboard> {
                     icon: const Icon(Icons.sync_rounded, size: 18),
                     label: const Text('ACTUALIZAR LIGAS E HISTORIAL'),
                   ),
+                  if (_captureCoverageLabel(selectedId) case final label?) ...[
+                    const SizedBox(height: 8),
+                    Text(
+                      label,
+                      style: AppText.body(12, color: AppColors.textSecondary),
+                    ),
+                  ],
                   const SizedBox(height: 18),
                   if (boardAsync?.hasError == true)
                     Padding(
@@ -433,12 +525,7 @@ class _LeagueDashboardState extends ConsumerState<_LeagueDashboard> {
                       teamColors: teamColors,
                       details: {
                         for (final member in analytics.members)
-                          member.key: LeagueTeamDetails.fromSnapshot(
-                            _snapshot ?? const {},
-                            selectedId ?? '',
-                            member,
-                            weekendAssets,
-                          ),
+                          member.key: detailsFor(member),
                       },
                       onRefreshDetails: _captureHistory,
                       onColorSelected: (memberKey, colorIndex) async {
@@ -1255,10 +1342,16 @@ String _leagueName(Map<String, dynamic> league) => _decode(
       .toString(),
 );
 
-String _leagueType(Map<String, dynamic> league) =>
-    (_first(league, const ['league_type', 'leaguetype', 'type']) ?? '')
-        .toString()
-        .toLowerCase();
+String _leagueType(Map<String, dynamic> league) {
+  final value =
+      (_first(league, const ['league_type', 'leaguetype', 'type']) ?? '')
+          .toString()
+          .trim()
+          .toLowerCase();
+  return const {'0', 'c.private', 'classic private', 'private'}.contains(value)
+      ? 'private'
+      : value;
+}
 
 dynamic _first(Map map, List<String> keys) {
   for (final key in keys) {

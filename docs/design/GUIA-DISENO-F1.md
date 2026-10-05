@@ -1,6 +1,6 @@
 # Guía de diseño F1 — Racing editorial
 
-Versión 1.5.2. Aplicable a toda la app, incluidas las funciones nuevas. Referencia: «Análisis GP · Fantasy MotoGP.html» y comparación de las dos APK en las capturas de teléfono aportadas por el cliente. Paneles mates, cabeceras condensadas, identidad deportiva y números grandes, adaptados a F1. Las reglas deportivas y cálculos Fantasy permanecen separados del diseño.
+Versión 1.5.3. Aplicable a toda la app, incluidas las funciones nuevas. Referencia: «Análisis GP · Fantasy MotoGP.html» y comparación de las dos APK en las capturas de teléfono aportadas por el cliente. Paneles mates, cabeceras condensadas, identidad deportiva y números grandes, adaptados a F1. Las reglas deportivas y cálculos Fantasy permanecen separados del diseño.
 
 ## Colores de interfaz
 
@@ -37,7 +37,7 @@ La fuente única es `lib/core/team_colors.dart` y el resolvedor `lib/core/f1_vis
 - IDs, nombres comerciales y alias de un mismo equipo resuelven una identidad: «Ferrari» y `ferrari`; «Red Bull Racing» y `red_bull`; «Racing Bulls» y `rb`.
 - La placa deportiva usa el color de la escudería, un bloque de dorsal y nombre condensado. En espacios compactos se muestra el apellido; el lector de pantalla recibe el nombre completo. Los constructores llevan código, no un dorsal ficticio.
 - Si no hay identidad o dorsal verificado se indica **—**, con color neutro. No se asigna un número por índice ni un color aleatorio.
-- Los colores elegidos por usuarios para sus **equipos Fantasy de liga** son independientes: permanecen estables por equipo y liga y se usan en sus gráficos. Los pilotos de sus alineaciones siguen usando sus colores deportivos.
+- Los colores elegidos por usuarios para sus **equipos Fantasy de liga** permanecen estables por equipo y liga: el resumen inicial, Mi liga, las gráficas y el medallero usan el mismo color guardado. Las identidades antiguas se reconocen por sus alias. Los pilotos de sus alineaciones siguen usando sus colores deportivos.
 - El registro está versionado para **2026**. Debe revisarse al cambiar de temporada, alineación o dorsal; no se presupone que la identidad deportiva sea eterna.
 
 ## Tipografía y números

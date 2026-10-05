@@ -31,6 +31,9 @@ class HomeLeagueRoundRow {
     required this.points,
     required this.position,
     required this.isCurrentUser,
+    this.leagueId = '',
+    this.memberKey = '',
+    this.memberAliases = const [],
     this.seasonPosition,
     this.seasonPoints,
   });
@@ -39,6 +42,9 @@ class HomeLeagueRoundRow {
   final double? points;
   final int? position;
   final bool isCurrentUser;
+  final String leagueId;
+  final String memberKey;
+  final List<String> memberAliases;
   final int? seasonPosition;
   final double? seasonPoints;
 }
@@ -236,7 +242,12 @@ Future<_LeaguePicks> _latestLeaguePicks(Ref ref) async {
   completedEvents.sort((a, b) => b.gameDayId.compareTo(a.gameDayId));
   final event = completedEvents.first;
   final eventIndex = analytics.events.indexOf(event);
-  final rows = leagueRoundRows(analytics.members, eventIndex);
+  final rows = leagueRoundRows(
+    analytics.members,
+    eventIndex,
+    selected.key,
+    analytics.identityAliases,
+  );
   List<Map<String, dynamic>> assets;
   try {
     assets = await ref
@@ -289,8 +300,8 @@ Future<_LeaguePicks> _latestLeaguePicks(Ref ref) async {
   return _LeaguePicks(
     name: _leagueName(selected.value),
     eventLabel: event.label,
-    worst: extremes.$1,
-    best: extremes.$2,
+    best: extremes.$1,
+    worst: extremes.$2,
     available: true,
     teamsWithScoredDriverPicks: teamsWithScoredDriverPicks,
     leagueTeamCount: analytics.members.length,
@@ -310,15 +321,21 @@ Map<String, dynamic>? leagueDetailsSnapshotForEvent(
   String memberKey,
   int gameDayId,
 ) {
+  final identityAliases = LeagueAnalytics.fromSnapshot(
+    snapshot,
+    leagueId,
+  ).identityAliases;
   final completedDetails = _leagueMemberDetail(
     snapshot['leagueCompletedTeamDetails'],
     leagueId,
     memberKey,
+    identityAliases,
   );
   final legacyDetails = _leagueMemberDetail(
     snapshot['leagueTeamDetails'],
     leagueId,
     memberKey,
+    identityAliases,
   );
   final detail =
       _detailForGameDay(completedDetails, gameDayId) ??
@@ -339,11 +356,22 @@ Map<String, dynamic>? leagueDetailsSnapshotForEvent(
   return effectiveSnapshot;
 }
 
-Map? _leagueMemberDetail(dynamic root, String leagueId, String memberKey) {
+Map? _leagueMemberDetail(
+  dynamic root,
+  String leagueId,
+  String memberKey,
+  Map<String, String> identityAliases,
+) {
   if (root is! Map || root[leagueId] is! Map) return null;
   final league = root[leagueId] as Map;
-  final detail = league[memberKey];
-  return detail is Map ? detail : null;
+  final canonicalDetail = league[memberKey];
+  if (canonicalDetail is Map) return canonicalDetail;
+  final aliasDetails = [
+    for (final alias in identityAliases.entries)
+      if (alias.value == memberKey && league[alias.key] is Map)
+        league[alias.key] as Map,
+  ];
+  return aliasDetails.length == 1 ? aliasDetails.single : null;
 }
 
 Map<String, dynamic>? _detailForGameDay(Map? detail, int gameDayId) {
@@ -362,8 +390,10 @@ bool isConfirmedLeagueWithinLimit(LeagueAccess access) =>
 
 List<HomeLeagueRoundRow> leagueRoundRows(
   List<LeagueMemberTrend> members,
-  int eventIndex,
-) {
+  int eventIndex, [
+  String leagueId = '',
+  Map<String, String> identityAliases = const {},
+]) {
   final scored =
       members
           .where(
@@ -397,6 +427,12 @@ List<HomeLeagueRoundRow> leagueRoundRows(
     for (final member in ordered)
       HomeLeagueRoundRow(
         name: member.name,
+        leagueId: leagueId,
+        memberKey: member.key,
+        memberAliases: List.unmodifiable([
+          for (final alias in identityAliases.entries)
+            if (alias.value == member.key) alias.key,
+        ]),
         points: eventIndex >= 0 && eventIndex < member.eventPoints.length
             ? member.eventPoints[eventIndex]
             : null,
@@ -437,16 +473,22 @@ List<HomeLeagueRoundRow> leagueRoundRows(
     );
   }
 
-  return (pickFor(scored.first), pickFor(scored.last));
+  return (pickFor(scored.last), pickFor(scored.first));
 }
 
 String? _leagueId(Map<String, dynamic> league) =>
     _first(league, const ['league_id', 'leagueid', 'id'])?.toString();
 
-String _leagueType(Map<String, dynamic> league) =>
-    (_first(league, const ['league_type', 'leaguetype', 'type']) ?? '')
-        .toString()
-        .toLowerCase();
+String _leagueType(Map<String, dynamic> league) {
+  final value =
+      (_first(league, const ['league_type', 'leaguetype', 'type']) ?? '')
+          .toString()
+          .trim()
+          .toLowerCase();
+  return const {'0', 'c.private', 'classic private', 'private'}.contains(value)
+      ? 'private'
+      : value;
+}
 
 String _leagueName(Map<String, dynamic> league) => decodeHomeFantasyText(
   (_first(league, const ['league_name', 'leaguename', 'name']) ?? 'Liga')

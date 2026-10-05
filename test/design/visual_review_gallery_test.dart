@@ -420,7 +420,12 @@ class _LeagueAuth extends FantasyAuthService {
                 {
                   'playerid': [
                     {'playerid': 44, 'iscaptain': true},
+                    {'playerid': 2},
+                    {'playerid': 3},
+                    {'playerid': 4},
+                    {'playerid': 5},
                     {'playerid': 101},
+                    {'playerid': 102},
                   ],
                 },
               ],
@@ -439,7 +444,7 @@ const _leagueDemoAssets = <Map<String, dynamic>>[
     'display_name': 'Charles Leclerc',
     'position': 'DRIVER',
     'round': 2,
-    'GamedayPoints': 20,
+    'GamedayPoints': 10,
   },
   {
     'id': 101,
@@ -449,6 +454,47 @@ const _leagueDemoAssets = <Map<String, dynamic>>[
     'is_constructor': true,
     'round': 2,
     'GamedayPoints': 20,
+  },
+  {
+    'id': 2,
+    'canonical_id': 'hamilton',
+    'display_name': 'Lewis Hamilton',
+    'position': 'DRIVER',
+    'round': 2,
+    'GamedayPoints': 0,
+  },
+  {
+    'id': 3,
+    'canonical_id': 'max_verstappen',
+    'display_name': 'Max Verstappen',
+    'position': 'DRIVER',
+    'round': 2,
+    'GamedayPoints': 0,
+  },
+  {
+    'id': 4,
+    'canonical_id': 'norris',
+    'display_name': 'Lando Norris',
+    'position': 'DRIVER',
+    'round': 2,
+    'GamedayPoints': 0,
+  },
+  {
+    'id': 5,
+    'canonical_id': 'piastri',
+    'display_name': 'Oscar Piastri',
+    'position': 'DRIVER',
+    'round': 2,
+    'GamedayPoints': 0,
+  },
+  {
+    'id': 102,
+    'canonical_id': 'mclaren',
+    'display_name': 'McLaren',
+    'position': 'CONSTRUCTOR',
+    'is_constructor': true,
+    'round': 2,
+    'GamedayPoints': 0,
   },
 ];
 
@@ -973,6 +1019,8 @@ void main() {
               leagueRows: const [
                 HomeLeagueRoundRow(
                   name: 'Equipo local',
+                  leagueId: 'demo',
+                  memberKey: 'local:1',
                   points: 142,
                   position: 1,
                   isCurrentUser: true,
@@ -981,6 +1029,8 @@ void main() {
                 ),
                 HomeLeagueRoundRow(
                   name: 'Equipo rival',
+                  leagueId: 'demo',
+                  memberKey: 'rival:1',
                   points: 128,
                   position: 2,
                   isCurrentUser: false,

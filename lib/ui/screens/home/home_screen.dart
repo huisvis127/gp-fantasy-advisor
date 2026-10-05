@@ -7,9 +7,12 @@ import '../../../core/fantasy_standings_provider.dart';
 import '../../../core/home_insights_provider.dart';
 import '../../../core/f1_visual_identity.dart';
 import '../../../core/theme.dart';
+import '../../../core/selected_league.dart';
+import '../../../core/league_team_details_provider.dart';
+import '../../../core/league_current_board_provider.dart';
 import '../../../domain/models/race.dart';
 import '../../widgets/previous_grand_prix_summary.dart';
-import '../login/fantasy_login_screen.dart';
+import '../login/fantasy_login_webview_screen.dart';
 import '../../widgets/ref_widgets.dart';
 import 'countdown_widget.dart';
 
@@ -268,7 +271,7 @@ class HomeScreen extends ConsumerWidget {
   }
 }
 
-class _LatestLeagueInsights extends StatelessWidget {
+class _LatestLeagueInsights extends ConsumerWidget {
   const _LatestLeagueInsights({
     required this.insights,
     required this.catalog,
@@ -280,7 +283,7 @@ class _LatestLeagueInsights extends StatelessWidget {
   final VoidCallback onRetry;
 
   @override
-  Widget build(BuildContext context) => insights.when(
+  Widget build(BuildContext context, WidgetRef ref) => insights.when(
     loading: () =>
         const StatusBanner(message: 'Cargando tu liga…', isLoading: true),
     error: (_, __) => StatusBanner(
@@ -292,10 +295,20 @@ class _LatestLeagueInsights extends StatelessWidget {
       summary: summary,
       catalog: catalog,
       onCapture: () async {
+        final leagueId =
+            summary.leagueRows.firstOrNull?.leagueId ??
+            await ref.read(selectedLeagueIdProvider.future);
+        if (!context.mounted) return;
         final captured = await Navigator.of(context).push<bool>(
-          MaterialPageRoute(builder: (_) => const FantasyLoginScreen()),
+          MaterialPageRoute(
+            builder: (_) => FantasyLoginWebViewScreen(leagueId: leagueId),
+          ),
         );
-        if (captured == true) onRetry();
+        if (context.mounted && captured == true) {
+          ref.invalidate(leagueWeekendAssetsProvider);
+          ref.invalidate(leagueCurrentBoardProvider);
+          onRetry();
+        }
       },
     ),
   );

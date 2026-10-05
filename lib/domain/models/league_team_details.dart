@@ -38,10 +38,13 @@ class LeagueTeamAssetDetails {
 
 /// Detalle de la alineación de un miembro para la jornada capturada.
 ///
-/// Si no hay una respuesta de equipo asociada a ese miembro, [available] es
-/// false y la alineación queda vacía. Nunca se reutiliza el equipo propio como
-/// sustituto del de un rival.
+/// Si no hay una respuesta completa de equipo asociada a ese miembro,
+/// [available] es false y la alineación queda vacía. Nunca se reutiliza el
+/// equipo propio como sustituto del de un rival.
 class LeagueTeamDetails {
+  static const requiredDriverCount = 5;
+  static const requiredConstructorCount = 2;
+
   const LeagueTeamDetails({
     required this.gameDayId,
     required this.available,
@@ -123,7 +126,12 @@ class LeagueTeamDetails {
         ? _value(Map.from(explicitLeagueRoot), [leagueId])
         : null;
     final leagueMemberDetail = leagueRoot is Map
-        ? _value(Map.from(leagueRoot), [member.key])
+        ? _leagueDetailForMember(
+            snapshot,
+            Map.from(leagueRoot),
+            leagueId,
+            member,
+          )
         : null;
 
     dynamic detail;
@@ -169,6 +177,9 @@ class LeagueTeamDetails {
         gameDayId;
     final roster = _userTeam(detail);
     final captainMultipliers = _captainMultipliers(detail);
+    final activeBoosterId = _activeBoosterId(detail);
+    final finalFixHasSwaps =
+        activeBoosterId == 3 && _hasPlayerSwapDetails(detail);
     if (roster.isEmpty) {
       return LeagueTeamDetails(
         gameDayId: capturedDay,
@@ -208,8 +219,17 @@ class LeagueTeamDetails {
               )?.toLowerCase().contains('constructor') ==
               true;
       final assetRound = _int(_value(asset, const ['round']));
-      final points = assetRound == capturedDay
-          ? _double(_value(asset, const ['GamedayPoints']))
+      final hasNoNegative = activeBoosterId == 5;
+      final points =
+          assetRound == capturedDay && (!finalFixHasSwaps || isConstructor)
+          ? _double(
+              _value(
+                asset,
+                hasNoNegative
+                    ? const ['NoNegativePoints']
+                    : const ['GamedayPoints'],
+              ),
+            )
           : null;
       final multiplier =
           pick.multiplier ?? captainMultipliers[pick.playerId] ?? 1;
@@ -217,6 +237,7 @@ class LeagueTeamDetails {
         assetRound == capturedDay
             ? _value(asset, const ['SessionWisePoints', 'sessions'])
             : null,
+        useNoNegativePoints: hasNoNegative,
       );
       final parsed = LeagueTeamAssetDetails(
         assetId: _string(_value(asset, const ['canonical_id'])) ?? '',
@@ -246,8 +267,27 @@ class LeagueTeamDetails {
       capturedDay,
       member.name,
     );
+    final uniquePlayerIds = picks.map((pick) => pick.playerId).toSet();
+    final completeRoster =
+        picks.length == requiredDriverCount + requiredConstructorCount &&
+        uniquePlayerIds.length == picks.length &&
+        drivers.length == requiredDriverCount &&
+        constructors.length == requiredConstructorCount;
+    if (!completeRoster) {
+      return LeagueTeamDetails(
+        gameDayId: capturedDay,
+        available: false,
+        teamNumber: teamNumber,
+        userGuid: userGuid,
+        teamName: teamName ?? _memberTeamName(member),
+        drivers: List.unmodifiable(drivers),
+        constructors: List.unmodifiable(constructors),
+        weekendPoints: boardPoints,
+      );
+    }
     final lineupPoints =
-        picks.isNotEmpty &&
+        !finalFixHasSwaps &&
+            picks.isNotEmpty &&
             picks.length == drivers.length + constructors.length &&
             [...drivers, ...constructors].every((asset) => asset.points != null)
         ? [...drivers, ...constructors].fold<double>(
@@ -267,6 +307,129 @@ class LeagueTeamDetails {
     );
   }
 }
+
+int? _activeBoosterId(dynamic node) {
+  if (node is Map) {
+    final direct = _int(_directValue(node, const ['boosterid', 'boosterId']));
+    if (direct != null) return direct;
+    final userTeam = _directValue(node, const ['userTeam']);
+    if (userTeam is Map) {
+      final userTeamBooster = _int(
+        _directValue(userTeam, const ['boosterid', 'boosterId']),
+      );
+      if (userTeamBooster != null) return userTeamBooster;
+    } else if (userTeam is List) {
+      for (final row in userTeam.whereType<Map>()) {
+        final userTeamBooster = _int(
+          _directValue(row, const ['boosterid', 'boosterId']),
+        );
+        if (userTeamBooster != null) return userTeamBooster;
+      }
+    }
+    for (final child
+        in node.entries
+            .where(
+              (entry) => const {
+                'data',
+                'value',
+                'details',
+              }.contains(entry.key.toString().toLowerCase()),
+            )
+            .map((entry) => entry.value)) {
+      final found = _activeBoosterId(child);
+      if (found != null) return found;
+    }
+  }
+  return null;
+}
+
+bool _hasPlayerSwapDetails(dynamic node) {
+  if (node is! Map) return false;
+  for (final entry in node.entries) {
+    final key = entry.key.toString().toLowerCase().replaceAll('_', '');
+    if (key == 'playerswapdetails' && entry.value is List) {
+      return (entry.value as List).isNotEmpty;
+    }
+  }
+  return node.entries
+      .where(
+        (entry) => const {
+          'data',
+          'value',
+          'details',
+        }.contains(entry.key.toString().toLowerCase()),
+      )
+      .any((entry) => _hasPlayerSwapDetails(entry.value));
+}
+
+dynamic _directValue(Map node, List<String> keys) {
+  for (final key in keys) {
+    for (final entry in node.entries) {
+      if (entry.key.toString().toLowerCase().replaceAll('_', '') !=
+          key.toLowerCase().replaceAll('_', '')) {
+        continue;
+      }
+      if (entry.value != null && entry.value.toString().trim().isNotEmpty) {
+        return entry.value;
+      }
+    }
+  }
+  return null;
+}
+
+Map<String, dynamic>? _leagueDetailForMember(
+  Map<String, dynamic> snapshot,
+  Map leagueDetails,
+  String leagueId,
+  LeagueMemberTrend member,
+) {
+  final exact = _value(leagueDetails, [member.key]);
+  if (exact is Map) return Map<String, dynamic>.from(exact);
+
+  // The capture stores rosters by teamid:<n>. Older captures can use socialId
+  // for that same team, so only accept aliases connected by one unambiguous
+  // official leaderboard row.
+  final parts = member.key.split(':');
+  final memberOwner = parts.first;
+  final memberTeamNo = parts.length > 1 ? _int(parts.last) : null;
+  if (memberTeamNo == null) return null;
+  final leaderboards = _value(snapshot, const ['leaderboards']);
+  final board = leaderboards is Map
+      ? _value(Map.from(leaderboards), [leagueId])
+      : null;
+  final matches = _rows(board).where((row) {
+    final teamNo = _int(_value(row, const ['teamno', 'teamNo', 'teamnumber']));
+    final aliases = _leagueOwnerAliases(row);
+    return teamNo == memberTeamNo && aliases.contains(memberOwner);
+  }).toList();
+  if (matches.length != 1) return null;
+
+  final aliases = _leagueOwnerAliases(matches.single);
+  final candidates = <Map>[];
+  for (final alias in aliases) {
+    final detail = _value(leagueDetails, ['$alias:$memberTeamNo']);
+    if (detail is Map) candidates.add(detail);
+  }
+  return candidates.length == 1
+      ? Map<String, dynamic>.from(candidates.single)
+      : null;
+}
+
+List<String> _leagueOwnerAliases(Map<String, dynamic> row) => {
+  for (final field in const [
+    'teamid',
+    'team_id',
+    'yuserguid',
+    'userguid',
+    'user_guid',
+    'userid',
+    'user_id',
+    'guid',
+    'socialid',
+    'social_id',
+  ])
+    if (_value(row, [field]) != null) _value(row, [field]).toString().trim(),
+}.toList();
 
 class _RosterPick {
   const _RosterPick(this.playerId, this.multiplier);
@@ -411,7 +574,10 @@ double? _pickMultiplier(Map node) {
   return null;
 }
 
-List<LeagueTeamSessionPoints> _sessions(dynamic value) {
+List<LeagueTeamSessionPoints> _sessions(
+  dynamic value, {
+  bool useNoNegativePoints = false,
+}) {
   if (value is! List) return const [];
   return value
       .whereType<Map>()
@@ -422,7 +588,14 @@ List<LeagueTeamSessionPoints> _sessions(dynamic value) {
                 _value(session, const ['sessiontype', 'name', 'session']),
               ) ??
               'Sesión',
-          points: _double(_value(session, const ['points', 'GamedayPoints'])),
+          points: _double(
+            _value(
+              session,
+              useNoNegativePoints
+                  ? const ['nonegative_points']
+                  : const ['points', 'GamedayPoints'],
+            ),
+          ),
         ),
       )
       .toList(growable: false);

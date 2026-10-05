@@ -4,6 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/providers.dart';
 import '../../../core/theme.dart';
 import '../../../core/home_insights_provider.dart';
+import '../../../core/league_team_details_provider.dart';
+import '../../../core/league_current_board_provider.dart';
 import '../../../data/sources/fantasy_auth_service.dart';
 import '../../widgets/ref_widgets.dart';
 import '../my_team/manual_team_entry_screen.dart';
@@ -39,6 +41,8 @@ class _FantasyLoginScreenState extends ConsumerState<FantasyLoginScreen> {
       ),
     );
     if (result == true && mounted) {
+      ref.invalidate(leagueWeekendAssetsProvider);
+      ref.invalidate(leagueCurrentBoardProvider);
       ref.invalidate(homeInsightsProvider);
       Navigator.of(context).pop(true);
     }

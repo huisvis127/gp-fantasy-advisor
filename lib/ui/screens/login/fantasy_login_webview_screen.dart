@@ -206,6 +206,7 @@ window.f1CaptureRequestId = $requestId;
     await _controller.runJavaScript(r'''
 (async function () {
   let stage = 'session';
+  window.f1LeagueCaptureCoverage = {};
   const requestId = window.f1CaptureRequestId;
   const activeControllers = window.f1CaptureAbortControllers || (window.f1CaptureAbortControllers = new Set());
   const setStage = value => {
@@ -404,9 +405,15 @@ window.f1CaptureRequestId = $requestId;
     };
     const actualTeamCount = row => nestedTeamCount(row);
     const leagueIdOf = row => field(row, ['leagueid', 'id']);
-    const isPrivateLeague = row => String(
-      field(row, ['leaguetype', 'type']) || ''
-    ).toLowerCase() === 'private';
+    const isPrivateLeague = row => {
+      const rawType = field(row, ['leaguetype', 'type']);
+      const type = String(rawType === null ? '' : rawType).trim().toLowerCase();
+      // The official frontend maps classic private leagues to 0, H2H to 1,
+      // and public leagues to 2. Older payloads use descriptive strings.
+      return type === '0' || [
+        'private', 'c.private', 'classic private', 'classic'
+      ].includes(type);
+    };
     const leagueAccess = {};
     for (const league of leagueRows) {
       const id = leagueIdOf(league);
@@ -454,6 +461,17 @@ window.f1CaptureRequestId = $requestId;
     const activeAccess = activeId ? leagueAccess[activeId] : null;
     const leagueTeamDetails = {};
     const boardRows = [];
+    const recognizedLeagueTeams = new Map();
+    let unrecognizedLeagueTeams = 0;
+    const runBounded = async (items, worker, limit) => {
+      let next = 0;
+      await Promise.all(Array.from({length:Math.min(limit, items.length)}, async () => {
+        while (next < items.length) {
+          const item = items[next++];
+          await worker(item);
+        }
+      }));
+    };
     if (activeLeague && isPrivateLeague(activeLeague) && activeAccess && !activeAccess.blocked) {
       const h2h = Number(field(activeLeague, ['isthleague']) || 0);
       let board = null;
@@ -470,7 +488,7 @@ window.f1CaptureRequestId = $requestId;
           );
         } catch (_) {}
       }
-      const seenBoardRows = new Set();
+      const seenBoardRows = new Map();
       const collectRows = node => {
         if (!node || typeof node !== 'object' || Array.isArray(node)) return;
         for (const [name, value] of Object.entries(node)) {
@@ -478,13 +496,27 @@ window.f1CaptureRequestId = $requestId;
             for (const row of value) {
               if (boardRows.length >= 21) break;
               if (!row || typeof row !== 'object') continue;
-              const owner = field(row, ['yuserguid','userguid','userid','guid','socialid']);
+              const owner = field(row, ['teamid','yuserguid','userguid','userid','guid']);
+              const socialId = field(row, ['socialid']);
               const teamNo = Number(field(row, ['teamno','teamnumber']));
-              const rowKey = owner && Number.isInteger(teamNo) && teamNo > 0
-                ? String(owner) + ':' + teamNo
+              const listedTeamNos = Array.isArray(field(row, ['userteamno']))
+                ? field(row, ['userteamno']).map(Number).filter(value =>
+                    Number.isInteger(value) && value >= 1 && value <= 3)
+                : [];
+              const rowKey = owner || socialId
+                ? String(owner || socialId) + ':' + (Number.isInteger(teamNo) && teamNo > 0
+                    ? teamNo : listedTeamNos.join(','))
                 : JSON.stringify(row);
-              if (seenBoardRows.has(rowKey)) continue;
-              seenBoardRows.add(rowKey);
+              const existingRow = seenBoardRows.get(rowKey);
+              if (existingRow) {
+                for (const [name, entry] of Object.entries(row)) {
+                  if (entry !== null && entry !== undefined && entry !== '') {
+                    existingRow[name] = entry;
+                  }
+                }
+                continue;
+              }
+              seenBoardRows.set(rowKey, row);
               boardRows.push(row);
             }
           } else if (value && typeof value === 'object') collectRows(value);
@@ -492,8 +524,38 @@ window.f1CaptureRequestId = $requestId;
         }
       };
       collectRows(board);
+      for (const row of boardRows) {
+        const teamId = field(row, ['teamid']);
+        const requestOwner = field(row, ['userguid','yuserguid','guid']);
+        const socialId = field(row, ['socialid']);
+        const memberId = teamId || requestOwner || field(row, ['userid']) || socialId;
+        const directTeamNo = Number(field(row, ['teamno','teamnumber']));
+        const rawTeamNos = field(row, ['userteamno']);
+        const teamNos = Number.isInteger(directTeamNo) && directTeamNo >= 1 && directTeamNo <= 3
+          ? [directTeamNo]
+          : Array.isArray(rawTeamNos)
+            ? rawTeamNos.map(value => Number(value)).filter(value =>
+                Number.isInteger(value) && value >= 1 && value <= 3)
+            : [];
+        if (!memberId || !teamNos.length) {
+          unrecognizedLeagueTeams++;
+          continue;
+        }
+        const isCurrentUser = (sessionValue.SocialId !== undefined && socialId !== null &&
+            String(socialId) === String(sessionValue.SocialId)) ||
+          (guid && (String(requestOwner) === String(guid) || String(socialId) === String(guid)));
+        for (const teamNo of teamNos) {
+          const memberKey = String(memberId) + ':' + teamNo;
+          recognizedLeagueTeams.set(memberKey, {
+            owner:requestOwner === null ? null : String(requestOwner), teamNo:teamNo, row:row,
+            memberKey:memberKey, teamId:teamId === null ? null : String(teamId),
+            socialId:socialId === null ? null : String(socialId), isCurrentUser:isCurrentUser
+          });
+        }
+      }
       const reportedBoardCount = nestedTeamCount(board);
       const boardTeamCount = Math.max(reportedBoardCount || 0, boardRows.length);
+      const expandedTeamCount = recognizedLeagueTeams.size + unrecognizedLeagueTeams;
       if (!board || (boardRows.length === 0 && reportedBoardCount === null && activeAccess.teamCount !== 0)) {
         setStage('league');
         throw new Error('No se pudo verificar el tamaño de la liga; se conserva la captura anterior');
@@ -502,24 +564,73 @@ window.f1CaptureRequestId = $requestId;
         activeAccess.teamCount = boardTeamCount;
       }
       // A board can reveal that stale/partial metadata understated the size.
-      if (boardTeamCount > 20) {
-        activeAccess.teamCount = Math.max(activeAccess.teamCount || 0, boardTeamCount);
+      if (boardTeamCount > 20 || expandedTeamCount > 20) {
+        activeAccess.teamCount = Math.max(activeAccess.teamCount || 0, boardTeamCount, expandedTeamCount);
         activeAccess.blocked = true;
       }
       if (!activeAccess.blocked && board) {
         leaderboards[activeId] = board;
         const history = {};
-        for (const event of leagueEvents) {
-          try {
-            history[String(event.gameDayId)] = await readJson(
-              '/feeds/leaderboard/privateleague/list_2_' + activeId + '_' + event.gameDayId + '_1.json'
-            );
-          } catch (_) {
+        await runBounded(
+          [...leagueEvents].sort((a, b) => b.gameDayId - a.gameDayId),
+          async event => {
             try {
               history[String(event.gameDayId)] = await readJson(
-                '/services/user/league/' + guid + '/getuserleaguemembers/1/' + activeId + '/' + h2h + '/' + event.gameDayId + '/1/100/'
+                '/feeds/leaderboard/privateleague/list_2_' + activeId + '_' + event.gameDayId + '_1.json'
               );
-            } catch (_) {}
+            } catch (_) {
+              try {
+                history[String(event.gameDayId)] = await readJson(
+                  '/services/user/league/' + guid + '/getuserleaguemembers/1/' + activeId + '/' + h2h + '/' + event.gameDayId + '/1/100/'
+                );
+              } catch (_) {}
+            }
+          },
+          3
+        );
+        const historyMemberRows = (node, rows) => {
+          if (!node || typeof node !== 'object') return;
+          for (const [name, value] of Object.entries(node)) {
+            if (Array.isArray(value) &&
+                ['userrank','memrank','leaderboard','members','entries'].includes(
+                  name.toLowerCase().replace(/[_-]/g, '')
+                )) {
+              for (const row of value) {
+                if (row && typeof row === 'object') rows.push(row);
+              }
+            } else if (value && typeof value === 'object') {
+              historyMemberRows(value, rows);
+            }
+          }
+        };
+        const aliasRows = [...boardRows];
+        for (const historicalBoard of Object.values(history)) {
+          historyMemberRows(historicalBoard, aliasRows);
+        }
+        for (const job of recognizedLeagueTeams.values()) {
+          if (job.owner) continue;
+          const matchingGuids = new Set();
+          for (const row of aliasRows) {
+            const rowTeamId = field(row, ['teamid']);
+            const rowSocialId = field(row, ['socialid']);
+            const sameAlias = (job.teamId && rowTeamId !== null &&
+                String(rowTeamId) === job.teamId) ||
+              (job.socialId && rowSocialId !== null &&
+                String(rowSocialId) === job.socialId);
+            if (!sameAlias) continue;
+            const directTeamNo = Number(field(row, ['teamno','teamnumber']));
+            const rowTeamNos = Array.isArray(field(row, ['userteamno']))
+              ? field(row, ['userteamno']).map(Number)
+              : Number.isInteger(directTeamNo) ? [directTeamNo] : [];
+            if (!rowTeamNos.includes(job.teamNo)) continue;
+            const resolvedGuid = field(row, ['userguid','yuserguid','guid']);
+            if (resolvedGuid !== null && resolvedGuid !== '') {
+              matchingGuids.add(String(resolvedGuid));
+            }
+          }
+          if (matchingGuids.size === 1) {
+            job.owner = matchingGuids.values().next().value;
+            if (guid && job.owner === String(guid)) job.isCurrentUser = true;
           }
         }
         leagueHistory[activeId] = history;
@@ -527,68 +638,132 @@ window.f1CaptureRequestId = $requestId;
     }
     // Opponent team details are requested only for the one permitted league.
     if (activeId && activeAccess && !activeAccess.blocked && leaderboards[activeId]) {
-      const unique = new Map();
-      for (const row of boardRows) {
-        const owner = field(row, ['yuserguid','userguid','userid','guid','socialid']);
-        const teamNo = Number(field(row, ['teamno','teamnumber']));
-        if (!owner || !Number.isInteger(teamNo) || teamNo < 1 || teamNo > 3) continue;
-        unique.set(String(owner) + ':' + teamNo, {owner:String(owner), teamNo:teamNo, row:row});
-      }
+      const unique = recognizedLeagueTeams;
+      const unrecognizedTeams = unrecognizedLeagueTeams;
       const jobs = Array.from(unique.entries()).sort((a,b) =>
         Number(field(a[1].row, ['ovrank','curank','currank','userrank','rank','position']) || 999) -
         Number(field(b[1].row, ['ovrank','curank','currank','userrank','rank','position']) || 999)).slice(0,20);
+      const expectedTeams = Math.max(
+        unique.size + unrecognizedTeams,
+        Number(activeAccess.teamCount || 0)
+      );
       leagueTeamDetails[activeId] = {};
-      for (const [key, job] of jobs) {
-        const own = job.owner === String(guid) && teamDetails[String(job.teamNo)];
-        if (own && Number(own.gameDay) === gameDay) {
-          leagueTeamDetails[activeId][key] = own;
-          continue;
-        }
-        try {
-          const detailUrl = job.owner === String(guid)
-            ? '/services/user/gameplay/' + encodeURIComponent(job.owner) +
-              '/getteam/1/' + job.teamNo + '/' + gameDay + '/' + schedulePhaseId
-            : '/services/user/opponentteam/opponentgamedayplayerteamget/1/' +
-              encodeURIComponent(job.owner) + '/' + job.teamNo + '/' + gameDay + '/' + schedulePhaseId;
-          const detail = await readJson(detailUrl);
-          const value = valueOf(detail) || {};
-          if (Array.isArray(value.userTeam) && value.userTeam.length) {
-            leagueTeamDetails[activeId][key] = Object.assign({}, detail, {gameDay:gameDay});
+      const leagueCompletedDetails = {};
+      leagueCompletedTeamDetails[activeId] = leagueCompletedDetails;
+      const failures = {
+        current: {request_failed:0, empty_roster:0, partial_roster:0},
+        completed: {request_failed:0, empty_roster:0, partial_roster:0}
+      };
+      const userTeamRows = detail => {
+        const find = node => {
+          if (!node || typeof node !== 'object') return null;
+          for (const [name, value] of Object.entries(node)) {
+            if (name.toLowerCase().replace(/[_-]/g, '') === 'userteam' && Array.isArray(value)) {
+              return value;
+            }
           }
-        } catch (_) {
-          // El servicio puede ocultar alineaciones antes del cierre.
+          for (const value of Object.values(node)) {
+            const found = find(value);
+            if (found) return found;
+          }
+          return null;
+        };
+        return find(valueOf(detail)) || [];
+      };
+      const completeRoster = detail => {
+        const rows = userTeamRows(detail);
+        const ids = new Set();
+        for (const row of rows) {
+          if (row === null || row === undefined) continue;
+          if (typeof row !== 'object') {
+            ids.add(String(row));
+            continue;
+          }
+          const id = field(row, ['playerid','driverid','constructorid','assetid']);
+          if (id !== null && id !== '') ids.add(String(id));
         }
-      }
+        return {rows:rows, ids:ids, complete:ids.size === 7};
+      };
+      const fetchRoster = async (job, day, phase, bucket) => {
+        if (!job.isCurrentUser && !job.owner) {
+          failures[bucket].request_failed++;
+          return null;
+        }
+        const url = job.isCurrentUser
+          ? '/services/user/gameplay/' + encodeURIComponent(guid) +
+            '/getteam/1/' + job.teamNo + '/' + day + '/' + phase
+          : '/services/user/opponentteam/opponentgamedayplayerteamget/1/' +
+            encodeURIComponent(job.owner) + '/' + job.teamNo + '/' + day + '/' + phase;
+        try {
+          const detail = await readJson(url);
+          const roster = completeRoster(detail);
+          if (!roster.rows.length) {
+            failures[bucket].empty_roster++;
+            return null;
+          }
+          if (!roster.complete) {
+            failures[bucket].partial_roster++;
+            return null;
+          }
+          return Object.assign({}, detail, {gameDay:day});
+        } catch (_) {
+          failures[bucket].request_failed++;
+          return null;
+        }
+      };
+      // The last completed GP is the most useful fallback when this weekend's
+      // opponent lineups are still hidden. Keep all service calls bounded.
       if (completedGameDay && completedPhaseId) {
         setStage('completed-teams');
-        const completedDetails = {};
-        for (const [key, job] of jobs) {
-          const ownDetail = job.owner === String(guid) && teamDetails[String(job.teamNo)];
-          const currentDetail = leagueTeamDetails[activeId][key];
+        await runBounded(jobs, async ([, job]) => {
+          const ownDetail = job.isCurrentUser && teamDetails[String(job.teamNo)];
           if (ownDetail && Number(ownDetail.gameDay) === completedGameDay) {
-            completedDetails[key] = ownDetail;
-            continue;
-          }
-          if (currentDetail && Number(currentDetail.gameDay) === completedGameDay) {
-            completedDetails[key] = currentDetail;
-            continue;
-          }
-          try {
-            const completedUrl = job.owner === String(guid)
-              ? '/services/user/gameplay/' + encodeURIComponent(job.owner) +
-                '/getteam/1/' + job.teamNo + '/' + completedGameDay + '/' + completedPhaseId
-              : '/services/user/opponentteam/opponentgamedayplayerteamget/1/' +
-                encodeURIComponent(job.owner) + '/' + job.teamNo + '/' + completedGameDay + '/' + completedPhaseId;
-            const detail = await readJson(completedUrl);
-            const value = valueOf(detail) || {};
-            if (Array.isArray(value.userTeam) && value.userTeam.length) {
-              completedDetails[key] = Object.assign({}, detail, {gameDay:completedGameDay});
+            if (completeRoster(ownDetail).complete) {
+              leagueCompletedDetails[job.memberKey] = ownDetail;
+              return;
             }
-          } catch (_) {
-            // El servicio puede no exponer las alineaciones históricas.
           }
+          const detail = await fetchRoster(job, completedGameDay, completedPhaseId, 'completed');
+          if (detail) leagueCompletedDetails[job.memberKey] = detail;
+        }, 3);
+      }
+      setStage('teams');
+      await runBounded(jobs, async ([, job]) => {
+        const own = job.isCurrentUser && teamDetails[String(job.teamNo)];
+        if (own && Number(own.gameDay) === gameDay && completeRoster(own).complete) {
+          leagueTeamDetails[activeId][job.memberKey] = own;
+          return;
         }
-        leagueCompletedTeamDetails[activeId] = completedDetails;
+        const completed = leagueCompletedDetails[job.memberKey];
+        if (completed && Number(completed.gameDay) === gameDay) {
+          leagueTeamDetails[activeId][job.memberKey] = completed;
+          return;
+        }
+        const detail = await fetchRoster(job, gameDay, schedulePhaseId, 'current');
+        if (detail) leagueTeamDetails[activeId][job.memberKey] = detail;
+      }, 3);
+      const currentTeams = Object.keys(leagueTeamDetails[activeId]).length;
+      const completedTeams = Object.keys(leagueCompletedDetails).length;
+      const captureCoverage = {
+        expectedTeams:expectedTeams,
+        currentTeams:currentTeams,
+        completedTeams:completedTeams,
+        completedGameDay:completedGameDay,
+        unrecognizedTeams:unrecognizedTeams,
+        failures:failures
+      };
+      const leagueCaptureCoverage = {[activeId]:captureCoverage};
+      window.f1LeagueCaptureCoverage = leagueCaptureCoverage;
+      const coveredTeams = new Set([
+        ...Object.keys(leagueTeamDetails[activeId]),
+        ...Object.keys(leagueCompletedDetails)
+      ]).size;
+      if (expectedTeams === 0 || coveredTeams < expectedTeams) {
+        setStage('league');
+        throw new Error(expectedTeams === 0
+          ? 'La clasificación llegó, pero no incluye identificadores de manager/equipo reconocibles; no se importó una liga incompleta.'
+          : 'La clasificación llegó, pero faltan alineaciones completas (7 pilotos/constructores únicos) para ' +
+            String(expectedTeams - coveredTeams) + ' equipo(s), incluso contando el último GP completado. No se importó una liga incompleta; vuelve a intentarlo más tarde.');
       }
     }
     if (activeLeague && isPrivateLeague(activeLeague) && activeAccess &&
@@ -602,12 +777,14 @@ window.f1CaptureRequestId = $requestId;
       teamDetailErrors:teamDetailErrors,
       leagues:leagues, leagueAccess:leagueAccess, leaderboards:leaderboards,
       leagueEvents:leagueEvents, leagueHistory:leagueHistory, leagueTeamDetails:leagueTeamDetails,
-      leagueCompletedTeamDetails:leagueCompletedTeamDetails
+      leagueCompletedTeamDetails:leagueCompletedTeamDetails,
+      leagueCaptureCoverage:window.f1LeagueCaptureCoverage || {}
     }));
   } catch (error) {
     F1Bridge.postMessage(JSON.stringify({
       captureRequestId:requestId, errorStage:stage,
-      error:String(error && error.message || error)
+      error:String(error && error.message || error),
+      leagueCaptureCoverage:window.f1LeagueCaptureCoverage || {}
     }));
   }
 })()

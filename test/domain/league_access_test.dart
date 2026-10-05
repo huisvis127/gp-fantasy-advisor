@@ -97,4 +97,43 @@ void main() {
       expect(LeagueAccess.inspect(league: {}).teamCount, isNull);
     },
   );
+
+  test('deduplicates member and userRank aliases while counting each team', () {
+    final memberRow = {
+      'teamid': 'team-a',
+      'socialId': 'social-a',
+      'userTeamNo': [1, 2],
+    };
+    final socialAliasRow = {
+      'social_id': 'social-a',
+      'userTeamNo': [1, 2],
+    };
+    final access = LeagueAccess.inspect(
+      league: {},
+      board: {
+        'Value': {
+          'memRank': [memberRow],
+          'userRank': [socialAliasRow],
+        },
+      },
+    );
+
+    expect(access.teamCount, 2);
+    expect(access.isBlocked, isFalse);
+  });
+
+  test('uses teamid when GUID and social ID aliases are absent', () {
+    final access = LeagueAccess.inspect(
+      league: {},
+      board: {
+        'memRank': [
+          {'teamid': 'a', 'teamno': 1},
+          {'teamid': 'b', 'teamno': 1},
+        ],
+      },
+    );
+
+    expect(access.teamCount, 2);
+    expect(access.isBlocked, isFalse);
+  });
 }

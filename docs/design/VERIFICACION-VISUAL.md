@@ -55,3 +55,13 @@ Se regeneró la galería y se añadieron cuatro capturas `home-previous-gp-{dark
 La suite completa pasa **170 pruebas Flutter y 11 pruebas Node**, y el análisis estático termina sin incidencias. Las nuevas pruebas cubren la importación desde Mi equipo con snapshot sin token, cuerpo JSON bloqueado, rechazo explícito del servicio, cancelación de petición, límite de liga, detalles de jornada terminada frente a jornada actual y consejo x2 con su previsión duplicada.
 
 La captura autenticada en un teléfono Android sigue sin verificarse en este entorno. Las comprobaciones de código y fixtures corrigen fallos concretos y no se presentan como evidencia de una conexión real con la cuenta del cliente. Más detalle en [CORRECCION-RESUMEN-CAPTURA.md](CORRECCION-RESUMEN-CAPTURA.md).
+
+## Corrección 1.5.3 — equipos de liga y captura completa
+
+El resumen usa el color persistido del mismo equipo Fantasy que Mi liga, incluyendo identidades antiguas enlazadas por un alias oficial. Se regeneraron las cuatro capturas de resumen, con cuatro colores distintos, y la galería de Mi liga con cinco pilotos y dos constructores. Se revisaron el resumen oscuro a 360 px, el claro con texto al 130 % y el detalle expandido de la alineación. Las placas de pilotos y constructores conservan sus colores y dorsales deportivos.
+
+Las **187 pruebas Flutter y 21 pruebas Node** pasan; el análisis estático termina sin incidencias. Se verifican la separación entre identificador de equipo y GUID de consulta, la recuperación por alias exacto, alineaciones completas y parciales, cobertura de GP actual y anterior, ligas de más de 20 equipos tras expandir varios equipos por mánager, concurrencia limitada, puntos NoNegative, capitán x2 y visualización de datos del GP correcto. Las pruebas conservan la cobertura de las reglas y de las demás pestañas.
+
+Los campos y las llamadas se contrastaron con los feeds y los chunks públicos oficiales de equipos y ligas. La prueba de captura con la cuenta real sigue pendiente: no hay teléfono conectado ni sesión autenticada disponible en este entorno, y la interacción con el navegador quedó bloqueada por un fallo de la revisión automática por límite de uso. Los puntos individuales de pilotos con cambios por sesiones de Final Fix permanecen pendientes cuando no hay un reparto verificable; el total oficial y la alineación siguen disponibles.
+
+Detalles en [CORRECCION-ALINEACIONES-COLORES.md](CORRECCION-ALINEACIONES-COLORES.md). La APK 1.5.3 mantiene `com.gpfantasyadvisor.app`, código Android 36 y firma compatible para actualizar la instalación anterior. No cambia la aplicación MotoGP.

@@ -156,6 +156,7 @@ class LeagueAnalytics {
         builder.eventPoints[eventIndex] = _asDouble(
           _first(row, const [
             'gdpoints',
+            'gd_points',
             'gamedaypoints',
             'gameday_points',
             'matchdaypoints',
@@ -366,6 +367,8 @@ bool _isCurrentUser(Map<String, dynamic> row) =>
       'Participante';
   final name = _displayValue(rawName);
   final rawId = _first(row, const [
+    'teamid',
+    'team_id',
     'yuserguid',
     'userguid',
     'user_guid',
@@ -374,8 +377,6 @@ bool _isCurrentUser(Map<String, dynamic> row) =>
     'guid',
     'socialid',
     'social_id',
-    'teamid',
-    'team_id',
     'entryid',
     'entry_id',
   ]);
@@ -383,7 +384,8 @@ bool _isCurrentUser(Map<String, dynamic> row) =>
       ? rawId.toString().trim()
       : name.toLowerCase().replaceAll(RegExp(r'\s+'), ' ').trim();
   final rawTeamNo = _first(row, const ['teamno', 'team_no', 'teamnumber']);
-  final teamNo = _asInt(rawTeamNo)?.toString();
+  final teamNoValue = rawTeamNo ?? _singleUserTeamNo(row);
+  final teamNo = _asInt(teamNoValue)?.toString();
   return (
     key: teamNo == null ? key : '$key:$teamNo',
     name: name,
@@ -392,46 +394,47 @@ bool _isCurrentUser(Map<String, dynamic> row) =>
   );
 }
 
+dynamic _singleUserTeamNo(Map<String, dynamic> row) {
+  final userTeamNo = _first(row, const ['userteamno', 'user_team_no']);
+  if (userTeamNo is List && userTeamNo.length == 1) return userTeamNo.single;
+  return userTeamNo is! List ? userTeamNo : null;
+}
+
 class _LeagueIdentities {
   _LeagueIdentities(this.rows) {
     for (final row in rows) {
-      final guid = _first(row, const [
-        'yuserguid',
-        'userguid',
-        'user_guid',
-        'guid',
-      ]);
-      if (guid == null) continue;
-      final owner = guid.toString().trim();
-      for (final field in const [
-        'yuserguid',
-        'userguid',
-        'user_guid',
-        'guid',
-        'userid',
-        'user_id',
-        'socialid',
-        'social_id',
-      ]) {
-        final alias = _first(row, [field]);
-        if (alias != null) {
-          aliases
-              .putIfAbsent(alias.toString().trim(), () => <String>{})
-              .add(owner);
+      final identity = _identity(row);
+      final owner = identity.owner;
+      if (owner == null) continue;
+      final priority = _ownerPriority(row);
+      for (final alias in _ownerAliases(row)) {
+        final key = _aliasKey(alias, identity.teamNo);
+        final candidates = aliases.putIfAbsent(key, () => <String, int>{});
+        final oldPriority = candidates[owner];
+        if (oldPriority == null || priority < oldPriority) {
+          candidates[owner] = priority;
+        }
+        final ownerAlias = _aliasKey(alias, null);
+        final ownerCandidates = aliases.putIfAbsent(
+          ownerAlias,
+          () => <String, int>{},
+        );
+        final previousPriority = ownerCandidates[owner];
+        if (previousPriority == null || priority < previousPriority) {
+          ownerCandidates[owner] = priority;
         }
       }
     }
   }
 
   final List<Map<String, dynamic>> rows;
-  final aliases = <String, Set<String>>{};
+  final aliases = <String, Map<String, int>>{};
 
   ({String key, String name, String? owner, String? teamNo}) _canonical(
     Map<String, dynamic> row,
   ) {
     final identity = _identity(row);
-    final owners = aliases[identity.owner];
-    final owner = owners?.length == 1 ? owners!.single : identity.owner;
+    final owner = _resolveOwner(identity.owner, identity.teamNo);
     return (
       key: owner == null
           ? identity.key
@@ -442,6 +445,18 @@ class _LeagueIdentities {
       owner: owner,
       teamNo: identity.teamNo,
     );
+  }
+
+  String? _resolveOwner(String? owner, String? teamNo) {
+    if (owner == null) return null;
+    final candidates = aliases[_aliasKey(owner, teamNo)] ?? aliases[owner];
+    if (candidates == null || candidates.isEmpty) return owner;
+    final priority = candidates.values.reduce((a, b) => a < b ? a : b);
+    final preferred = candidates.entries
+        .where((entry) => entry.value == priority)
+        .map((entry) => entry.key)
+        .toSet();
+    return preferred.length == 1 ? preferred.single : owner;
   }
 
   ({String key, String name}) of(Map<String, dynamic> row) {
@@ -478,21 +493,10 @@ class _LeagueIdentities {
       final identity = _identity(row);
       final canonical = of(row).key;
       final keys = <String>{identity.key};
-      for (final field in const [
-        'social_id',
-        'socialid',
-        'user_id',
-        'userid',
-        'user_guid',
-        'userguid',
-        'yuserguid',
-        'guid',
-      ]) {
-        final raw = _first(row, [field]);
-        if (raw != null) {
-          final owner = raw.toString().trim();
-          keys.add(owner);
-          if (identity.teamNo != null) keys.add('$owner:${identity.teamNo}');
+      for (final alias in _ownerAliases(row)) {
+        keys.add(_aliasKey(alias, null));
+        if (identity.teamNo != null) {
+          keys.add(_aliasKey(alias, identity.teamNo));
         }
       }
       for (final alias in keys) {
@@ -508,6 +512,34 @@ class _LeagueIdentities {
   String _normalizedName(String name) =>
       name.toLowerCase().replaceAll(RegExp(r'\s+'), ' ').trim();
 }
+
+const _ownerIdFields = [
+  'teamid',
+  'team_id',
+  'yuserguid',
+  'userguid',
+  'user_guid',
+  'guid',
+  'userid',
+  'user_id',
+  'socialid',
+  'social_id',
+];
+
+int _ownerPriority(Map<String, dynamic> row) {
+  for (var i = 0; i < _ownerIdFields.length; i++) {
+    if (_first(row, [_ownerIdFields[i]]) != null) return i;
+  }
+  return _ownerIdFields.length;
+}
+
+List<String> _ownerAliases(Map<String, dynamic> row) => [
+  for (final field in _ownerIdFields)
+    if (_first(row, [field]) != null) _first(row, [field]).toString().trim(),
+];
+
+String _aliasKey(String owner, String? teamNo) =>
+    teamNo == null ? owner : '$owner:$teamNo';
 
 List<Map<String, dynamic>> extractLeagueRows(dynamic node) {
   const preferred = {

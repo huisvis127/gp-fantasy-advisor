@@ -61,33 +61,83 @@ class LeagueAccess {
       count = boardCount;
     }
     if (count != null && count > maxTeams) return LeagueAccess(count);
-    final keys = <String>{};
+    final parent = <String, String>{};
+    String root(String key) {
+      final current = parent[key];
+      if (current == null) return key;
+      if (current == key) return key;
+      final canonical = root(current);
+      parent[key] = canonical;
+      return canonical;
+    }
+
+    void merge(String a, String b) {
+      final aRoot = root(a);
+      final bRoot = root(b);
+      if (aRoot != bRoot) parent[bRoot] = aRoot;
+    }
+
+    var rowNumber = 0;
     for (final row in _rows(board)) {
       final values = {
         for (final entry in row.entries)
           entry.key.toString().toLowerCase().replaceAll('_', ''): entry.value,
       };
-      final owner =
-          values['yuserguid'] ??
-          values['userguid'] ??
-          values['guid'] ??
-          values['userid'] ??
-          values['socialid'];
-      final team = values['teamno'] ?? values['teamnumber'] ?? 1;
-      // Distinct teams count once even if repeated in memRank/userRank.
-      final key = owner == null ? 'row:${keys.length}' : '$owner:$team';
-      keys.add(key);
-      if (keys.length > maxTeams) {
-        return LeagueAccess(
-          count != null && count > keys.length ? count : keys.length,
-        );
+      final teamNo = values['teamno'] ?? values['teamnumber'];
+      final teams = teamNo == null
+          ? _teamNumbers(values['userteamno'])
+          : [teamNo.toString()];
+      final teamNumbers = teams.isEmpty ? const ['1'] : teams;
+      // Distinct teams count once even if repeated in memRank/userRank or
+      // represented by a different row alias. userTeamNo can hold all teams
+      // owned by one league member when the leaderboard omits teamno.
+      for (final team in teamNumbers) {
+        final aliases = _ownerAliases(values);
+        final nodes = aliases.isEmpty
+            ? ['row:${row['teamname'] ?? row['team_name'] ?? rowNumber}:$team']
+            : [for (final alias in aliases) '$alias:$team'];
+        for (final node in nodes) {
+          parent.putIfAbsent(node, () => node);
+        }
+        for (var index = 1; index < nodes.length; index++) {
+          merge(nodes.first, nodes[index]);
+        }
       }
+      rowNumber++;
+    }
+    final keys = {for (final key in parent.keys) root(key)};
+    if (keys.length > maxTeams) {
+      return LeagueAccess(
+        count != null && count > keys.length ? count : keys.length,
+      );
     }
     if (keys.isNotEmpty && (count == null || keys.length > count)) {
       count = keys.length;
     }
     return LeagueAccess(count);
   }
+
+  static List<String> _teamNumbers(dynamic value) {
+    final values = value is List ? value : [value];
+    return values
+        .where((item) => item != null && item.toString().trim().isNotEmpty)
+        .map((item) => item.toString().trim())
+        .toSet()
+        .toList(growable: false);
+  }
+
+  static List<String> _ownerAliases(Map<String, dynamic> values) => [
+    for (final field in const [
+      'teamid',
+      'yuserguid',
+      'userguid',
+      'guid',
+      'userid',
+      'socialid',
+    ])
+      if (values[field] != null && values[field].toString().trim().isNotEmpty)
+        values[field].toString().trim(),
+  ];
 
   static Iterable<Map> _rows(dynamic node) sync* {
     if (node is List) {

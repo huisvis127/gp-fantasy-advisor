@@ -197,6 +197,74 @@ void main() {
     expect(result.members.map((member) => member.currentTotal), [90, 70]);
     expect(result.members.map((member) => member.eventPoints.single), [30, 10]);
   });
+
+  test('normaliza teamid con alias socialId y userTeamNo', () {
+    final result = LeagueAnalytics.fromSnapshot({
+      'leaderboards': {
+        'l': {
+          'memRank': [
+            {
+              'teamid': 'team-7',
+              'teamno': 2,
+              'userTeamNo': [1, 2],
+              'socialId': 'social-7',
+              'teamName': 'Equipo siete',
+              'cur_rank': 1,
+              'cur_points': 500,
+            },
+          ],
+        },
+      },
+      'leagueHistory': {
+        'l': {
+          '1': {
+            'memRank': [
+              {
+                'social_id': 'social-7',
+                'team_name': 'Equipo siete',
+                'gd_points': 100,
+              },
+            ],
+          },
+        },
+      },
+    }, 'l');
+
+    expect(result.members, hasLength(1));
+    expect(result.members.single.key, 'team-7:2');
+    expect(result.members.single.eventPoints, [100]);
+    expect(result.identityAliases['social-7:2'], 'team-7:2');
+    expect(result.identityAliases['social-7'], 'team-7:2');
+  });
+
+  test('uses userTeamNo only when one team number is unambiguous', () {
+    final result = LeagueAnalytics.fromSnapshot({
+      'leaderboards': {
+        'l': {
+          'memRank': [
+            {
+              'teamid': 'single',
+              'userTeamNo': [3],
+              'teamName': 'Single team',
+              'cur_points': 100,
+            },
+            {
+              'teamid': 'multiple',
+              'userTeamNo': [1, 2],
+              'teamName': 'Multi team member',
+              'cur_points': 90,
+            },
+          ],
+        },
+      },
+    }, 'l');
+
+    expect(result.members.map((member) => member.key), [
+      'single:3',
+      'multiple',
+    ]);
+    expect(result.members.last.eventPoints, [90]);
+  });
   test(
     'cuatro equipos siguen siendo cuatro al mezclar GUID, social_id y team_no',
     () {
