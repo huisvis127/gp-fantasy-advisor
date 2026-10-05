@@ -1,6 +1,6 @@
 # Guía de diseño F1 — Racing editorial
 
-Versión 1.5.1. Aplicable a toda la app, incluidas las funciones nuevas. Referencia: «Análisis GP · Fantasy MotoGP.html» aportado por el cliente. Se conserva su lenguaje de paneles mates, cabeceras condensadas, placas inclinadas y números grandes, adaptado a F1. Las reglas deportivas y cálculos Fantasy permanecen separados del diseño.
+Versión 1.5.2. Aplicable a toda la app, incluidas las funciones nuevas. Referencia: «Análisis GP · Fantasy MotoGP.html» y comparación de las dos APK en las capturas de teléfono aportadas por el cliente. Paneles mates, cabeceras condensadas, identidad deportiva y números grandes, adaptados a F1. Las reglas deportivas y cálculos Fantasy permanecen separados del diseño.
 
 ## Colores de interfaz
 
@@ -73,6 +73,8 @@ Controles táctiles de al menos **44 × 44 px**. Los botones muestran estado des
 | Ranking `RankingRow` | Puesto separado + placa + contexto/precio + puntos/unidad; detalle bajo una línea divisoria. |
 | Activo `AssetCard` | Rol piloto/constructor + placa + contexto. ×2 y puesto del slot no sustituyen dorsal. |
 | Recomendación `RecCard` | Tipo de consejo + identidad + motivo/valor. El color del consejo no recolorea al piloto. |
+| Resumen de jornada `PreviousGrandPrixSummary` | Cabecera del GP de la liga capturada, tabla editorial sin panel exterior, puestos grandes y puntos destacados. Equipo propio con fondo secundario y borde de marca. Total y posición de temporada en segundo plano, únicamente si están publicados. |
+| Destacados de jornada | Dos paneles contiguos, borde superior positivo/negativo, dorsal y color del registro, nombre completo y puntos de Fantasy grandes alineados. El multiplicador del mánager se respeta; no se recalculan reglas de MotoGP. |
 | Métrica / total `TotalPill` | Cifra principal y unidad sobre zona secundaria; sin luz neón. |
 | Etiqueta `TagChip` | Rectángulo pequeño, radio 2; borde y texto semánticos. No equivale a control pulsable. |
 | Selector / campo | Etiqueta arriba + campo sólido + foco común; opciones en modal diseñado. |
@@ -84,6 +86,14 @@ Controles táctiles de al menos **44 × 44 px**. Los botones muestran estado des
 | Modal / diálogo / aviso | Mismos tokens y fuentes, título claro, acción principal única y cierre visible. |
 
 `GlassCard` y `NeonBadge` delegan en los componentes actuales; no pueden conservar un segundo diseño. Los widgets Material de apoyo (campos, chips, tablas, diálogos, switches y desplegables) reciben el mismo tema global.
+
+## Jerarquía del Resumen
+
+La tabla pertenece al GP indicado por la captura privada, aunque el calendario público ya tenga otra carrera terminada. El encabezado nunca presenta los puntos de Bahrain como resultados de Azerbaijan. La clasificación muestra puesto de jornada, nombre y puntos de jornada; debajo, posición y total de temporada si constan en la fuente. No se fabrican totales ni se convierte una puntuación ausente en cero.
+
+El estado normal de sincronización ocupa una línea: «Actualizado (hora)». No muestra recuentos internos de calendarios/resultados ni párrafos sobre feeds sin incidencias. Las exclusiones oficiales solo aparecen si existen registros explícitos, con el GP al que pertenecen. Si faltan alineaciones, se ofrece una acción «Actualizar liga»; no se dibujan destacados ficticios.
+
+Las recomendaciones utilizan nombres completos y cifras previstas con unidad. El consejo «Capitán x2» presenta el doble de la previsión del piloto. En tarjetas editoriales, `RacingNumberBadge` identifica dorsal o código con la misma paleta que las placas del resto de la app.
 
 ## Cobertura punto por punto
 

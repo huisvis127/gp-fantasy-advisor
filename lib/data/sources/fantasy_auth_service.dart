@@ -95,6 +95,15 @@ class FantasyAuthService {
 
   Future<String?> readStoredToken() => _storage.read(key: _tokenKey);
 
+  /// WebView login can save a complete team snapshot even when the site's
+  /// subscription token is HttpOnly and cannot be read from JavaScript.
+  Future<bool> hasImportableSession() async {
+    final token = await readStoredToken();
+    if (token != null && token.isNotEmpty) return true;
+    final snapshot = await readSessionSnapshot();
+    return snapshot != null && snapshot.isNotEmpty;
+  }
+
   Future<void> saveSessionSnapshot(String snapshotJson) async {
     await _storage.write(key: _snapshotKey, value: snapshotJson);
   }

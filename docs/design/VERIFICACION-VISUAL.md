@@ -45,3 +45,13 @@ La revisión detectó y corrigió placas sin anchura acotada en selección y boo
 La suite final pasa **159 pruebas Flutter** y las **6 pruebas Node** de captura de ligas. El análisis estático termina sin incidencias. Las pruebas verifican identidad por alias, cobertura de 22 pilotos/11 constructores, dorsales independientes del ranking, contraste en claro/oscuro y etiquetas seleccionadas realmente renderizadas con Barlow. Se conservan las pruebas de reglas, optimizadores, APIs, persistencia y límites de ligas.
 
 La APK release 1.5.1 usa el código Android 34 y el paquete `com.gpfantasyadvisor.app`. Se verificaron firma compatible con la entrega anterior y fuentes/licencia incluidas. La comprobación instalada en móvil, notificaciones Android y acceso con una cuenta real siguen pendientes; estas capturas no afirman esa validación. La web oficial conserva su diseño.
+
+## Corrección 1.5.2 — comparación con las capturas del teléfono
+
+La evidencia instalada aportada por el cliente mostró que el bloque de Inicio seguía siendo demasiado textual. Se rehizo su anatomía, no solo su paleta: tabla editorial sin panel exterior, puntos grandes, equipo propio resaltado y destacados emparejados. El nombre del GP pertenece a los datos de liga presentados. El estado de sincronización normal no muestra recuentos internos ni explicaciones del feed.
+
+Se regeneró la galería y se añadieron cuatro capturas `home-previous-gp-{dark,light}-360-scale-{1.0,1.3}.png`, con los cuatro nombres largos de la comparación y datos controlados. Se revisaron en ambos temas y tamaños de texto. Los puestos no se parten en dos líneas y los puntos grandes de las tarjetas emparejadas se alinean. Las recomendaciones de Inicio muestran nombres completos; el constructor ocupa todo el ancho disponible.
+
+La suite completa pasa **170 pruebas Flutter y 11 pruebas Node**, y el análisis estático termina sin incidencias. Las nuevas pruebas cubren la importación desde Mi equipo con snapshot sin token, cuerpo JSON bloqueado, rechazo explícito del servicio, cancelación de petición, límite de liga, detalles de jornada terminada frente a jornada actual y consejo x2 con su previsión duplicada.
+
+La captura autenticada en un teléfono Android sigue sin verificarse en este entorno. Las comprobaciones de código y fixtures corrigen fallos concretos y no se presentan como evidencia de una conexión real con la cuenta del cliente. Más detalle en [CORRECCION-RESUMEN-CAPTURA.md](CORRECCION-RESUMEN-CAPTURA.md).

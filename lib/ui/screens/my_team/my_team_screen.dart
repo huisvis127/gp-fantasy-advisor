@@ -6,6 +6,7 @@ import '../../../core/app_locale.dart';
 import '../../../core/constants.dart';
 import '../../../core/f1_visual_identity.dart';
 import '../../../core/fantasy_standings_provider.dart';
+import '../../../core/home_insights_provider.dart';
 import '../../../core/providers.dart'
     show
         teamImportServiceProvider,
@@ -469,14 +470,14 @@ class _MyTeamScreenState extends ConsumerState<MyTeamScreen> {
     });
     try {
       final auth = ref.read(fantasyAuthServiceProvider);
-      var token = await auth.readStoredToken();
-      if (token == null || token.isEmpty) {
+      var hasImportableSession = await auth.hasImportableSession();
+      if (!hasImportableSession) {
         if (!mounted) return;
         final loggedIn = await Navigator.of(context).push<bool>(
           MaterialPageRoute(builder: (_) => const FantasyLoginScreen()),
         );
-        token = await auth.readStoredToken();
-        if (loggedIn != true || token == null || token.isEmpty) {
+        hasImportableSession = await auth.hasImportableSession();
+        if (loggedIn != true || !hasImportableSession) {
           setState(() {
             _importing = false;
             _importError = strings.t('no_session');
@@ -502,6 +503,7 @@ class _MyTeamScreenState extends ConsumerState<MyTeamScreen> {
         driverCatalog: driverCatalog,
         constructorCatalog: constructorCatalog,
       );
+      ref.invalidate(homeInsightsProvider);
 
       setState(() {
         for (var i = 0; i < _driverSlots; i++) {

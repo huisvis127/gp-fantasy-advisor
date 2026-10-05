@@ -360,28 +360,31 @@ class RecCard extends StatelessWidget {
       children: [
         Text(tag.toUpperCase(), style: AppText.mono(11, color: color)),
         const SizedBox(height: 8),
-        if (identity != null)
-          RacingIdentityBadge(identity: identity!, compact: true)
-        else
-          Text(
-            name,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: AppText.syne(22),
+        if (identity != null) ...[
+          RacingNumberBadge(identity: identity!),
+          const SizedBox(height: 8),
+        ],
+        ConstrainedBox(
+          constraints: BoxConstraints(
+            minHeight: MediaQuery.textScalerOf(context).scale(24) * 2.1,
           ),
+          child: Text(name, style: AppText.syne(24)),
+        ),
         const SizedBox(height: 8),
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.end,
-          children: [
-            Expanded(
-              child: Text(
-                subtitle,
-                style: AppText.body(12, color: AppColors.textSecondary),
-              ),
-            ),
-            const SizedBox(width: 8),
-            Text(score, style: AppText.syne(26)),
-          ],
+        ConstrainedBox(
+          constraints: BoxConstraints(
+            minHeight: MediaQuery.textScalerOf(context).scale(12) * 2.8,
+          ),
+          child: Text(
+            subtitle,
+            style: AppText.body(12, color: AppColors.textSecondary),
+          ),
+        ),
+        const SizedBox(height: 16),
+        Text(score, style: AppText.syne(36)),
+        Text(
+          'pts previstos',
+          style: AppText.body(12, color: AppColors.textSecondary),
         ),
       ],
     ),

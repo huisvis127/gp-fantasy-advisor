@@ -7,6 +7,7 @@ La descripción vigente de la aplicación y las instrucciones de compilación es
 - [Guía común F1](design/GUIA-DISENO-F1.md): colores, tipografía, componentes, formas e interacción.
 - [Identidades deportivas 2026](design/IDENTIDADES-F1.md): colores, alias y dorsales únicos.
 - [Verificación visual](design/VERIFICACION-VISUAL.md): capturas de widgets, cobertura y límites de la revisión.
+- [Corrección de Resumen y captura 1.5.2](design/CORRECCION-RESUMEN-CAPTURA.md): comparación del teléfono, jerarquía editorial e importación sin token legible.
 
 Las auditorías de `design/` describen cada bloque de Resumen, Análisis, Fantasy, Circuito, Liga, Ajustes y acceso.
 

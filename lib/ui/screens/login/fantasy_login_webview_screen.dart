@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
@@ -34,10 +35,19 @@ class _FantasyLoginWebViewScreenState
   late final WebViewController _controller;
   bool _tokenCaptured = false;
   bool _showBridgeErrors = false;
+  bool _capturing = false;
+  int _captureRequestId = 0;
+  Timer? _captureDeadline;
   String _status =
       'Inicia sesión con tu cuenta. La app detectará la sesión sola.';
 
   static const _loginUrl = 'https://fantasy.formula1.com/';
+
+  @override
+  void dispose() {
+    _captureDeadline?.cancel();
+    super.dispose();
+  }
 
   @override
   void initState() {
@@ -81,18 +91,41 @@ class _FantasyLoginWebViewScreenState
   /// Inspecciona cookies y localStorage de la página actual buscando el
   /// subscriptionToken. Con `silent: false` informa también si no lo halla.
   Future<void> _tryCapture({required bool silent}) async {
+    if (_capturing) return;
+    final requestId = ++_captureRequestId;
+    if (!silent) {
+      setState(() {
+        _capturing = true;
+        _showBridgeErrors = true;
+        _status = 'Comprobando la sesión oficial…';
+      });
+      _captureDeadline?.cancel();
+      _captureDeadline = Timer(const Duration(seconds: 90), () {
+        if (!mounted || requestId != _captureRequestId || !_capturing) return;
+        setState(() {
+          _capturing = false;
+          // Discard any late bridge response from the timed-out JavaScript run.
+          _captureRequestId++;
+          _status =
+              'La captura tardó demasiado. Revisa Mi equipo en la web y vuelve a intentarlo.';
+        });
+        _abortCaptureInWebView();
+      });
+    }
     try {
-      if (!silent) _showBridgeErrors = true;
       final currentUrl = await _controller.currentUrl();
+      if (requestId != _captureRequestId) return;
       final currentHost = Uri.tryParse(currentUrl ?? '')?.host;
       if (currentHost != Uri.parse(_loginUrl).host) {
         if (!silent) {
+          _captureDeadline?.cancel();
           await _controller.loadRequest(Uri.parse(_loginUrl));
           if (mounted) {
-            setState(
-              () => _status =
-                  'Volviendo a F1 Fantasy. Espera a ver tu cuenta y pulsa Capturar.',
-            );
+            setState(() {
+              _capturing = false;
+              _status =
+                  'Volviendo a F1 Fantasy. Espera a ver tu cuenta y pulsa Capturar.';
+            });
           }
         }
         return;
@@ -112,6 +145,7 @@ class _FantasyLoginWebViewScreenState
   return JSON.stringify(out);
 })()
 ''');
+      if (requestId != _captureRequestId) return;
       final text = _decodeJsResult(raw.toString());
       final token = _extractToken(text);
       if (token != null && token.length > 20) {
@@ -128,34 +162,105 @@ class _FantasyLoginWebViewScreenState
       // capturar ni cerrar el navegador desde onPageFinished: en ese momento
       // la sesión privada puede existir pero equipo y ligas aún no estar listos.
       if (silent) return;
-      await _captureOfficialSnapshot();
-      if (!silent && mounted) {
-        setState(
-          () => _status =
-              'Comprobando la sesión con la web oficial. Si acabas de entrar, '
-              'espera unos segundos y vuelve a pulsar "Capturar sesión".',
-        );
-      }
+      await _captureOfficialSnapshot(requestId);
     } catch (e) {
       if (!silent && mounted) {
-        setState(() => _status = 'Error al inspeccionar la página: $e');
+        _captureDeadline?.cancel();
+        setState(() {
+          _capturing = false;
+          _status = 'No se pudo iniciar la captura: $e';
+        });
       }
     }
   }
 
-  Future<void> _captureOfficialSnapshot() async {
+  Future<void> _abortCaptureInWebView() async {
+    try {
+      await _controller.runJavaScript(r'''
+if (window.f1CaptureAbortControllers) {
+  window.f1CaptureAbortControllers.forEach(controller => controller.abort());
+  window.f1CaptureAbortControllers.clear();
+}
+window.f1CaptureRequestId = null;
+''');
+    } catch (_) {
+      // The page may have navigated away while the capture deadline expired.
+    }
+  }
+
+  Future<void> _captureOfficialSnapshot(int requestId) async {
+    if (requestId != _captureRequestId) return;
+    await _controller.runJavaScript('''
+if (window.f1CaptureAbortControllers) {
+  window.f1CaptureAbortControllers.forEach(controller => controller.abort());
+  window.f1CaptureAbortControllers.clear();
+}
+window.f1CaptureAbortControllers = new Set();
+window.f1CaptureRequestId = $requestId;
+''');
+    if (requestId != _captureRequestId) return;
     await _controller.runJavaScript(
       'window.f1RequestedLeagueId = ${jsonEncode(widget.leagueId)};',
     );
+    if (requestId != _captureRequestId) return;
     await _controller.runJavaScript(r'''
 (async function () {
   let stage = 'session';
+  const requestId = window.f1CaptureRequestId;
+  const activeControllers = window.f1CaptureAbortControllers || (window.f1CaptureAbortControllers = new Set());
+  const setStage = value => {
+    stage = value;
+    F1Bridge.postMessage(JSON.stringify({captureRequestId:requestId, progressStage:value}));
+  };
   try {
     const headers = {'Content-Type':'application/json', 'entity':'Wh@t$|_||>'};
+    const cacheBustedUrl = (url, method) => {
+      const path = String(url);
+      if (String(method || 'GET').toUpperCase() === 'POST' ||
+          (!path.startsWith('/services/') && !path.startsWith('/feeds/'))) return url;
+      return path + (path.includes('?') ? '&' : '?') + 'buster=' + Date.now();
+    };
     const readJson = async (url, options) => {
-      const response = await fetch(url, Object.assign({credentials:'include', headers:headers}, options || {}));
-      if (!response.ok) throw new Error('HTTP ' + response.status);
-      return await response.json();
+      if (requestId !== window.f1CaptureRequestId) throw new Error('Captura sustituida por una solicitud más reciente');
+      const controller = new AbortController();
+      activeControllers.add(controller);
+      let timedOut = false;
+      let timeout;
+      try {
+        const request = (async () => {
+          const response = await fetch(cacheBustedUrl(url, options && options.method), Object.assign({
+            credentials:'include', headers:headers, signal:controller.signal, cache:'no-store'
+          }, options || {}));
+          if (!response.ok) throw new Error('HTTP ' + response.status);
+          const payload = await response.json();
+          if (payload && payload.Meta && payload.Meta.Success === false) {
+            throw new Error('La API oficial rechazó la consulta (Meta.Success=false)');
+          }
+          return payload;
+        })();
+        const deadline = new Promise((_, reject) => {
+          timeout = setTimeout(() => {
+            timedOut = true;
+            controller.abort();
+            reject(new Error('La web oficial tardó más de 15 segundos en responder'));
+          }, 15000);
+        });
+        const cancelled = new Promise((_, reject) => {
+          controller.signal.addEventListener('abort', () => {
+            if (!timedOut) reject(new Error('Captura cancelada'));
+          }, {once:true});
+        });
+        return await Promise.race([request, deadline, cancelled]);
+      } catch (error) {
+        if (requestId !== window.f1CaptureRequestId) {
+          throw new Error('Captura sustituida por una solicitud más reciente');
+        }
+        if (timedOut) throw new Error('La web oficial tardó más de 15 segundos en responder');
+        throw error;
+      } finally {
+        clearTimeout(timeout);
+        activeControllers.delete(controller);
+      }
     };
     const valueOf = value => value && value.Data && value.Data.Value !== undefined
       ? value.Data.Value : (value && value.Data !== undefined ? value.Data : value);
@@ -167,15 +272,33 @@ class _FantasyLoginWebViewScreenState
     const guid = sessionValue.GUID || sessionValue.Guid || sessionValue.guid || sessionValue.UserGuid;
     if (!guid) throw new Error('Sesión abierta, pero no llegó el identificador de usuario');
 
-    stage = 'schedule';
+    setStage('schedule');
     const schedule = await readJson('/feeds/v2/schedule/raceday_en.json');
     const fixtures = (schedule.Data && schedule.Data.fixtures) || [];
     const current = fixtures.find(x => Number(x.GDIsCurrent) === 1) || fixtures[0] || {};
     const gameDay = Number(current.GamedayId || current.Gameday || 1);
     const schedulePhaseId = Number(current.PhaseId || current.PhaseID || current.phaseId || 1);
-    stage = 'teams';
+    const isCompletedRace = fixture => {
+      if (String(fixture.SessionType || '').toLowerCase() !== 'race') return false;
+      const hasRaceStatus = fixture.MatchStatus !== undefined || fixture.GDStatus !== undefined ||
+        fixture.RaceMatchStatus !== undefined;
+      if (hasRaceStatus) return String(fixture.MatchStatus) === '4' && Number(fixture.GDStatus) === 4;
+      return Number(fixture.GDIsLocked) === 1;
+    };
+    const completedFixtures = fixtures.filter(fixture =>
+      Number(fixture.GamedayId || fixture.Gameday) <= gameDay && isCompletedRace(fixture)
+    );
+    const completedFixture = completedFixtures.reduce((latest, fixture) =>
+      !latest || Number(fixture.GamedayId || fixture.Gameday) > Number(latest.GamedayId || latest.Gameday)
+        ? fixture : latest, null);
+    const completedGameDay = completedFixture
+      ? Number(completedFixture.GamedayId || completedFixture.Gameday) : null;
+    const completedPhaseId = completedFixture
+      ? Number(completedFixture.PhaseId || completedFixture.PhaseID || completedFixture.phaseId || 1)
+      : null;
+    setStage('teams');
     const teams = await readJson('/services/user/gameplay/' + guid + '/getusergamedaysv1/1');
-    stage = 'leagues';
+    setStage('leagues');
     let leagues;
     try {
       // Endpoint used by the current (2026) F1 Fantasy web application.
@@ -211,7 +334,8 @@ class _FantasyLoginWebViewScreenState
           day:Number(key),
           phase:Number((info || {}).phId || (info || {}).phaseId || schedulePhaseId || 1)
         })),
-        ...fixtures.slice().reverse().map(fixture => ({
+        ...fixtures.filter(fixture => Number(fixture.GamedayId || fixture.Gameday) <= gameDay)
+          .slice().reverse().map(fixture => ({
           day:Number(fixture.GamedayId || fixture.Gameday),
           phase:Number(fixture.PhaseId || fixture.PhaseID || 1)
         }))
@@ -300,8 +424,7 @@ class _FantasyLoginWebViewScreenState
       const label = fixture.GamedayName || fixture.RaceDayName ||
         fixture.MeetingName || fixture.CircuitName || fixture.CountryName ||
         fixture.EventName || fixture.Name || ('R' + day);
-      const isComplete = Number(fixture.GDIsLocked) === 1 &&
-        String(fixture.SessionType || '').toLowerCase() === 'race';
+      const isComplete = isCompletedRace(fixture);
       if (!eventsByDay.has(day)) {
         eventsByDay.set(day, {gameDayId:day, label:String(label), isComplete:isComplete});
       } else if (isComplete) {
@@ -316,6 +439,7 @@ class _FantasyLoginWebViewScreenState
       .slice(-24);
     const leaderboards = {};
     const leagueHistory = {};
+    const leagueCompletedTeamDetails = {};
     // A login snapshot captures one league only. If a league was explicitly
     // selected, never silently switch to another one (especially when it is
     // blocked by the team-count policy).
@@ -371,7 +495,7 @@ class _FantasyLoginWebViewScreenState
       const reportedBoardCount = nestedTeamCount(board);
       const boardTeamCount = Math.max(reportedBoardCount || 0, boardRows.length);
       if (!board || (boardRows.length === 0 && reportedBoardCount === null && activeAccess.teamCount !== 0)) {
-        stage = 'league';
+        setStage('league');
         throw new Error('No se pudo verificar el tamaño de la liga; se conserva la captura anterior');
       }
       if (activeAccess.teamCount === null && boardTeamCount > 0) {
@@ -435,22 +559,54 @@ class _FantasyLoginWebViewScreenState
           // El servicio puede ocultar alineaciones antes del cierre.
         }
       }
+      if (completedGameDay && completedPhaseId) {
+        setStage('completed-teams');
+        const completedDetails = {};
+        for (const [key, job] of jobs) {
+          const ownDetail = job.owner === String(guid) && teamDetails[String(job.teamNo)];
+          const currentDetail = leagueTeamDetails[activeId][key];
+          if (ownDetail && Number(ownDetail.gameDay) === completedGameDay) {
+            completedDetails[key] = ownDetail;
+            continue;
+          }
+          if (currentDetail && Number(currentDetail.gameDay) === completedGameDay) {
+            completedDetails[key] = currentDetail;
+            continue;
+          }
+          try {
+            const completedUrl = job.owner === String(guid)
+              ? '/services/user/gameplay/' + encodeURIComponent(job.owner) +
+                '/getteam/1/' + job.teamNo + '/' + completedGameDay + '/' + completedPhaseId
+              : '/services/user/opponentteam/opponentgamedayplayerteamget/1/' +
+                encodeURIComponent(job.owner) + '/' + job.teamNo + '/' + completedGameDay + '/' + completedPhaseId;
+            const detail = await readJson(completedUrl);
+            const value = valueOf(detail) || {};
+            if (Array.isArray(value.userTeam) && value.userTeam.length) {
+              completedDetails[key] = Object.assign({}, detail, {gameDay:completedGameDay});
+            }
+          } catch (_) {
+            // El servicio puede no exponer las alineaciones históricas.
+          }
+        }
+        leagueCompletedTeamDetails[activeId] = completedDetails;
+      }
     }
     if (activeLeague && isPrivateLeague(activeLeague) && activeAccess &&
         !activeAccess.blocked && !leaderboards[activeId]) {
-      stage = 'league';
+      setStage('league');
       throw new Error('La liga seleccionada no devolvió su clasificación; se conserva la captura anterior');
     }
     F1Bridge.postMessage(JSON.stringify({
-      capturedAt:new Date().toISOString(), guid:guid, gameDay:gameDay,
+      captureRequestId:requestId, capturedAt:new Date().toISOString(), guid:guid, gameDay:gameDay,
       session:session, teams:teams, teamDetails:teamDetails,
       teamDetailErrors:teamDetailErrors,
       leagues:leagues, leagueAccess:leagueAccess, leaderboards:leaderboards,
-      leagueEvents:leagueEvents, leagueHistory:leagueHistory, leagueTeamDetails:leagueTeamDetails
+      leagueEvents:leagueEvents, leagueHistory:leagueHistory, leagueTeamDetails:leagueTeamDetails,
+      leagueCompletedTeamDetails:leagueCompletedTeamDetails
     }));
   } catch (error) {
     F1Bridge.postMessage(JSON.stringify({
-      errorStage:stage,
+      captureRequestId:requestId, errorStage:stage,
       error:String(error && error.message || error)
     }));
   }
@@ -461,6 +617,26 @@ class _FantasyLoginWebViewScreenState
   Future<void> _onBridgeMessage(JavaScriptMessage message) async {
     try {
       final decoded = jsonDecode(message.message);
+      if (decoded is Map && decoded['captureRequestId'] != _captureRequestId) {
+        return;
+      }
+      if (decoded is Map && decoded['progressStage'] != null) {
+        if (_capturing && mounted) {
+          final stage = decoded['progressStage'].toString();
+          final label = switch (stage) {
+            'session' => 'Validando la sesión con F1…',
+            'schedule' => 'Consultando el calendario oficial…',
+            'teams' => 'Leyendo tus equipos…',
+            'leagues' => 'Consultando tus ligas…',
+            'league' => 'Comprobando el tamaño y los datos de la liga…',
+            'completed-teams' =>
+              'Recuperando las alineaciones del último GP completado…',
+            _ => 'Capturando datos oficiales…',
+          };
+          setState(() => _status = label);
+        }
+        return;
+      }
       if (kDebugMode) {
         debugPrint(
           '[F1_CAPTURE_STRUCTURE] ${jsonEncode(_structureOf(decoded))}',
@@ -475,39 +651,56 @@ class _FantasyLoginWebViewScreenState
           debugPrint('[F1_CAPTURE_ERROR_STAGE] ${decoded['errorStage']}');
         }
         if (_showBridgeErrors && mounted) {
-          setState(
-            () => _status = decoded['errorStage'] == 'league'
-                ? 'No llegó la clasificación de la liga. La captura anterior se conserva; vuelve a intentarlo.'
-                : 'Todavía no se detecta una cuenta conectada. Inicia sesión en '
-                      'la web y vuelve a pulsar "Capturar sesión".',
-          );
+          _captureDeadline?.cancel();
+          setState(() {
+            _capturing = false;
+            final stage = decoded['errorStage']?.toString();
+            _status = switch (stage) {
+              'session' =>
+                'F1 no reconoció una sesión activa. Inicia sesión en la web y vuelve a capturar.',
+              'teams' =>
+                'No se pudieron leer tus equipos. Abre “Mi equipo” en la web y vuelve a capturar.',
+              'league' =>
+                'No se pudo verificar la liga. La captura anterior se conserva; vuelve a intentarlo.',
+              _ =>
+                'La web oficial no pudo completar la captura: ${decoded['error']}',
+            };
+          });
         }
         return;
       }
       final details = decoded is Map ? decoded['teamDetails'] : null;
       if (details is! Map || details.isEmpty) {
         if (mounted) {
-          setState(
-            () => _status =
-                'La cuenta esta abierta, pero aun no llego el equipo. '
-                'Abre "Mi equipo", espera unos segundos y pulsa Capturar.',
-          );
+          _captureDeadline?.cancel();
+          setState(() {
+            _capturing = false;
+            _status =
+                'La cuenta está abierta, pero no llegó el equipo. Abre “Mi equipo”, espera unos segundos y vuelve a capturar.';
+          });
         }
         return;
       }
       final auth = ref.read(fantasyAuthServiceProvider);
       await auth.saveSessionSnapshot(message.message);
+      _captureDeadline?.cancel();
       _tokenCaptured = true;
       _showBridgeErrors = false;
       if (mounted) {
-        setState(() => _status = 'Equipo y ligas sincronizados correctamente.');
+        setState(() {
+          _capturing = false;
+          _status =
+              'Equipo y ligas guardados. Volviendo para importar el equipo…';
+        });
         Navigator.of(context).pop(true);
       }
     } catch (error) {
       if (mounted) {
-        setState(
-          () => _status = 'La web respondió con datos no válidos: $error',
-        );
+        _captureDeadline?.cancel();
+        setState(() {
+          _capturing = false;
+          _status = 'No se pudieron guardar los datos recibidos: $error';
+        });
       }
     }
   }
@@ -625,14 +818,22 @@ class _FantasyLoginWebViewScreenState
                 ),
                 const SizedBox(width: 6),
                 ElevatedButton(
-                  onPressed: () => _tryCapture(silent: false),
+                  onPressed: _capturing
+                      ? null
+                      : () => _tryCapture(silent: false),
                   style: ElevatedButton.styleFrom(
                     padding: const EdgeInsets.symmetric(
                       horizontal: 12,
                       vertical: 10,
                     ),
                   ),
-                  child: const Text('CAPTURAR'),
+                  child: _capturing
+                      ? const SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Text('CAPTURAR'),
                 ),
               ],
             ),

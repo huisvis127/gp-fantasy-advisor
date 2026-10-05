@@ -12,10 +12,17 @@ import 'providers.dart';
 import 'selected_league.dart';
 
 class HomeDriverPick {
-  const HomeDriverPick({required this.name, required this.points});
+  const HomeDriverPick({
+    required this.name,
+    required this.points,
+    this.assetId,
+    this.usedBy,
+  });
 
   final String name;
   final double points;
+  final String? assetId;
+  final int? usedBy;
 }
 
 class HomeLeagueRoundRow {
@@ -24,12 +31,16 @@ class HomeLeagueRoundRow {
     required this.points,
     required this.position,
     required this.isCurrentUser,
+    this.seasonPosition,
+    this.seasonPoints,
   });
 
   final String name;
   final double? points;
   final int? position;
   final bool isCurrentUser;
+  final int? seasonPosition;
+  final double? seasonPoints;
 }
 
 class HomeInsights {
@@ -217,7 +228,10 @@ Future<_LeaguePicks> _latestLeaguePicks(Ref ref) async {
       .where((event) => event.isComplete)
       .toList();
   if (completedEvents.isEmpty) {
-    return _LeaguePicks(name: _leagueName(selected.value));
+    return _LeaguePicks(
+      name: _leagueName(selected.value),
+      leagueTeamCount: analytics.members.length,
+    );
   }
   completedEvents.sort((a, b) => b.gameDayId.compareTo(a.gameDayId));
   final event = completedEvents.first;
@@ -233,13 +247,21 @@ Future<_LeaguePicks> _latestLeaguePicks(Ref ref) async {
       name: _leagueName(selected.value),
       eventLabel: event.label,
       rows: rows,
+      leagueTeamCount: analytics.members.length,
     );
   }
   final leagueDriverPicks = <LeagueTeamAssetDetails>[];
   var teamsWithScoredDriverPicks = 0;
   for (final member in analytics.members) {
-    final details = LeagueTeamDetails.fromSnapshot(
+    final eventSnapshot = leagueDetailsSnapshotForEvent(
       snapshot,
+      selected.key,
+      member.key,
+      event.gameDayId,
+    );
+    if (eventSnapshot == null) continue;
+    final details = LeagueTeamDetails.fromSnapshot(
+      eventSnapshot,
       selected.key,
       member,
       assets,
@@ -278,6 +300,62 @@ Future<_LeaguePicks> _latestLeaguePicks(Ref ref) async {
 
 bool leagueDetailsMatchEvent(LeagueTeamDetails details, int gameDayId) =>
     details.available && details.gameDayId == gameDayId;
+
+/// Adapts captured roster details to the existing parser only when the detail
+/// explicitly belongs to [gameDayId]. Completed-event captures take precedence
+/// over the legacy map, which may contain a newer in-progress event.
+Map<String, dynamic>? leagueDetailsSnapshotForEvent(
+  Map<String, dynamic> snapshot,
+  String leagueId,
+  String memberKey,
+  int gameDayId,
+) {
+  final completedDetails = _leagueMemberDetail(
+    snapshot['leagueCompletedTeamDetails'],
+    leagueId,
+    memberKey,
+  );
+  final legacyDetails = _leagueMemberDetail(
+    snapshot['leagueTeamDetails'],
+    leagueId,
+    memberKey,
+  );
+  final detail =
+      _detailForGameDay(completedDetails, gameDayId) ??
+      _detailForGameDay(legacyDetails, gameDayId);
+  if (detail == null) return null;
+
+  final effectiveSnapshot = Map<String, dynamic>.from(snapshot)
+    ..['gameDay'] = gameDayId;
+  final leagueDetails = snapshot['leagueTeamDetails'] is Map
+      ? Map<dynamic, dynamic>.from(snapshot['leagueTeamDetails'] as Map)
+      : <dynamic, dynamic>{};
+  final selectedLeague = leagueDetails[leagueId] is Map
+      ? Map<dynamic, dynamic>.from(leagueDetails[leagueId] as Map)
+      : <dynamic, dynamic>{};
+  selectedLeague[memberKey] = detail;
+  leagueDetails[leagueId] = selectedLeague;
+  effectiveSnapshot['leagueTeamDetails'] = leagueDetails;
+  return effectiveSnapshot;
+}
+
+Map? _leagueMemberDetail(dynamic root, String leagueId, String memberKey) {
+  if (root is! Map || root[leagueId] is! Map) return null;
+  final league = root[leagueId] as Map;
+  final detail = league[memberKey];
+  return detail is Map ? detail : null;
+}
+
+Map<String, dynamic>? _detailForGameDay(Map? detail, int gameDayId) {
+  final rawGameDay = detail == null ? null : _first(detail, const ['gameDay']);
+  final detailGameDay = rawGameDay is num
+      ? rawGameDay.toInt()
+      : int.tryParse(rawGameDay?.toString() ?? '');
+  if (detail == null || detailGameDay != gameDayId) {
+    return null;
+  }
+  return Map<String, dynamic>.from(detail);
+}
 
 bool isConfirmedLeagueWithinLimit(LeagueAccess access) =>
     access.teamCount != null && access.teamCount! <= LeagueAccess.maxTeams;
@@ -324,6 +402,8 @@ List<HomeLeagueRoundRow> leagueRoundRows(
             : null,
         position: positions[member.key],
         isCurrentUser: member.isCurrentUser,
+        seasonPosition: member.currentRank,
+        seasonPoints: member.currentTotal,
       ),
   ]);
 }
@@ -339,13 +419,25 @@ List<HomeLeagueRoundRow> leagueRoundRows(
           .toList()
         ..sort((a, b) => a.boostedPoints!.compareTo(b.boostedPoints!));
   if (scored.isEmpty) return null;
-  return (
-    HomeDriverPick(
-      name: scored.first.name,
-      points: scored.first.boostedPoints!,
-    ),
-    HomeDriverPick(name: scored.last.name, points: scored.last.boostedPoints!),
-  );
+  HomeDriverPick pickFor(LeagueTeamAssetDetails driver) {
+    final assetId = driver.assetId.trim();
+    final identity = assetId.isNotEmpty ? assetId : driver.playerId;
+    final usedBy = scored.where((candidate) {
+      final candidateAssetId = candidate.assetId.trim();
+      final candidateIdentity = candidateAssetId.isNotEmpty
+          ? candidateAssetId
+          : candidate.playerId;
+      return candidateIdentity == identity;
+    }).length;
+    return HomeDriverPick(
+      name: driver.name,
+      points: driver.boostedPoints!,
+      assetId: assetId.isEmpty ? null : assetId,
+      usedBy: usedBy,
+    );
+  }
+
+  return (pickFor(scored.first), pickFor(scored.last));
 }
 
 String? _leagueId(Map<String, dynamic> league) =>
@@ -356,9 +448,19 @@ String _leagueType(Map<String, dynamic> league) =>
         .toString()
         .toLowerCase();
 
-String _leagueName(Map<String, dynamic> league) =>
-    (_first(league, const ['league_name', 'leaguename', 'name']) ?? 'Liga')
-        .toString();
+String _leagueName(Map<String, dynamic> league) => decodeHomeFantasyText(
+  (_first(league, const ['league_name', 'leaguename', 'name']) ?? 'Liga')
+      .toString(),
+);
+
+/// Decodes percent-escaped labels while preserving literal `+` characters.
+String decodeHomeFantasyText(String value) {
+  try {
+    return Uri.decodeComponent(value);
+  } catch (_) {
+    return value;
+  }
+}
 
 dynamic _first(Map map, List<String> keys) {
   for (final key in keys) {

@@ -10,7 +10,7 @@ const dartPath = path.resolve(
 );
 const dartSource = fs.readFileSync(dartPath, 'utf8');
 const invocation = "await _controller.runJavaScript(r'''";
-const captureMethodIndex = dartSource.indexOf('Future<void> _captureOfficialSnapshot()');
+const captureMethodIndex = dartSource.indexOf('Future<void> _captureOfficialSnapshot(');
 assert.notEqual(captureMethodIndex, -1, 'capture method exists');
 const invocationIndex = dartSource.indexOf(invocation, captureMethodIndex);
 assert.notEqual(invocationIndex, -1, 'capture script invocation exists');
@@ -47,26 +47,46 @@ function memberRows(count) {
 
 async function capture({
   leagues,
+  scheduleFixtures = fixtures,
   requestedId,
   boardSizes = {},
   boardReportedSizes = {},
   malformedBoards = [],
   boardDelayMs = 0,
+  hangJsonAt,
+  metaFalseAt,
+  fastTimeout = false,
+  cancelFirstRequest = false,
 }) {
   const calls = [];
+  const requests = [];
   let historyInFlight = 0;
   let maxHistoryInFlight = 0;
   let posted;
+  const messages = [];
   const context = {
-    window: { f1RequestedLeagueId: requestedId },
+    AbortController,
+    setTimeout,
+    clearTimeout,
+    document: { cookie: 'TEAM_BUSTER=team-123; LEAGUE_BUSTER=league-456' },
+    window: { f1RequestedLeagueId: requestedId, f1CaptureRequestId: 1 },
     F1Bridge: {
       postMessage(message) {
         posted = JSON.parse(message);
+        messages.push(posted);
       },
     },
-    fetch: async (url) => {
+    setTimeout: (callback, delay) => setTimeout(callback, fastTimeout ? Math.min(delay, 5) : delay),
+    fetch: async (url, options = {}) => {
       const pathname = String(url);
       calls.push(pathname);
+      requests.push({ url: pathname, options });
+      if (hangJsonAt && pathname.includes(hangJsonAt)) {
+        return { ok: true, status: 200, json: () => new Promise(() => {}) };
+      }
+      if (metaFalseAt && pathname.includes(metaFalseAt)) {
+        return jsonResponse({ Meta: { Success: false } });
+      }
       if (pathname.includes('/feeds/leaderboard/privateleague/list_2_')) {
         historyInFlight++;
         maxHistoryInFlight = Math.max(maxHistoryInFlight, historyInFlight);
@@ -89,11 +109,20 @@ async function capture({
           Data: { Value: value },
         });
       }
+      if (pathname.startsWith('/services/session/login') && cancelFirstRequest) {
+        return new Promise((resolve, reject) => {
+          setTimeout(() => {
+            context.window.f1CaptureRequestId = 2;
+            context.window.f1CaptureAbortControllers.forEach((controller) => controller.abort());
+          }, 1);
+          options.signal.addEventListener('abort', () => reject(new Error('aborted')));
+        });
+      }
       if (pathname.startsWith('/services/session/login')) {
         return jsonResponse({ Data: { Value: { GUID: 'self' } } });
       }
       if (pathname.startsWith('/feeds/v2/schedule/')) {
-        return jsonResponse({ Data: { fixtures } });
+        return jsonResponse({ Data: { fixtures: scheduleFixtures } });
       }
       if (pathname.includes('/getusergamedaysv1/')) {
         return jsonResponse({
@@ -119,7 +148,7 @@ async function capture({
 
   await vm.runInNewContext(captureScript, context, { timeout: 5000 });
   assert.ok(posted, 'capture script posts its snapshot');
-  return { posted, calls, maxHistoryInFlight };
+  return { posted, calls, requests, messages, maxHistoryInFlight };
 }
 
 function jsonResponse(body) {
@@ -186,7 +215,7 @@ test('nested board total overrides a first page of only twenty entries', async (
 });
 
 test('captures only the requested permitted league with bounded sequential history', async () => {
-  const { posted, calls, maxHistoryInFlight } = await capture({
+  const { posted, calls, requests, messages, maxHistoryInFlight } = await capture({
     requestedId: 'selected',
     boardSizes: { selected: 2, other: 3 },
     leagues: [
@@ -205,6 +234,14 @@ test('captures only the requested permitted league with bounded sequential histo
   assert.equal(calls.some((url) => url.includes('list_2_other_')), false);
   assert.equal(calls.filter((url) => url.includes('list_2_selected_')).length, 2);
   assert.equal(maxHistoryInFlight, 1);
+  assert.ok(requests.filter((request) => request.url.includes('/services/user/gameplay/'))
+    .every((request) => /buster=\d+/.test(request.url) && request.options.cache === 'no-store'));
+  assert.ok(requests.filter((request) => request.url.includes('list_1_selected_') || request.url.includes('list_2_selected_'))
+    .every((request) => /buster=\d+/.test(request.url) && request.options.cache === 'no-store'));
+  assert.deepEqual(
+    messages.filter((message) => message.progressStage).map((message) => message.progressStage),
+    ['schedule', 'teams', 'leagues', 'completed-teams'],
+  );
 });
 
 test('blocked selected league does not fall back to another allowed league', async () => {
@@ -237,4 +274,84 @@ test('unverifiable board fails visibly without requesting history or opponent te
   assert.equal(posted.teams, undefined);
   assert.equal(calls.some((url) => url.includes('list_2_unknown-shape_')), false);
   assert.equal(calls.some((url) => url.includes('/opponentteam/')), false);
+});
+
+test('captures last-completed GP lineups using that fixture phase without exceeding twenty', async () => {
+  const scheduleFixtures = [
+    {
+      GamedayId: 2,
+      GamedayName: 'Round 2',
+      GDIsLocked: 1,
+      SessionType: 'Race',
+      MatchStatus: 4,
+      GDStatus: 4,
+      PhaseId: 9,
+    },
+    {
+      GamedayId: 3,
+      GamedayName: 'Singapore',
+      GDIsCurrent: 1,
+      GDIsLocked: 1,
+      SessionType: 'Race',
+      MatchStatus: 1,
+      GDStatus: 1,
+      PhaseId: 11,
+    },
+  ];
+  const { posted, calls } = await capture({
+    requestedId: 'selected',
+    scheduleFixtures,
+    boardSizes: { selected: 20 },
+    leagues: [{ LeagueId: 'selected', LeagueType: 'private', TeamCount: 20 }],
+  });
+
+  assert.equal(posted.leagueCompletedTeamDetails.selected['self:1'].gameDay, 2);
+  const completedDetailCalls = calls.filter((url) =>
+    url.includes('/getteam/1/') || url.includes('/opponentteam/'),
+  ).filter((url) => /\/2\/9(?:\?|$)/.test(url));
+  assert.ok(completedDetailCalls.length <= 20);
+  assert.ok(completedDetailCalls.length > 0);
+  assert.equal(calls.some((url) => /\/3\/11(?:\?|$)/.test(url)), true);
+  assert.deepEqual(posted.leagueEvents.filter((event) => event.isComplete).map((event) => event.gameDayId), [2]);
+});
+
+test('fails safely when the official API returns Meta.Success=false', async () => {
+  const { posted, calls } = await capture({
+    requestedId: 'selected',
+    metaFalseAt: '/getusergamedaysv1/',
+    leagues: [],
+  });
+
+  assert.equal(posted.errorStage, 'teams');
+  assert.match(posted.error, /Meta\.Success=false/);
+  assert.equal(calls.some((url) => url.includes('/leaguelandingv1')), false);
+});
+
+test('times out if a response body never resolves', async () => {
+  const { posted } = await capture({
+    hangJsonAt: '/services/session/login',
+    fastTimeout: true,
+    leagues: [],
+  });
+
+  assert.equal(posted.errorStage, 'session');
+  assert.match(posted.error, /15 segundos/);
+});
+
+test('aborts and rejects a stale request when a newer capture starts', async () => {
+  const { posted, calls, messages, requests } = await capture({
+    cancelFirstRequest: true,
+    leagues: [],
+  });
+
+  assert.equal(posted.errorStage, 'session');
+  assert.match(posted.error, /sustituida por una solicitud más reciente/);
+  assert.equal(calls.length, 1);
+  assert.equal(posted.captureRequestId, 1);
+  assert.equal(messages.some((message) => message.captureRequestId === 2), false);
+  assert.equal(requests[0].options.signal.aborted, true);
+});
+
+test('Dart bridge rejects callbacks from an obsolete capture id', () => {
+  assert.match(dartSource, /decoded\['captureRequestId'\] != _captureRequestId/);
 });

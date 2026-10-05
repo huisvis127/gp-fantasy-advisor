@@ -207,13 +207,7 @@ final _demoConstructorPredictions = [
 ];
 
 const _demoTeam = MyTeam(
-  driverIds: [
-    'leclerc',
-    'hamilton',
-    'max_verstappen',
-    'norris',
-    'piastri',
-  ],
+  driverIds: ['leclerc', 'hamilton', 'max_verstappen', 'norris', 'piastri'],
   constructorIds: ['ferrari', 'mclaren'],
   remainingBudgetMillions: 4.1,
   boostedDriverId: 'leclerc',
@@ -964,10 +958,14 @@ void main() {
               bestDriverPick: const HomeDriverPick(
                 name: 'Charles Leclerc',
                 points: 42,
+                assetId: 'leclerc',
+                usedBy: 2,
               ),
               worstDriverPick: const HomeDriverPick(
                 name: 'Oscar Piastri',
                 points: 12,
+                assetId: 'piastri',
+                usedBy: 1,
               ),
               driverPicksAvailable: true,
               teamsWithScoredDriverPicks: 8,
@@ -978,12 +976,16 @@ void main() {
                   points: 142,
                   position: 1,
                   isCurrentUser: true,
+                  seasonPosition: 2,
+                  seasonPoints: 2727.5,
                 ),
                 HomeLeagueRoundRow(
                   name: 'Equipo rival',
                   points: 128,
                   position: 2,
                   isCurrentUser: false,
+                  seasonPosition: 1,
+                  seasonPoints: 2874.5,
                 ),
               ],
             ),
@@ -999,7 +1001,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('Bahrain Grand Prix'), findsWidgets);
+    expect(find.text('BAHRAIN GRAND PRIX'), findsWidgets);
     await captureReviewImage(tester, 'home-01-populated-light-360.png');
     final homeList = find
         .descendant(
@@ -1013,6 +1015,17 @@ void main() {
       scrollable: homeList,
     );
     await captureReviewImage(tester, 'home-02-picks-light-360.png');
+    expect(
+      find.descendant(
+        of: find.byWidgetPredicate(
+          (widget) => widget is RecCard && widget.tag == 'Capitán x2',
+        ),
+        matching: find.text('62.0'),
+      ),
+      findsOneWidget,
+      reason:
+          'The x2 advice must show twice the driver forecast, per F1 rules.',
+    );
     expect(tester.takeException(), isNull);
   });
 

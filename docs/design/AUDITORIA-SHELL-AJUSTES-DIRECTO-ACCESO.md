@@ -20,6 +20,7 @@ Diseño F1 1.5.1. Revisión de los puntos existentes y nuevos. La verificación 
 | Acceso: web oficial / entrada manual | GlassCard y tipos Material | Hero / panel común, título y acciones de la guía. |
 | Acceso directo: campos / contraseña / carga | Tema antiguo | Campos y foco común, acción y error legibles; lógica intacta. |
 | Navegador oficial: controles nativos | Barra sin panel ni jerarquía | Panel y acción nativos del tema; la web oficial no se rediseña. |
+| Captura en 1.5.2 | Sin progreso ni límite de espera; importación posterior dependía de un token legible. | Botón con carga, fases de captura y fallo visible. Se admite el snapshot de la sesión oficial aunque la cookie sea inaccesible a JavaScript. Detalles en CORRECCION-RESUMEN-CAPTURA.md. |
 | Estados vacíos | Icono flotante aislado | Panel común con título, explicación y reintento. |
 | Modales / diálogos / avisos | Valores Material heredados | Temas globales con superficies, radios y tipografía de la guía. |
 | Componentes heredados | GlassCard / NeonBadge propios | Delegan en RefCard / TagChip; una sola familia. |

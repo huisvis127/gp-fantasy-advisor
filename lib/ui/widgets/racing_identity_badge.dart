@@ -3,6 +3,26 @@ import 'package:gp_fantasy_advisor/core/f1_visual_identity.dart';
 import 'package:gp_fantasy_advisor/core/team_colors.dart';
 import 'package:gp_fantasy_advisor/core/theme.dart';
 
+/// Small identity mark for editorial cards where the full name sits below it.
+class RacingNumberBadge extends StatelessWidget {
+  const RacingNumberBadge({super.key, required this.identity});
+  final F1VisualIdentity identity;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+    color: identity.color,
+    child: Text(
+      identity.isConstructor
+          ? identity.code ?? 'EQ'
+          : identity.number == null
+          ? '—'
+          : '#${identity.number}',
+      style: AppText.syne(20, color: identity.ink),
+    ),
+  );
+}
+
 /// A compact driver or constructor label with a separate, slanted number plate.
 class RacingIdentityBadge extends StatelessWidget {
   const RacingIdentityBadge({
