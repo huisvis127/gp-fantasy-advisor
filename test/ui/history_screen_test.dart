@@ -58,7 +58,9 @@ void main() {
       await tester.tap(find.text('2026 · Australian Grand Prix'));
       await tester.pumpAndSettle();
       expect(find.text('A ×2 · B · C · D · E'), findsOneWidget);
-      expect(find.text('Proyección guardada 160.5 pts'), findsOneWidget);
+      expect(find.text('Proyección'), findsOneWidget);
+      expect(find.text('160.5 pts'), findsOneWidget);
+      expect(find.bySemanticsLabel('A, dorsal no verificado'), findsOneWidget);
       expect(tester.takeException(), isNull);
     },
   );

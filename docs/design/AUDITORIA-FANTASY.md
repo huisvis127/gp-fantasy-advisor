@@ -1,0 +1,29 @@
+# Auditoría de diseño Fantasy
+
+## Alcance y sistema visual
+
+Se revisaron las pantallas de navegación Fantasy, Equipo ideal, Mi equipo, la entrada manual, Plan y los dos historiales. La pestaña Mercado y la pestaña En vivo siguen usando sus pantallas existentes. La auditoría conserva el cálculo, las reglas de selección y los callbacks ya enlazados.
+
+La actualización aplica el lenguaje visual compartido de F1: fondo gris claro `#DDE1E4` o carbón `#0E1114`, panel blanco o carbón `#1A1E22`, borde fino y radio de 8 px; titulares y cifras con Barlow Condensed, lectura con Barlow, objetivos táctiles de al menos 44 px y texto de contenido de al menos 12 px. Los activos emplean `visualIdentityFor` y `RacingIdentityBadge`: el color se asocia al constructor y solo se muestra un dorsal verificado; los datos desconocidos muestran `—`.
+
+## Inventario punto por punto
+
+| Pantalla | Antes | Después | Verificación / regla conservada |
+| --- | --- | --- | --- |
+| Navegación Fantasy | Estado local del subtab y franja horizontal comprimida; no restituía de forma fiable la última subpestaña al volver. | El subtab se lee y escribe en `fantasySubtabProvider`; la selección inicial y cada cambio registran el tab granular. Se mantiene la fila desplazable con controles grandes. | Se conservan las seis rutas y `LazyTabStack`; IDs: ideal, equipo, mercado, plan, directo e historial. |
+| Equipo ideal | Cinco pilotos en tarjetas estrechas y dos constructores en columnas; coste, saldo y boost tenían poca jerarquía. Los colores de constructor dependían de fallback. | Lista clara de 5 pilotos y 2 constructores con placas deportivas, dorsal verificado, equipo y precio. Un encabezado reúne puntos esperados, valor, saldo y boost. | Se conserva el optimizador de presupuesto de 100 M$, los tres sesgos (pilotos, equilibrado, constructores) y el ×2. |
+| Mi equipo | Slots y candidatos de decisión en cuadrículas de altura fija; las placas y metadatos podían recortarse. | Slots, opciones de 1/2 cambios y referencia en filas de altura natural con dorsal/código, equipo, precio, puntos, ×2 y estado de entrada cuando aplica. Los cambios muestran placas de entrada/salida. | Se conservan los taps para cambiar activo, la importación opcional, selección sin duplicados, persistencia, presupuesto, boost y límites. |
+| Cambios de Mi equipo | El saldo de transferencias aparecía separado del estado del equipo; decisión y transferencias usaban acentos decorativos. | Saldo de cambios queda en un bloque F1 Fantasy; las opciones de 1, 2 y equipo de referencia muestran entrada/salida, plantilla 5+2, coste, banco e impacto. Las placas identifican pilotos y constructores. | Se mantienen 2 cambios por jornada, hasta 1 arrastrado, penalización indicada por el motor y callbacks originales. |
+| Selectores manuales | La hoja de selección dependía de color de texto y `CheckboxListTile`; la pantalla secundaria usaba tarjetas glass/neón y la placa no tenía anchura acotada en la fila. | Pantalla plana con resumen de 5/5, 2/2 y banco; placa y metadatos comparten ancho finito dentro de filas de al menos 64 px. | Se mantienen el orden por puntos, límites máximos, prevención de exceso de presupuesto y guardado. |
+| Plan | Los GP se mostraban como tarjetas de texto; la alineación 5+2 y los activos relacionados con cambios no quedaban a la vista. | Cada GP tiene encabezado editorial, Sprint/estándar, los 7 activos, ×2, fichajes y métricas de coste/valor/penalización. El resumen conserva puntos del horizonte y variación de valor. | Se conservan la secuencia de hasta tres GP, la optimización existente, cambios proyectados y penalizaciones. |
+| Chips | Recomendaciones en tarjetas densas con estados de color y razón pequeña. | Cada chip muestra nombre, razón legible, nivel como etiqueta y puntuación sobre 100; colores semánticos sin violeta ornamental. | Niveles y razones provienen de `ChipAdvice`; no se alteran recomendaciones ni uso guardado. |
+| Revisión de decisión | Puntos, diferencia y mejores/peores activos aparecían como texto agregado; no había identidad deportiva. | Se separan puntuación propia, óptima y diferencia; mejor/peor activo tienen identidad y puntos, con impacto del ×2. | Se conserva `latestDecisionReviewProvider`; activos sin clasificación de tipo oficial permanecen en estado desconocido. |
+| Historial del asesor | `ExpansionTile` genérico, resumen de plantilla y movimientos difíciles de comparar. | Fila propia por GP con número, carrera, resultado/acumulado y panel desplegable con etapa, cierre local, roster 5+2, boost, banco, coste, penalización, cambios y capturas previas. | Solo se muestran capturas reales del asesor. Los puntos pendientes se mantienen como `—` y no entran como una puntuación completa inventada. |
+| Historial personal | Otra lista `ExpansionTile` con información de roster y puntos largos dentro de un bloque. | Fila propia por GP, distintivos de activo, indicador de boost, banco, puntos publicados y chips usados. | Puntos solo se suman con 7 activos y piloto boost presentes; la nota aclara que no incluye chips ni descuentos privados. |
+
+## Verificación
+
+- Se comprobó a mano que cada pantalla mantiene el proveedor y callbacks de sus acciones originales: prioridad, slots, importación, guardado, número de cambios, optimización, consejo de chips, revisión y expansión del historial. Las vistas de decisión e historial usan contenido de altura natural y detalles que pueden envolver en pantallas estrechas.
+- El historial de asesor mantiene el caso de prueba que distingue puntos pendientes de puntuación disponible y el detalle del roster `A ×2 · B · C · D · E`.
+- La identidad visual nunca usa la posición de clasificación como dorsal; los datos no verificados usan la placa `—` del componente de identidad.
+- Los cambios de pantalla quedan listos para el formato, análisis y pruebas centralizados del repositorio.

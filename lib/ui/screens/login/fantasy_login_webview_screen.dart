@@ -610,14 +610,17 @@ class _FantasyLoginWebViewScreenState
         children: [
           Container(
             width: double.infinity,
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-            color: AppColors.surface2,
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            decoration: BoxDecoration(
+              color: AppColors.surface1,
+              border: Border(bottom: BorderSide(color: AppColors.border1)),
+            ),
             child: Row(
               children: [
                 Expanded(
                   child: Text(
                     _status,
-                    style: AppText.body(12, color: AppColors.textSecondary),
+                    style: AppText.body(13, color: AppColors.textSecondary),
                   ),
                 ),
                 const SizedBox(width: 6),

@@ -5,9 +5,12 @@ import 'package:intl/intl.dart';
 import '../../../core/app_providers.dart';
 import '../../../core/app_locale.dart';
 import '../../../core/theme.dart';
+import '../../../core/f1_visual_identity.dart';
+import '../../../domain/models/fantasy_price.dart';
 import '../../../domain/models/live_fantasy.dart';
 import '../../../domain/models/my_team.dart';
 import '../../widgets/ref_widgets.dart';
+import '../../widgets/racing_identity_badge.dart';
 
 class LiveScreen extends ConsumerWidget {
   const LiveScreen({super.key});
@@ -19,7 +22,7 @@ class LiveScreen extends ConsumerWidget {
     final team = ref.watch(myTeamProvider).valueOrNull;
     final strings = AppStrings(ref.watch(appLocaleProvider));
     return ListView(
-      padding: const EdgeInsets.fromLTRB(14, 14, 14, 24),
+      padding: AppSpacing.screen,
       children: [
         live.when(
           data: (snapshot) => _content(context, ref, snapshot, team, strings),
@@ -86,9 +89,6 @@ class LiveScreen extends ConsumerWidget {
                           ? AppColors.error
                           : AppColors.textTertiary,
                       shape: BoxShape.circle,
-                      boxShadow: snapshot.isLive
-                          ? [BoxShadow(color: AppColors.error, blurRadius: 10)]
-                          : null,
                     ),
                   ),
                   const SizedBox(width: 7),
@@ -103,7 +103,6 @@ class LiveScreen extends ConsumerWidget {
                   const Spacer(),
                   IconButton(
                     tooltip: strings.t('refresh_now'),
-                    visualDensity: VisualDensity.compact,
                     onPressed: () => ref.invalidate(liveFantasyProvider),
                     icon: Icon(
                       Icons.refresh_rounded,
@@ -192,7 +191,7 @@ class _LiveAssetCard extends StatelessWidget {
         )
         .join(' · ');
     return RefCard(
-      padding: const EdgeInsets.all(13),
+      padding: const EdgeInsets.all(16),
       borderColor: isOwned
           ? AppColors.lime.withValues(alpha: 0.38)
           : AppColors.border1,
@@ -202,20 +201,19 @@ class _LiveAssetCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
-                  children: [
-                    Flexible(
-                      child: Text(asset.displayName, style: AppText.syne(13)),
-                    ),
-                    if (isOwned) ...[
-                      const SizedBox(width: 6),
-                      TagChip(
-                        strings.t('your_team_tag'),
-                        color: AppColors.lime,
-                      ),
-                    ],
-                  ],
+                RacingIdentityBadge(
+                  identity: visualIdentityFor(
+                    asset.assetId,
+                    name: asset.displayName,
+                    isConstructor:
+                        asset.assetType == FantasyAssetType.constructor,
+                  ),
+                  compact: true,
                 ),
+                if (isOwned) ...[
+                  const SizedBox(height: 8),
+                  TagChip(strings.t('your_team_tag'), color: AppColors.lime),
+                ],
                 const SizedBox(height: 4),
                 Text(
                   completedSessions.isEmpty
@@ -232,10 +230,7 @@ class _LiveAssetCard extends StatelessWidget {
           Column(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
-              Text(
-                asset.points.toStringAsFixed(0),
-                style: AppText.syne(18, color: AppColors.cyan),
-              ),
+              Text(asset.points.toStringAsFixed(0), style: AppText.syne(34)),
               Text(
                 strings.t('points'),
                 style: AppText.mono(8, color: AppColors.textTertiary),

@@ -3,8 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/app_providers.dart';
 import '../../../core/app_locale.dart';
+import '../../../core/f1_visual_identity.dart';
 import '../../../core/fantasy_standings_provider.dart';
-import '../../../core/team_colors.dart';
 import '../../../core/theme.dart';
 import '../../../domain/engine/team_optimizer.dart';
 import '../../widgets/ref_widgets.dart';
@@ -30,9 +30,13 @@ class _IdealScreenState extends ConsumerState<IdealScreen> {
     final catalog = ref.watch(fantasyAssetNameProvider).valueOrNull ?? const {};
     final race = ref.watch(selectedRaceProvider).valueOrNull;
     final strings = AppStrings(ref.watch(appLocaleProvider));
+    String tabLabel(String key) {
+      final label = strings.t(key).toLowerCase();
+      return '${label[0].toUpperCase()}${label.substring(1)}';
+    }
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(14, 14, 14, 24),
+      padding: AppSpacing.screen,
       children: [
         RefCard(
           child: Column(
@@ -47,14 +51,15 @@ class _IdealScreenState extends ConsumerState<IdealScreen> {
               const SizedBox(height: 6),
               Text(
                 strings.t('ideal_intro'),
-                style: AppText.body(11.5, color: AppColors.textTertiary),
+                style: AppText.body(12, color: AppColors.textSecondary),
               ),
               const SizedBox(height: 12),
+              const SizedBox(height: 2),
               SubTabs(
                 labels: [
-                  strings.t('drivers'),
-                  strings.t('balanced'),
-                  strings.t('constructors'),
+                  tabLabel('drivers'),
+                  tabLabel('balanced'),
+                  tabLabel('constructors'),
                 ],
                 selectedIndex: switch (_priority) {
                   TeamPriority.drivers => 0,
@@ -107,9 +112,14 @@ class _IdealScreenState extends ConsumerState<IdealScreen> {
     String nameOf(String id) => catalog[id]?.name ?? prettifyId(id);
     String teamOf(String id) => catalog[id]?.teamName ?? '';
     double priceOf(String id) => catalog[id]?.priceMillions ?? 0;
-    Color colorOfDriver(String id) {
+    F1VisualIdentity identityOf(String id, {bool isConstructor = false}) {
       final info = catalog[id];
-      return teamColor(info?.teamName.toLowerCase().replaceAll(' ', '_'));
+      return visualIdentityFor(
+        id,
+        name: info?.name ?? prettifyId(id),
+        teamName: info?.teamName,
+        isConstructor: isConstructor,
+      );
     }
 
     final remaining = 100.0 - combo.totalCostMillions;
@@ -117,81 +127,128 @@ class _IdealScreenState extends ConsumerState<IdealScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Center(
-          child: TotalPill(
-            value: combo.boostedExpectedPoints.toStringAsFixed(1),
-            label: strings.t('expected_points').toLowerCase(),
-          ),
-        ),
-        const SizedBox(height: 14),
-        Text(
-          strings.t('drivers'),
-          style: AppText.mono(10, color: AppColors.textSecondary),
-        ),
-        const SizedBox(height: 8),
-        GridView.count(
-          crossAxisCount: 2,
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          mainAxisSpacing: 8,
-          crossAxisSpacing: 8,
-          childAspectRatio: 2.1,
-          children: [
-            for (final id in combo.driverIds)
-              AssetCard(
-                tag: '${priceOf(id).toStringAsFixed(1)} M\$',
-                name:
-                    '${nameOf(id)}${combo.boostedDriverId == id ? ' ×2' : ''}',
-                subtitle: teamOf(id),
-                barColor: colorOfDriver(id),
-              ),
-          ],
-        ),
-        const SizedBox(height: 14),
-        Text(
-          strings.t('constructors'),
-          style: AppText.mono(10, color: AppColors.textSecondary),
-        ),
-        const SizedBox(height: 8),
-        Row(
-          children: [
-            for (final id in combo.constructorIds) ...[
-              Expanded(
-                child: AssetCard(
-                  tag: '${priceOf(id).toStringAsFixed(1)} M\$',
-                  name: nameOf(id),
-                  subtitle: strings.t('constructor'),
-                  barColor: teamColor(id),
-                  tagColor: AppColors.orange,
+        RefCard(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              SectionHead(
+                kicker:
+                    'Equipo óptimo · ${combo.driverIds.length + combo.constructorIds.length}/7 activos',
+                title: strings.t('expected_points'),
+                trailing: TotalPill(
+                  value: combo.boostedExpectedPoints.toStringAsFixed(1),
+                  label: 'pts',
                 ),
               ),
-              if (id != combo.constructorIds.last) const SizedBox(width: 8),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Expanded(
+                    child: _IdealMetric(
+                      label: strings.t('total_cost'),
+                      value:
+                          '${combo.totalCostMillions.toStringAsFixed(1)} M\$',
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: _IdealMetric(
+                      label: strings.t('remaining'),
+                      value: '${remaining.toStringAsFixed(1)} M\$',
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: _IdealMetric(
+                      label: 'BOOST ×2',
+                      value: combo.boostedDriverId == null
+                          ? '—'
+                          : nameOf(combo.boostedDriverId!),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 16),
+        SectionHead(
+          kicker: '5 plazas',
+          title: strings.t('drivers'),
+          trailing: const TagChip('5/5'),
+        ),
+        const SizedBox(height: 8),
+        Column(
+          children: [
+            for (var i = 0; i < combo.driverIds.length; i++) ...[
+              AssetCard(
+                tag:
+                    '${priceOf(combo.driverIds[i]).toStringAsFixed(1)} M\$ · ${strings.t('driver')} ${i + 1}',
+                name: nameOf(combo.driverIds[i]),
+                subtitle:
+                    '${teamOf(combo.driverIds[i])}${combo.boostedDriverId == combo.driverIds[i] ? ' · BOOST ×2' : ''}',
+                barColor: identityOf(combo.driverIds[i]).color,
+                identity: identityOf(combo.driverIds[i]),
+              ),
+              if (i + 1 < combo.driverIds.length) const SizedBox(height: 8),
             ],
           ],
         ),
-        const SizedBox(height: 14),
-        TransferNote(
-          child: Text.rich(
-            TextSpan(
-              children: [
-                TextSpan(text: '${strings.t('total_cost')} '),
-                TextSpan(
-                  text: '${combo.totalCostMillions.toStringAsFixed(1)} M\$',
-                  style: AppText.body(
-                    12,
-                    color: AppColors.lime,
-                    weight: FontWeight.w800,
-                  ),
+        const SizedBox(height: 16),
+        SectionHead(
+          kicker: '2 plazas',
+          title: strings.t('constructors'),
+          trailing: const TagChip('2/2'),
+        ),
+        const SizedBox(height: 8),
+        Column(
+          children: [
+            for (var i = 0; i < combo.constructorIds.length; i++) ...[
+              AssetCard(
+                tag:
+                    '${priceOf(combo.constructorIds[i]).toStringAsFixed(1)} M\$ · ${strings.t('constructor')} ${i + 1}',
+                name: nameOf(combo.constructorIds[i]),
+                subtitle: strings.t('constructor'),
+                barColor: identityOf(
+                  combo.constructorIds[i],
+                  isConstructor: true,
+                ).color,
+                tagColor: AppColors.textSecondary,
+                identity: identityOf(
+                  combo.constructorIds[i],
+                  isConstructor: true,
                 ),
-                TextSpan(
-                  text:
-                      ' · ${remaining.toStringAsFixed(1)} M\$ ${strings.t('remaining')}.',
-                ),
-              ],
-            ),
+              ),
+              if (i + 1 < combo.constructorIds.length)
+                const SizedBox(height: 8),
+            ],
+          ],
+        ),
+        const SizedBox(height: 12),
+        const TransferNote(
+          child: Text(
+            'Referencia matemática dentro del presupuesto de 100 M\$. Ajusta la alineación a las condiciones oficiales antes del cierre.',
           ),
         ),
       ],
     );
   }
+}
+
+class _IdealMetric extends StatelessWidget {
+  const _IdealMetric({required this.label, required this.value});
+
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Text(label, style: AppText.body(12, color: AppColors.textSecondary)),
+      const SizedBox(height: 3),
+      Text(value, style: AppText.body(14, weight: FontWeight.w700)),
+    ],
+  );
 }

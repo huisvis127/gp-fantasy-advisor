@@ -1,7 +1,7 @@
 name: gp_fantasy_advisor
 description: "GP Fantasy Advisor — asesor no oficial para F1 Fantasy."
 publish_to: "none"
-version: 1.5.0+33
+version: 1.5.1+34
 
 environment:
   sdk: ">=3.10.0 <4.0.0"
@@ -31,7 +31,7 @@ dependencies:
   # UI
   fl_chart: ^0.68.0
   intl: ^0.20.2
-  google_fonts: ^6.2.1 # Syne / DM Sans / JetBrains Mono (diseño de la referencia)
+  google_fonts: ^6.2.1 # Compatibility; design fonts are bundled below.
 
   # Preferencias (pesos del modelo elegidos por el usuario)
   shared_preferences: ^2.2.3
@@ -54,7 +54,27 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  fonts:
+    - family: Barlow
+      fonts:
+        - asset: assets/fonts/Barlow-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/Barlow-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/Barlow-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/Barlow-Bold.ttf
+          weight: 700
+    - family: BarlowCondensed
+      fonts:
+        - asset: assets/fonts/BarlowCondensed-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/BarlowCondensed-Bold.ttf
+          weight: 700
+        - asset: assets/fonts/BarlowCondensed-ExtraBold.ttf
+          weight: 800
   assets:
+    - assets/fonts/OFL-Barlow.txt
     - assets/scoring_2026.json
     - assets/model_weights.json
     - assets/remote_config_fallback.json

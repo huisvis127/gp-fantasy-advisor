@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/providers.dart';
 import '../../../core/app_providers.dart';
+import '../../../core/f1_visual_identity.dart';
 import '../../../core/league_colors.dart';
 import '../../../core/league_colors_provider.dart';
 import '../../../core/league_current_board_provider.dart';
@@ -17,9 +18,11 @@ import '../../widgets/league_team_weekend_details.dart';
 import '../../../core/theme.dart';
 import '../../../domain/models/league_analytics.dart';
 import '../../../domain/models/league_access.dart';
+import '../../../domain/models/fantasy_price.dart';
 import '../../../domain/models/live_fantasy.dart';
 import '../../../domain/models/my_team.dart';
 import '../../widgets/ref_widgets.dart';
+import '../../widgets/racing_identity_badge.dart';
 import '../login/fantasy_login_screen.dart';
 
 class LeagueScreen extends ConsumerStatefulWidget {
@@ -60,9 +63,10 @@ class _LeagueScreenState extends ConsumerState<LeagueScreen> {
 
   Widget _signedOut() {
     return ListView(
-      padding: const EdgeInsets.fromLTRB(14, 18, 14, 24),
+      padding: AppSpacing.screen,
       children: [
-        HeroCard(
+        RefCard(
+          padding: const EdgeInsets.all(16),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -176,7 +180,7 @@ class _LeagueDashboardState extends ConsumerState<_LeagueDashboard> {
     List<Map<String, dynamic>> leagues,
     Map<String, LeagueAccess> accessById,
   ) => ListView(
-    padding: const EdgeInsets.all(14),
+    padding: const EdgeInsets.all(AppSpacing.md),
     children: [
       _LeagueSelector(
         leagues: leagues,
@@ -196,7 +200,7 @@ class _LeagueDashboardState extends ConsumerState<_LeagueDashboard> {
     List<Map<String, dynamic>> leagues,
     Map<String, LeagueAccess> accessById,
   ) => ListView(
-    padding: const EdgeInsets.all(14),
+    padding: const EdgeInsets.all(AppSpacing.md),
     children: [
       const SectionHead(kicker: 'Competición', title: 'Límite de equipos'),
       const SizedBox(height: 12),
@@ -235,7 +239,7 @@ class _LeagueDashboardState extends ConsumerState<_LeagueDashboard> {
         }
         if (requestSnapshot.hasError) {
           return ListView(
-            padding: const EdgeInsets.all(14),
+            padding: const EdgeInsets.all(AppSpacing.md),
             children: [
               StatusBanner(
                 message:
@@ -254,7 +258,7 @@ class _LeagueDashboardState extends ConsumerState<_LeagueDashboard> {
         final leagues = privateLeagues;
         if (leagues.isEmpty) {
           return ListView(
-            padding: const EdgeInsets.all(14),
+            padding: const EdgeInsets.all(AppSpacing.md),
             children: [
               StatusBanner(
                 message: 'La cuenta no devolvió ligas privadas.',
@@ -309,7 +313,7 @@ class _LeagueDashboardState extends ConsumerState<_LeagueDashboard> {
             }
             if (access.teamCount == null) {
               return ListView(
-                padding: const EdgeInsets.all(14),
+                padding: const EdgeInsets.all(AppSpacing.md),
                 children: [
                   _LeagueSelector(
                     leagues: leagues,
@@ -373,10 +377,10 @@ class _LeagueDashboardState extends ConsumerState<_LeagueDashboard> {
                       const <Map<String, dynamic>>[]
                 : const <Map<String, dynamic>>[];
             return RefreshIndicator(
-              color: AppColors.lime,
+              color: AppColors.primary,
               onRefresh: _captureHistory,
               child: ListView(
-                padding: const EdgeInsets.fromLTRB(14, 14, 14, 30),
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
                 children: [
                   const SectionHead(kicker: 'Competición', title: 'Tu liga F1'),
                   const SizedBox(height: 6),
@@ -544,13 +548,14 @@ class _LeagueSummary extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     Theme.of(context);
-    return HeroCard(
+    return RefCard(
+      padding: const EdgeInsets.all(16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const Kicker('Liga seleccionada'),
           const SizedBox(height: 5),
-          Text(name, style: AppText.syne(24)),
+          Text(name, style: AppText.syne(26)),
           const SizedBox(height: 10),
           Wrap(
             spacing: 8,
@@ -558,9 +563,9 @@ class _LeagueSummary extends StatelessWidget {
             children: [
               TagChip(
                 '${analytics.members.length} equipos',
-                color: AppColors.lime,
+                color: AppColors.textSecondary,
               ),
-              TagChip('${analytics.events.length} GP', color: AppColors.cyan),
+              TagChip('${analytics.events.length} GP', color: AppColors.info),
               if (analytics.hasHistory)
                 TagChip('Historial disponible', color: AppColors.ok),
             ],
@@ -626,11 +631,11 @@ class _CurrentStandings extends StatelessWidget {
                   selected: isSelected,
                   label: choice.name,
                   child: InkWell(
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: BorderRadius.circular(AppRadii.sm),
                     onTap: () => Navigator.of(dialogContext).pop(index),
                     child: Container(
                       decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(12),
+                        borderRadius: BorderRadius.circular(AppRadii.sm),
                         border: Border.all(
                           color: isSelected
                               ? Theme.of(context).colorScheme.primary
@@ -660,7 +665,7 @@ class _CurrentStandings extends StatelessWidget {
                             maxLines: 2,
                             textAlign: TextAlign.center,
                             overflow: TextOverflow.ellipsis,
-                            style: AppText.body(10.5),
+                            style: AppText.body(12),
                           ),
                         ],
                       ),
@@ -692,14 +697,14 @@ class _CurrentStandings extends StatelessWidget {
         const SizedBox(height: 10),
         Text(
           '${LeagueColors.palette.length} colores · ${analytics.members.length}/${LeagueAnalytics.maxDisplayedTeams} equipos visibles como máximo.',
-          style: AppText.body(11, color: AppColors.textSecondary),
+          style: AppText.body(12, color: AppColors.textSecondary),
         ),
         const SizedBox(height: 8),
         for (var i = 0; i < analytics.members.length; i++) ...[
           LeagueTeamStandingCard(
             key: ValueKey('$leagueId:${analytics.members[i].key}'),
             name: analytics.members[i].name,
-            rank: analytics.members[i].currentRank ?? i + 1,
+            rank: analytics.members[i].currentRank,
             totalPoints:
                 analytics.members[i].currentTotal ??
                 _lastValue(analytics.members[i].cumulativePoints),
@@ -765,6 +770,14 @@ class _RivalStrategy extends StatelessWidget {
           ..sort(
             (a, b) => b.selectedPercentage.compareTo(a.selectedPercentage),
           );
+    Widget liveAssetBadge(LiveAssetScore asset) => RacingIdentityBadge(
+      identity: visualIdentityFor(
+        asset.assetId,
+        name: asset.displayName,
+        isConstructor: asset.assetType == FantasyAssetType.constructor,
+      ),
+      compact: true,
+    );
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -791,28 +804,48 @@ class _RivalStrategy extends StatelessWidget {
                   gap == null
                       ? 'Está justo por delante en la clasificación.'
                       : 'Necesitas recuperar ${gap.toStringAsFixed(0)} puntos.',
-                  style: AppText.body(11.5, color: AppColors.textSecondary),
+                  style: AppText.body(12, color: AppColors.textSecondary),
                 ),
               ] else
                 Text(
                   'La liga no identifica todavía cuál es tu fila. Actualiza '
                   'la captura para activar el rival directo.',
-                  style: AppText.body(11.5, color: AppColors.textSecondary),
+                  style: AppText.body(12, color: AppColors.textSecondary),
                 ),
               if (owned.isNotEmpty) ...[
                 const SizedBox(height: 10),
                 Text(
-                  'Tu diferencial: ${owned.first.displayName} '
-                  '(${owned.first.selectedPercentage.toStringAsFixed(0)}% de selección)',
-                  style: AppText.body(11, color: AppColors.lime),
+                  'Tu diferencial · menor selección global',
+                  style: AppText.body(12, color: AppColors.textSecondary),
+                ),
+                const SizedBox(height: 4),
+                Row(
+                  children: [
+                    Expanded(child: liveAssetBadge(owned.first)),
+                    const SizedBox(width: 8),
+                    Text(
+                      '${owned.first.selectedPercentage.toStringAsFixed(0)}%',
+                      style: AppText.body(12, weight: FontWeight.w700),
+                    ),
+                  ],
                 ),
               ],
               if (unownedPopular.isNotEmpty) ...[
                 const SizedBox(height: 4),
                 Text(
-                  'Amenaza popular: ${unownedPopular.first.displayName} '
-                  '(${unownedPopular.first.selectedPercentage.toStringAsFixed(0)}%)',
-                  style: AppText.body(11, color: AppColors.warning),
+                  'Amenaza · mayor selección entre tus no elegidos',
+                  style: AppText.body(12, color: AppColors.textSecondary),
+                ),
+                const SizedBox(height: 4),
+                Row(
+                  children: [
+                    Expanded(child: liveAssetBadge(unownedPopular.first)),
+                    const SizedBox(width: 8),
+                    Text(
+                      '${unownedPopular.first.selectedPercentage.toStringAsFixed(0)}%',
+                      style: AppText.body(12, weight: FontWeight.w700),
+                    ),
+                  ],
                 ),
               ],
               const SizedBox(height: 8),
@@ -820,7 +853,7 @@ class _RivalStrategy extends StatelessWidget {
                 'Los porcentajes son oficiales globales. Las alineaciones '
                 'privadas de rivales solo se usarán si el servicio oficial '
                 'las devuelve después del cierre.',
-                style: AppText.body(9.5, color: AppColors.textTertiary),
+                style: AppText.body(12, color: AppColors.textTertiary),
               ),
             ],
           ),
@@ -994,6 +1027,9 @@ class _LeagueChartCard extends StatelessWidget {
           sideTitles: SideTitles(
             showTitles: true,
             reservedSize: 38,
+            interval: positions
+                ? math.max(1, (maxPosition / 5).ceil()).toDouble()
+                : null,
             getTitlesWidget: (value, meta) {
               final text = positions
                   ? 'P${maxPosition + 1 - value.round()}'
@@ -1002,7 +1038,7 @@ class _LeagueChartCard extends StatelessWidget {
                 axisSide: meta.axisSide,
                 child: Text(
                   text,
-                  style: AppText.mono(8, color: AppColors.textTertiary),
+                  style: AppText.body(12, color: AppColors.textTertiary),
                 ),
               );
             },
@@ -1025,7 +1061,7 @@ class _LeagueChartCard extends StatelessWidget {
                 axisSide: meta.axisSide,
                 child: Text(
                   label.length > 7 ? label.substring(0, 7) : label,
-                  style: AppText.mono(8, color: AppColors.textTertiary),
+                  style: AppText.body(12, color: AppColors.textTertiary),
                 ),
               );
             },
@@ -1101,7 +1137,7 @@ class _MedalTable extends StatelessWidget {
                   const Expanded(child: Kicker('Equipo')),
                   _medalHeader('1º', AppColors.gold),
                   _medalHeader('2º', AppColors.silver),
-                  _medalHeader('3º', AppColors.orange),
+                  _medalHeader('3º', AppColors.bronze),
                 ],
               ),
               const Divider(height: 20),
@@ -1145,7 +1181,7 @@ class _MedalTable extends StatelessWidget {
                     ),
                     _medalValue(rows[i].gold, AppColors.gold),
                     _medalValue(rows[i].silver, AppColors.silver),
-                    _medalValue(rows[i].bronze, AppColors.orange),
+                    _medalValue(rows[i].bronze, AppColors.bronze),
                   ],
                 ),
                 if (i != rows.length - 1) const Divider(height: 18),
@@ -1162,7 +1198,7 @@ class _MedalTable extends StatelessWidget {
     child: Text(
       text,
       textAlign: TextAlign.center,
-      style: AppText.mono(9, color: color),
+      style: AppText.body(12, color: color, weight: FontWeight.w700),
     ),
   );
 

@@ -5,8 +5,8 @@ import 'package:intl/intl.dart';
 import '../../../core/app_providers.dart';
 import '../../../core/circuit_championship_provider.dart';
 import '../../../core/external_links.dart';
+import '../../../core/f1_visual_identity.dart';
 import '../../../core/fantasy_standings_provider.dart';
-import '../../../core/team_colors.dart';
 import '../../../core/theme.dart';
 import '../../../data/sources/circuit_lap_record_catalog.dart';
 import '../../../domain/models/championship_round_points.dart';
@@ -15,6 +15,7 @@ import '../../../domain/models/prediction.dart';
 import '../../../domain/models/race.dart';
 import '../../../domain/models/race_result.dart';
 import '../../widgets/ref_widgets.dart';
+import '../../widgets/racing_identity_badge.dart';
 
 class CircuitScreen extends ConsumerStatefulWidget {
   const CircuitScreen({super.key});
@@ -65,7 +66,7 @@ class _CircuitScreenState extends ConsumerState<CircuitScreen> {
         : ref.watch(driverPredictionsProvider);
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(14, 14, 14, 24),
+      padding: AppSpacing.screen,
       children: [
         raceAsync.when(
           data: (race) {
@@ -75,7 +76,8 @@ class _CircuitScreenState extends ConsumerState<CircuitScreen> {
                 message: 'Sin calendario. Sincroniza desde Resumen.',
               );
             }
-            return HeroCard(
+            return RefCard(
+              padding: const EdgeInsets.all(16),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -98,17 +100,17 @@ class _CircuitScreenState extends ConsumerState<CircuitScreen> {
                     children: [
                       TagChip(
                         'Ronda ${displayRace.round}',
-                        color: AppColors.lime,
+                        color: AppColors.textSecondary,
                       ),
                       TagChip(
                         DateFormat(
                           'dd MMM · HH:mm',
                           'es',
                         ).format(displayRace.date),
-                        color: AppColors.cyan,
+                        color: AppColors.info,
                       ),
                       if (displayRace.hasSprint)
-                        TagChip('Sprint', color: AppColors.orange),
+                        TagChip('Sprint', color: AppColors.textSecondary),
                     ],
                   ),
                 ],
@@ -137,7 +139,7 @@ class _CircuitScreenState extends ConsumerState<CircuitScreen> {
                 races.where((race) => race.round == round).firstOrNull ??
                 races.first;
             return Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 RefCard(
                   padding: const EdgeInsets.symmetric(
@@ -176,7 +178,7 @@ class _CircuitScreenState extends ConsumerState<CircuitScreen> {
                         'Vista previa del calendario · el GP activo de la app no ha cambiado.',
                   ),
                 RefCard(
-                  padding: const EdgeInsets.all(13),
+                  padding: const EdgeInsets.all(AppSpacing.md),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -186,7 +188,7 @@ class _CircuitScreenState extends ConsumerState<CircuitScreen> {
                       ),
                       Text(
                         '${browsedRace.country} · hora local del dispositivo',
-                        style: AppText.body(10, color: AppColors.textTertiary),
+                        style: AppText.body(12, color: AppColors.textTertiary),
                       ),
                       const SizedBox(height: 9),
                       if (browsedRace.sessions.isEmpty)
@@ -206,7 +208,7 @@ class _CircuitScreenState extends ConsumerState<CircuitScreen> {
                                 Expanded(
                                   child: Text(
                                     session.name,
-                                    style: AppText.body(11.5),
+                                    style: AppText.body(12),
                                   ),
                                 ),
                                 Text(
@@ -216,7 +218,10 @@ class _CircuitScreenState extends ConsumerState<CircuitScreen> {
                                           'EEE dd MMM · HH:mm',
                                           'es',
                                         ).format(session.localDateTime!),
-                                  style: AppText.mono(9, color: AppColors.cyan),
+                                  style: AppText.body(
+                                    12,
+                                    color: AppColors.textSecondary,
+                                  ),
                                 ),
                               ],
                             ),
@@ -241,7 +246,7 @@ class _CircuitScreenState extends ConsumerState<CircuitScreen> {
         const SizedBox(height: 6),
         Text(
           'Puntos oficiales de carrera y sprint. Separados de F1 Fantasy.',
-          style: AppText.body(11, color: AppColors.textSecondary),
+          style: AppText.body(12, color: AppColors.textSecondary),
         ),
         const SizedBox(height: 8),
         SegmentedButton<bool>(
@@ -380,20 +385,21 @@ class _CircuitScreenState extends ConsumerState<CircuitScreen> {
                 children: [
                   for (final insight in insights.take(6)) ...[
                     RefCard(
-                      padding: const EdgeInsets.all(13),
+                      padding: const EdgeInsets.all(AppSpacing.md),
                       child: Row(
                         children: [
                           Expanded(
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Text(
-                                  catalog[insight.driverId]?.name ??
-                                      prettifyId(insight.driverId),
-                                  style: AppText.body(
-                                    13.5,
-                                    weight: FontWeight.w700,
+                                RacingIdentityBadge(
+                                  identity: visualIdentityFor(
+                                    insight.driverId,
+                                    name: catalog[insight.driverId]?.name,
+                                    teamName:
+                                        catalog[insight.driverId]?.teamName,
                                   ),
+                                  compact: true,
                                 ),
                                 const SizedBox(height: 3),
                                 Text(
@@ -414,7 +420,10 @@ class _CircuitScreenState extends ConsumerState<CircuitScreen> {
                             children: [
                               Text(
                                 '+${insight.paceGapPercent.toStringAsFixed(2)}%',
-                                style: AppText.mono(10, color: AppColors.lime),
+                                style: AppText.body(
+                                  12,
+                                  color: AppColors.textPrimary,
+                                ),
                               ),
                               Text(
                                 '1V +${insight.oneLapGapPercent.toStringAsFixed(2)}%',
@@ -434,7 +443,7 @@ class _CircuitScreenState extends ConsumerState<CircuitScreen> {
               );
             },
             loading: () => LinearProgressIndicator(
-              color: AppColors.cyan,
+              color: AppColors.info,
               backgroundColor: AppColors.surface3,
             ),
             error: (error, _) => StatusBanner(
@@ -478,25 +487,26 @@ class _CircuitScreenState extends ConsumerState<CircuitScreen> {
               children: [
                 for (var i = 0; i < sorted.take(5).length; i++) ...[
                   RefCard(
-                    padding: const EdgeInsets.all(14),
+                    padding: const EdgeInsets.all(AppSpacing.md),
                     child: Row(
                       children: [
                         Text(
                           '${i + 1}',
-                          style: AppText.syne(20, color: AppColors.lime),
+                          style: AppText.syne(20, color: AppColors.primary),
                         ),
                         const SizedBox(width: 12),
                         Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(
-                                catalog[sorted[i].assetId]?.name ??
-                                    prettifyId(sorted[i].assetId),
-                                style: AppText.body(
-                                  14,
-                                  weight: FontWeight.w700,
+                              RacingIdentityBadge(
+                                identity: visualIdentityFor(
+                                  sorted[i].assetId,
+                                  name: catalog[sorted[i].assetId]?.name,
+                                  teamName:
+                                      catalog[sorted[i].assetId]?.teamName,
                                 ),
+                                compact: true,
                               ),
                               Text(
                                 catalog[sorted[i].assetId]?.teamName ?? '',
@@ -510,7 +520,7 @@ class _CircuitScreenState extends ConsumerState<CircuitScreen> {
                         ),
                         TagChip(
                           '${circuitScore(sorted[i]).toStringAsFixed(0)}/100',
-                          color: AppColors.cyan,
+                          color: AppColors.info,
                         ),
                       ],
                     ),
@@ -560,11 +570,6 @@ class _CircuitScreenState extends ConsumerState<CircuitScreen> {
         );
       }
     }
-    if (totals.isEmpty) {
-      return const StatusBanner(
-        message: 'Los resultados oficiales aún no están publicados.',
-      );
-    }
     final ids = <String>{
       ...totals.keys,
       if (_showConstructors)
@@ -574,6 +579,11 @@ class _CircuitScreenState extends ConsumerState<CircuitScreen> {
             .where((item) => item.kind == FantasyAssetKind.driver)
             .map((item) => item.id),
     }.toList()..sort((a, b) => (totals[b] ?? 0).compareTo(totals[a] ?? 0));
+    if (ids.isEmpty) {
+      return const StatusBanner(
+        message: 'No hay pilotos o constructores oficiales para esta vista.',
+      );
+    }
     final names = <String, String>{};
     for (final id in ids) {
       if (_showConstructors) {
@@ -603,17 +613,23 @@ class _CircuitScreenState extends ConsumerState<CircuitScreen> {
                     const SizedBox(width: 124),
                     for (final item in rounds)
                       SizedBox(
-                        width: 43,
+                        width: 48,
                         child: Center(
-                          child: Text('R${item.round}', style: AppText.mono(8)),
+                          child: Text(
+                            'R${item.round}',
+                            style: AppText.body(12),
+                          ),
                         ),
                       ),
-                    const SizedBox(
-                      width: 48,
+                    SizedBox(
+                      width: 58,
                       child: Center(
                         child: Text(
                           'TOTAL',
-                          style: TextStyle(fontSize: 8, color: Colors.white70),
+                          style: AppText.body(
+                            12,
+                            color: AppColors.textSecondary,
+                          ),
                         ),
                       ),
                     ),
@@ -624,12 +640,24 @@ class _CircuitScreenState extends ConsumerState<CircuitScreen> {
                   Row(
                     children: [
                       SizedBox(
-                        width: 124,
-                        child: Text(
-                          names[id]!,
-                          overflow: TextOverflow.ellipsis,
-                          style: AppText.body(10.5, weight: FontWeight.w600),
-                        ),
+                        width: 160,
+                        child: _showConstructors
+                            ? RacingIdentityBadge(
+                                identity: visualIdentityFor(
+                                  id,
+                                  name: names[id],
+                                  isConstructor: true,
+                                ),
+                                compact: false,
+                              )
+                            : RacingIdentityBadge(
+                                identity: visualIdentityFor(
+                                  id,
+                                  name: names[id],
+                                  teamName: driverNames[id]?.teamName,
+                                ),
+                                compact: true,
+                              ),
                       ),
                       for (var index = 0; index < rounds.length; index++)
                         _heatCell(
@@ -644,7 +672,11 @@ class _CircuitScreenState extends ConsumerState<CircuitScreen> {
                             totals.containsKey(id)
                                 ? _formatPoints(totals[id]!)
                                 : '—',
-                            style: AppText.mono(8, color: AppColors.lime),
+                            style: AppText.body(
+                              12,
+                              color: AppColors.textPrimary,
+                              weight: FontWeight.w700,
+                            ),
                           ),
                         ),
                       ),
@@ -665,11 +697,11 @@ class _CircuitScreenState extends ConsumerState<CircuitScreen> {
         ? null
         : CircuitLapRecordCatalog.records[race.circuitId];
     if (record == null) {
-      return const RefCard(
-        padding: EdgeInsets.all(13),
+      return RefCard(
+        padding: const EdgeInsets.all(AppSpacing.md),
         child: Text(
           'No hay un registro oficial verificado para esta configuración.',
-          style: TextStyle(color: Colors.white70),
+          style: AppText.body(12, color: AppColors.textSecondary),
         ),
       );
     }
@@ -678,7 +710,7 @@ class _CircuitScreenState extends ConsumerState<CircuitScreen> {
       'es',
     ).format(DateTime.parse(record.checkedOn));
     return RefCard(
-      padding: const EdgeInsets.all(13),
+      padding: const EdgeInsets.all(AppSpacing.md),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -688,22 +720,25 @@ class _CircuitScreenState extends ConsumerState<CircuitScreen> {
               Expanded(
                 child: Text(
                   record.time,
-                  style: AppText.syne(25, color: AppColors.cyan),
+                  style: AppText.syne(25, color: AppColors.info),
                 ),
               ),
               Text(
                 '${record.year}',
-                style: AppText.mono(10, color: AppColors.textSecondary),
+                style: AppText.body(12, color: AppColors.textSecondary),
               ),
             ],
           ),
           const SizedBox(height: 2),
-          Text(record.driver, style: AppText.body(12, weight: FontWeight.w700)),
+          RacingIdentityBadge(
+            identity: visualIdentityFor(record.driver, name: record.driver),
+            compact: true,
+          ),
           if (record.layoutNote != null) ...[
             const SizedBox(height: 4),
             Text(
               record.layoutNote!,
-              style: AppText.body(10, color: AppColors.textSecondary),
+              style: AppText.body(12, color: AppColors.textSecondary),
             ),
           ],
           const SizedBox(height: 5),
@@ -712,7 +747,7 @@ class _CircuitScreenState extends ConsumerState<CircuitScreen> {
               Expanded(
                 child: Text(
                   'Vuelta de carrera · fuente F1 · verificado $checked',
-                  style: AppText.body(9, color: AppColors.textTertiary),
+                  style: AppText.body(12, color: AppColors.textTertiary),
                 ),
               ),
               TextButton.icon(
@@ -755,24 +790,24 @@ class _CircuitScreenState extends ConsumerState<CircuitScreen> {
         ? AppColors.surface2
         : actualPoints == 0
         ? AppColors.surface3
-        : AppColors.lime.withValues(
+        : AppColors.primary.withValues(
             alpha: (0.18 + actualPoints / 30).clamp(0.18, 0.85),
           );
     return Tooltip(
       message: tooltip,
       child: Container(
-        width: 43,
+        width: 48,
         height: 25,
         margin: const EdgeInsets.symmetric(horizontal: 1),
         decoration: BoxDecoration(
           color: color,
-          borderRadius: BorderRadius.circular(5),
+          borderRadius: BorderRadius.circular(AppRadii.xs),
         ),
         alignment: Alignment.center,
         child: Text(
           label,
-          style: AppText.mono(
-            8,
+          style: AppText.body(
+            12,
             color: actualPoints == null || actualPoints == 0
                 ? AppColors.textTertiary
                 : AppColors.textPrimary,
@@ -822,10 +857,18 @@ class _CircuitScreenState extends ConsumerState<CircuitScreen> {
                 Icon(Icons.bolt, color: AppColors.gold, size: 18),
                 const SizedBox(width: 7),
                 Expanded(
-                  child: Text(
-                    'Dominio reciente · ${driverName(dominant.first.key)} (${dominant.first.value} de ${recent.length})',
-                    style: AppText.body(11, weight: FontWeight.w700),
+                  child: RacingIdentityBadge(
+                    identity: visualIdentityFor(
+                      dominant.first.key,
+                      name: driverName(dominant.first.key),
+                      teamName: driverNames[dominant.first.key]?.teamName,
+                    ),
+                    compact: true,
                   ),
+                ),
+                Text(
+                  '${dominant.first.value}/${recent.length}',
+                  style: AppText.body(14, weight: FontWeight.w700),
                 ),
               ],
             ),
@@ -839,24 +882,58 @@ class _CircuitScreenState extends ConsumerState<CircuitScreen> {
               for (final winner in recent)
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: 4),
-                  child: Row(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      SizedBox(
-                        width: 42,
-                        child: Text(
-                          '${winner.season}',
-                          style: AppText.mono(9, color: AppColors.cyan),
-                        ),
+                      Row(
+                        children: [
+                          SizedBox(
+                            width: 54,
+                            child: Text(
+                              '${winner.season}',
+                              style: AppText.body(
+                                12,
+                                color: AppColors.textSecondary,
+                              ),
+                            ),
+                          ),
+                          Expanded(
+                            child: RacingIdentityBadge(
+                              identity: visualIdentityFor(
+                                winner.driverId,
+                                name: driverName(winner.driverId),
+                                teamName:
+                                    driverNames[winner.driverId]?.teamName,
+                              ),
+                              compact: true,
+                            ),
+                          ),
+                        ],
                       ),
-                      Expanded(
-                        child: Text(
-                          driverName(winner.driverId),
-                          style: AppText.body(11, weight: FontWeight.w700),
+                      Padding(
+                        padding: const EdgeInsets.only(left: 54, top: 4),
+                        child: Row(
+                          children: [
+                            Text(
+                              'Escudería',
+                              style: AppText.body(
+                                12,
+                                color: AppColors.textSecondary,
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: RacingIdentityBadge(
+                                identity: visualIdentityFor(
+                                  winner.constructorId,
+                                  name: constructorName(winner.constructorId),
+                                  isConstructor: true,
+                                ),
+                                compact: false,
+                              ),
+                            ),
+                          ],
                         ),
-                      ),
-                      Text(
-                        constructorName(winner.constructorId),
-                        style: AppText.body(9, color: AppColors.textSecondary),
                       ),
                     ],
                   ),
@@ -867,7 +944,7 @@ class _CircuitScreenState extends ConsumerState<CircuitScreen> {
         const SizedBox(height: 7),
         Text(
           'Constructores entre las últimas cinco victorias: ${_topConstructorWins(recent, constructorName)}',
-          style: AppText.body(10, color: AppColors.textSecondary),
+          style: AppText.body(12, color: AppColors.textSecondary),
         ),
       ],
     );
@@ -922,34 +999,64 @@ class _CircuitScreenState extends ConsumerState<CircuitScreen> {
           padding: const EdgeInsets.all(12),
           child: Column(
             children: [
-              for (final result in ordered.take(10))
+              for (final result in ordered)
                 Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 4),
-                  child: Row(
+                  padding: const EdgeInsets.symmetric(vertical: 5),
+                  child: Column(
                     children: [
-                      SizedBox(
-                        width: 28,
-                        child: Text(
-                          result.finishPosition?.toString() ?? 'DNF',
-                          style: AppText.mono(
-                            9,
-                            color: result.finishPosition == 1
-                                ? AppColors.gold
-                                : AppColors.textSecondary,
+                      Row(
+                        children: [
+                          Tooltip(
+                            message: result.finishPosition == null
+                                ? 'Posición no disponible · ${result.status}'
+                                : 'Posición final ${result.finishPosition} · ${result.status}',
+                            child: SizedBox(
+                              width: 34,
+                              child: Text(
+                                result.finishPosition?.toString() ?? '—',
+                                style: AppText.body(
+                                  14,
+                                  weight: FontWeight.w700,
+                                  color: result.finishPosition == 1
+                                      ? AppColors.gold
+                                      : AppColors.textPrimary,
+                                ),
+                              ),
+                            ),
+                          ),
+                          Expanded(
+                            child: RacingIdentityBadge(
+                              identity: visualIdentityFor(
+                                result.driverId,
+                                name: driverNames[result.driverId]?.name,
+                                teamName:
+                                    driverNames[result.driverId]?.teamName,
+                              ),
+                              compact: true,
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Text(
+                            '${_formatPoints(result.points)} pts',
+                            style: AppText.body(12, weight: FontWeight.w700),
+                          ),
+                        ],
+                      ),
+                      Align(
+                        alignment: Alignment.centerRight,
+                        child: SizedBox(
+                          width: 210,
+                          child: RacingIdentityBadge(
+                            identity: visualIdentityFor(
+                              result.constructorId,
+                              name: teamName(result.constructorId),
+                              isConstructor: true,
+                            ),
+                            compact: false,
                           ),
                         ),
                       ),
-                      Expanded(
-                        child: Text(
-                          driverNames[result.driverId]?.name ??
-                              prettifyId(result.driverId),
-                          style: AppText.body(11, weight: FontWeight.w700),
-                        ),
-                      ),
-                      Text(
-                        teamName(result.constructorId),
-                        style: AppText.body(9, color: AppColors.textSecondary),
-                      ),
+                      if (result != ordered.last) const Divider(height: 12),
                     ],
                   ),
                 ),

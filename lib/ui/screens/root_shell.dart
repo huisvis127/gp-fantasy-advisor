@@ -15,9 +15,7 @@ import 'league/league_screen.dart';
 import 'predictions/predictions_screen.dart';
 import 'settings/settings_screen.dart';
 
-/// Armazón de la app replicando el shell de la referencia: cabecera fija
-/// con marca lima + etiqueta mono, y barra inferior con pestañas mono
-/// uppercase e indicador lima superior (`.app-header` / `.bottom-nav`).
+/// Shared racing shell: solid header and navigation, no decorative glow.
 class RootShell extends ConsumerStatefulWidget {
   const RootShell({super.key});
 
@@ -133,24 +131,14 @@ class _RootShellState extends ConsumerState<RootShell>
                     children: [
                       Expanded(
                         child: Text(
-                          'GP Fantasy Advisor',
+                          'POLEWISE · F1',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: AppText.syne(18, color: AppColors.lime)
-                              .copyWith(
-                                shadows: [
-                                  Shadow(
-                                    color: AppColors.lime.withValues(
-                                      alpha: 0.45,
-                                    ),
-                                    blurRadius: 12,
-                                  ),
-                                ],
-                              ),
+                          style: AppText.syne(26),
                         ),
                       ),
                       const SizedBox(width: 9),
-                      Text('F1', style: AppText.mono(10)),
+                      const TagChip('Fantasy'),
                       if (selectedRace != null &&
                           constraints.maxWidth >= 600) ...[
                         const SizedBox(width: 8),
@@ -169,7 +157,6 @@ class _RootShellState extends ConsumerState<RootShell>
                       const SizedBox(width: 4),
                       IconButton(
                         tooltip: strings.t('settings'),
-                        visualDensity: VisualDensity.compact,
                         onPressed: () async {
                           _settingsOpen = true;
                           _recordTabId('settings');
@@ -203,7 +190,7 @@ class _RootShellState extends ConsumerState<RootShell>
       ),
       bottomNavigationBar: Container(
         decoration: BoxDecoration(
-          color: AppColors.background.withValues(alpha: 0.92),
+          color: AppColors.surface1,
           border: Border(top: BorderSide(color: AppColors.border1)),
         ),
         child: SafeArea(
@@ -214,55 +201,53 @@ class _RootShellState extends ConsumerState<RootShell>
               children: [
                 for (var i = 0; i < _tabs.length; i++)
                   Expanded(
-                    child: GestureDetector(
-                      behavior: HitTestBehavior.opaque,
-                      onTap: () {
-                        if (i == _index) return;
-                        setState(() => _index = i);
-                        _recordTab(i);
-                      },
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Container(
-                            height: 2,
-                            width: 26,
-                            margin: const EdgeInsets.only(bottom: 6),
-                            decoration: BoxDecoration(
-                              color: i == _index
-                                  ? AppColors.lime
-                                  : Colors.transparent,
-                              borderRadius: BorderRadius.circular(99),
-                              boxShadow: i == _index
-                                  ? [
-                                      BoxShadow(
-                                        color: AppColors.lime.withValues(
-                                          alpha: 0.65,
-                                        ),
-                                        blurRadius: 12,
-                                      ),
-                                    ]
-                                  : null,
-                            ),
+                    child: Semantics(
+                      button: true,
+                      selected: i == _index,
+                      child: Material(
+                        color: AppColors.surface1,
+                        child: InkWell(
+                          onTap: () {
+                            if (i == _index) return;
+                            setState(() => _index = i);
+                            _recordTab(i);
+                          },
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Container(
+                                height: 3,
+                                width: 26,
+                                margin: const EdgeInsets.only(bottom: 6),
+                                decoration: BoxDecoration(
+                                  color: i == _index
+                                      ? AppColors.ink
+                                      : Colors.transparent,
+                                  borderRadius: BorderRadius.circular(
+                                    AppRadii.xs,
+                                  ),
+                                ),
+                              ),
+                              Icon(
+                                _tabs[i].$2,
+                                size: 20,
+                                color: i == _index
+                                    ? AppColors.ink
+                                    : AppColors.textTertiary,
+                              ),
+                              const SizedBox(height: 3),
+                              Text(
+                                strings.t(_tabs[i].$1),
+                                style: AppText.mono(
+                                  11,
+                                  color: i == _index
+                                      ? AppColors.ink
+                                      : AppColors.textTertiary,
+                                ),
+                              ),
+                            ],
                           ),
-                          Icon(
-                            _tabs[i].$2,
-                            size: 20,
-                            color: i == _index
-                                ? AppColors.lime
-                                : AppColors.textTertiary,
-                          ),
-                          const SizedBox(height: 3),
-                          Text(
-                            strings.t(_tabs[i].$1),
-                            style: AppText.mono(
-                              8,
-                              color: i == _index
-                                  ? AppColors.lime
-                                  : AppColors.textTertiary,
-                            ),
-                          ),
-                        ],
+                        ),
                       ),
                     ),
                   ),

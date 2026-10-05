@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 
-import '../../core/league_colors.dart';
+import '../../core/f1_visual_identity.dart';
 import '../../core/theme.dart';
 import '../../domain/models/league_team_details.dart';
+import 'racing_identity_badge.dart';
+import 'ref_widgets.dart';
 
 String leaguePointsLabel(double? points) => points == null
     ? 'Pendiente'
@@ -21,7 +23,7 @@ class LeagueTeamStandingCard extends StatelessWidget {
   });
 
   final String name;
-  final int rank;
+  final int? rank;
   final double? totalPoints;
   final Color color;
   final LeagueTeamDetails details;
@@ -30,64 +32,92 @@ class LeagueTeamStandingCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final textColor = LeagueColors.textColor(
-      color,
-      Theme.of(context).brightness,
-    );
-    return Material(
-      color: AppColors.surface1,
-      clipBehavior: Clip.antiAlias,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(14),
-        side: BorderSide(color: color.withValues(alpha: .5)),
-      ),
+    return RefCard(
+      padding: EdgeInsets.zero,
+      borderColor: color.withValues(alpha: .55),
       child: Theme(
-        data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
-        child: ExpansionTile(
-          tilePadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-          childrenPadding: const EdgeInsets.fromLTRB(14, 0, 14, 14),
-          iconColor: textColor,
-          collapsedIconColor: textColor,
-          leading: Text('#$rank', style: AppText.mono(11, color: textColor)),
-          title: Text(
-            name,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: AppText.body(13, weight: FontWeight.w700, color: textColor),
+        data: Theme.of(context).copyWith(
+          dividerColor: AppColors.border1,
+          expansionTileTheme: const ExpansionTileThemeData(
+            shape: RoundedRectangleBorder(),
+            collapsedShape: RoundedRectangleBorder(),
           ),
-          subtitle: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Fin de semana: ${leaguePointsLabel(details.weekendPoints)}',
-                style: AppText.body(
-                  11,
-                  color: textColor,
-                  weight: FontWeight.w700,
+        ),
+        child: Column(
+          children: [
+            Container(height: 3, color: color),
+            ExpansionTile(
+              tilePadding: const EdgeInsets.symmetric(
+                horizontal: 12,
+                vertical: 6,
+              ),
+              childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+              iconColor: AppColors.textSecondary,
+              collapsedIconColor: AppColors.textSecondary,
+              leading: Tooltip(
+                message: rank != null
+                    ? 'Posición actual: $rank'
+                    : 'Posición actual no disponible',
+                child: Container(
+                  width: 34,
+                  height: 34,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: AppColors.surface3,
+                    border: Border.all(color: color.withValues(alpha: .75)),
+                    borderRadius: BorderRadius.circular(AppRadii.xs),
+                  ),
+                  child: Text(
+                    rank == null ? '—' : '$rank',
+                    style: AppText.mono(12, color: AppColors.textPrimary),
+                  ),
                 ),
               ),
-              Text(
-                'Temporada: ${leaguePointsLabel(totalPoints)}',
-                style: AppText.body(10, color: textColor),
+              title: Text(
+                name,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppText.body(14, weight: FontWeight.w700),
               ),
-            ],
-          ),
-          trailing: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              IconButton(
-                tooltip: 'Cambiar color de $name',
-                icon: Icon(Icons.palette_outlined, color: textColor, size: 19),
-                onPressed: onChooseColor,
+              subtitle: Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: Wrap(
+                  spacing: 12,
+                  runSpacing: 4,
+                  children: [
+                    Text(
+                      'GP: ${leaguePointsLabel(details.weekendPoints)}',
+                      style: AppText.body(
+                        12,
+                        color: AppColors.textSecondary,
+                        weight: FontWeight.w600,
+                      ),
+                    ),
+                    Text(
+                      'Temporada: ${leaguePointsLabel(totalPoints)}',
+                      style: AppText.body(12, color: AppColors.textSecondary),
+                    ),
+                  ],
+                ),
               ),
-              Icon(Icons.expand_more_rounded, color: textColor, size: 20),
-            ],
-          ),
-          children: [
-            LeagueTeamWeekendDetails(
-              details: details,
-              color: color,
-              onRefresh: onRefresh,
+              trailing: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  IconButton(
+                    tooltip: 'Cambiar color de $name',
+                    icon: const Icon(Icons.palette_outlined, size: 19),
+                    onPressed: onChooseColor,
+                  ),
+                  const Icon(Icons.expand_more_rounded, size: 20),
+                ],
+              ),
+              children: [
+                LeagueTeamWeekendDetails(
+                  details: details,
+                  color: color,
+                  onRefresh: onRefresh,
+                ),
+              ],
             ),
           ],
         ),
@@ -110,22 +140,18 @@ class LeagueTeamWeekendDetails extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final textColor = LeagueColors.textColor(
-      color,
-      Theme.of(context).brightness,
-    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Divider(color: color.withValues(alpha: .25)),
+        Divider(color: color.withValues(alpha: .35)),
         Text(
-          'PUNTOS DEL FIN DE SEMANA · GP ${details.gameDayId}',
-          style: AppText.mono(9, color: textColor),
+          'PUNTOS DEL FIN DE SEMANA · GP ${details.gameDayId > 0 ? details.gameDayId : '—'}',
+          style: AppText.mono(12, color: AppColors.textSecondary),
         ),
         const SizedBox(height: 6),
         Text(
           leaguePointsLabel(details.weekendPoints),
-          style: AppText.syne(22, color: textColor),
+          style: AppText.syne(24, color: AppColors.textPrimary),
         ),
         const SizedBox(height: 10),
         if (!details.available || details.assets.isEmpty) ...[
@@ -140,72 +166,72 @@ class LeagueTeamWeekendDetails extends StatelessWidget {
             label: const Text('Actualizar alineaciones'),
           ),
         ] else ...[
-          Text(
-            'Pilotos',
-            style: AppText.body(12, color: textColor, weight: FontWeight.w700),
-          ),
-          for (final asset in details.drivers) _assetRow(asset, textColor),
+          Text('Pilotos', style: AppText.body(13, weight: FontWeight.w700)),
+          for (final asset in details.drivers) _assetRow(asset),
           const SizedBox(height: 10),
           Text(
             'Constructores',
-            style: AppText.body(12, color: textColor, weight: FontWeight.w700),
+            style: AppText.body(13, weight: FontWeight.w700),
           ),
-          for (final asset in details.constructors) _assetRow(asset, textColor),
+          for (final asset in details.constructors) _assetRow(asset),
           const SizedBox(height: 6),
           Text(
             'Puntos oficiales del GP capturado. Las cifras pueden cambiar '
             'hasta que se publique el resultado definitivo.',
-            style: AppText.body(10, color: AppColors.textSecondary),
+            style: AppText.body(12, color: AppColors.textSecondary),
           ),
         ],
       ],
     );
   }
 
-  Widget _assetRow(LeagueTeamAssetDetails asset, Color textColor) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: 5),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            Expanded(
-              child: Text(
-                asset.name,
-                style: AppText.body(12, color: textColor),
-              ),
-            ),
-            if (asset.boostMultiplier > 1)
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 6),
-                child: Text(
-                  '×${asset.boostMultiplier.toInt()}',
-                  style: AppText.mono(10, color: textColor),
-                ),
-              ),
-            Text(
-              leaguePointsLabel(asset.boostedPoints),
-              style: AppText.body(
-                12,
-                color: textColor,
-                weight: FontWeight.w700,
-              ),
-            ),
-          ],
-        ),
-        if (asset.sessions.isNotEmpty)
-          Wrap(
-            spacing: 10,
-            runSpacing: 3,
+  Widget _assetRow(LeagueTeamAssetDetails asset) {
+    final identity = visualIdentityFor(
+      asset.assetId,
+      name: asset.name,
+      isConstructor: asset.isConstructor,
+    );
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 7),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
             children: [
-              for (final session in asset.sessions)
-                Text(
-                  '${session.name}: ${leaguePointsLabel(session.points)}',
-                  style: AppText.body(10, color: AppColors.textSecondary),
+              Expanded(
+                child: RacingIdentityBadge(identity: identity, compact: true),
+              ),
+              if (asset.boostMultiplier > 1)
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 6),
+                  child: Text(
+                    '×${asset.boostMultiplier.toInt()}',
+                    style: AppText.body(12, weight: FontWeight.w700),
+                  ),
                 ),
+              Text(
+                leaguePointsLabel(asset.boostedPoints),
+                style: AppText.body(12, weight: FontWeight.w700),
+              ),
             ],
           ),
-      ],
-    ),
-  );
+          if (asset.sessions.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(left: 52, top: 5),
+              child: Wrap(
+                spacing: 10,
+                runSpacing: 4,
+                children: [
+                  for (final session in asset.sessions)
+                    Text(
+                      '${session.name}: ${leaguePointsLabel(session.points)}',
+                      style: AppText.body(12, color: AppColors.textSecondary),
+                    ),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
 }

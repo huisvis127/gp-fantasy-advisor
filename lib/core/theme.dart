@@ -1,261 +1,383 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
-/// Sistema de diseño extraído 1:1 del index.html de la app de referencia
-/// ("Fantasy Advisor" MotoGP, docs/archive/PLAN_DESARROLLO.md sección 1.1 y 6).
-///
-/// Tokens CSS de la referencia:
-///   --bg:#08080b  --bg-2:#0b0b10
-///   --surface-1:#101015 --surface-2:#16161d --surface-3:#1e1e25 --surface-4:#262631
-///   --t1:#f9f9fb --t2:#a0a0b0 --t3:#606070
-///   --b1:rgba(255,255,255,.08) --b2:rgba(255,255,255,.14)
-/// La estructura visual conserva la referencia de MotoGP, pero la identidad
-/// de esta app usa rojo racing como acento principal.
-///   --ok:#00e096 --warn:#ffb833 --err:#ff4466
-///   Radios: 7 / 10 / 14 / 20 / 26 px
-///   Fuentes: Syne 800 (títulos), DM Sans (cuerpo), JetBrains Mono (etiquetas).
+/// Racing editorial. Tokens: docs/design/GUIA-DISENO-F1.md.
+/// Sporting colors and numbers belong to f1_visual_identity.dart.
 class AppColors {
   AppColors._();
-
-  // La raíz sincroniza estos tokens con el tema elegido. Los widgets que los
-  // usan se suscriben a Theme.of(context) para actualizarse al cambiar de modo.
   static Brightness brightness = Brightness.dark;
   static bool get isLight => brightness == Brightness.light;
-
   static Color get background =>
-      isLight ? const Color(0xFFF5F6FA) : const Color(0xFF08080B); // --bg
-  static Color get background2 =>
-      isLight ? const Color(0xFFEEF1F6) : const Color(0xFF0B0B10); // --bg-2
+      isLight ? const Color(0xFFDDE1E4) : const Color(0xFF0E1114);
+  static Color get background2 => background;
   static Color get surface1 =>
-      isLight ? const Color(0xFFFFFFFF) : const Color(0xFF101015);
-  static Color get surface2 =>
-      isLight ? const Color(0xFFF9FAFC) : const Color(0xFF16161D);
+      isLight ? const Color(0xFFFFFFFF) : const Color(0xFF1A1E22);
+  static Color get surface2 => surface1;
   static Color get surface3 =>
-      isLight ? const Color(0xFFEDF0F5) : const Color(0xFF1E1E25);
+      isLight ? const Color(0xFFE6E9EC) : const Color(0xFF2A3036);
   static Color get surface4 =>
-      isLight ? const Color(0xFFE1E6EF) : const Color(0xFF262631);
-
+      isLight ? const Color(0xFFD7DDE2) : const Color(0xFF353D45);
   static Color get textPrimary =>
-      isLight ? const Color(0xFF192234) : const Color(0xFFF9F9FB); // --t1
+      isLight ? const Color(0xFF12161A) : const Color(0xFFEEF0F2);
   static Color get textSecondary =>
-      isLight ? const Color(0xFF4E5B70) : const Color(0xFFA0A0B0); // --t2
-  static Color get textTertiary =>
-      isLight ? const Color(0xFF637086) : const Color(0xFF606070); // --t3
-
-  static Color get border1 => isLight
-      ? const Color(0xFFDCE2EC)
-      : const Color(0x14FFFFFF); // rgba(255,255,255,.08)
-  static Color get border2 => isLight
-      ? const Color(0xFFC6CFDD)
-      : const Color(0x24FFFFFF); // rgba(255,255,255,.14)
-  static Color get glassFill => isLight
-      ? const Color(0xFFFFFFFF)
-      : const Color(0x0AFFFFFF); // --glass .04
-  static Color get glassStrong => isLight
-      ? const Color(0xFFEEF1F6)
-      : const Color(0x12FFFFFF); // --glass-strong .07
-
-  // Se conservan los nombres internos `lime`/`lime2` para no romper widgets
-  // existentes; visualmente son ahora el rojo principal de la app F1.
-  static Color get lime =>
-      isLight ? const Color(0xFFD51132) : const Color(0xFFFF1838);
-  static Color get lime2 =>
-      isLight ? const Color(0xFFCB2546) : const Color(0xFFFF5268);
-  static Color get cyan =>
-      isLight ? const Color(0xFF00788D) : const Color(0xFF00E5FF);
-  static Color get magenta =>
-      isLight ? const Color(0xFFBA207E) : const Color(0xFFFF3CB8);
-  static Color get violet =>
-      isLight ? const Color(0xFF7138C4) : const Color(0xFF9B5CFF);
-  static Color get orange =>
-      isLight ? const Color(0xFFBD5100) : const Color(0xFFFF7000);
-  static Color get gold =>
-      isLight ? const Color(0xFF976C00) : const Color(0xFFFFD700);
-  static Color get silver =>
-      isLight ? const Color(0xFF65738A) : const Color(0xFFC7C9D6);
-
+      isLight ? const Color(0xFF5B636B) : const Color(0xFFAAB3BA);
+  static Color get textTertiary => textSecondary;
+  static Color get border1 =>
+      isLight ? const Color(0xFFC6CBD0) : const Color(0xFF3B444D);
+  static Color get border2 =>
+      isLight ? const Color(0xFF858F98) : const Color(0xFF697680);
+  static Color get primary =>
+      isLight ? const Color(0xFFC82A20) : const Color(0xFFFF6358);
+  static Color get onPrimary =>
+      isLight ? Colors.white : const Color(0xFF12161A);
+  static Color get ink => textPrimary;
+  static Color get onInk => isLight ? Colors.white : const Color(0xFF12161A);
+  static Color get info =>
+      isLight ? const Color(0xFF00677A) : const Color(0xFF78D5E8);
   static Color get ok =>
-      isLight ? const Color(0xFF007B57) : const Color(0xFF00E096);
+      isLight ? const Color(0xFF00724F) : const Color(0xFF62D6A7);
   static Color get warning =>
-      isLight ? const Color(0xFF996000) : const Color(0xFFFFB833);
+      isLight ? const Color(0xFF865300) : const Color(0xFFFFCD70);
   static Color get error =>
-      isLight ? const Color(0xFFC92346) : const Color(0xFFFF4466);
-
-  // Alias usados por widgets antiguos (compatibilidad).
+      isLight ? const Color(0xFFB5243C) : const Color(0xFFFF8594);
+  static Color get gold =>
+      isLight ? const Color(0xFF806000) : const Color(0xFFEBC66F);
+  static Color get silver =>
+      isLight ? const Color(0xFF596675) : const Color(0xFFB9C5D0);
+  static Color get bronze =>
+      isLight ? const Color(0xFF97531B) : const Color(0xFFDCA375);
+  // Compatibility aliases; new code uses semantic names.
+  static Color get lime => primary;
+  static Color get lime2 => primary;
+  static Color get cyan => info;
+  static Color get violet => info;
+  static Color get magenta => primary;
+  static Color get orange => warning;
+  static Color get glassFill => surface1;
+  static Color get glassStrong => surface3;
   static Color get glassBorder => border1;
-  static Color get accentCyan => cyan;
-  static Color get accentLime => lime;
-  static Color get accentMagenta => magenta;
-  static Color get accentViolet => violet;
-  static Color get accentOrange => orange;
+  static Color get accentCyan => info;
+  static Color get accentLime => primary;
+  static Color get accentMagenta => primary;
+  static Color get accentViolet => info;
+  static Color get accentOrange => warning;
   static Color get backgroundDeep => background;
 }
 
 class AppRadii {
   AppRadii._();
-
-  static const double xs = 7;
-  static const double sm = 10;
-  static const double md = 14;
-  static const double lg = 20;
-  static const double xl = 26;
+  static const double xs = 2, sm = 4, md = 8, lg = 8, xl = 12;
 }
 
 class AppSpacing {
   AppSpacing._();
-
-  static const double xs = 4;
-  static const double sm = 8;
-  static const double md = 16;
-  static const double lg = 24;
-  static const double xl = 32;
+  static const double xs = 4, sm = 8, md = 16, lg = 24, xl = 32;
+  static const screen = EdgeInsets.fromLTRB(16, 16, 16, 24);
 }
 
-/// Tipografías de la referencia. `google_fonts` descarga y cachea la fuente
-/// la primera vez que hay red; si no hay red usa la fuente del sistema.
+/// Bundled fonts keep the first offline launch visually consistent.
 class AppText {
   AppText._();
-
-  /// Títulos: Syne 800, letter-spacing -0.03em (h1,h2,h3 de la referencia).
   static TextStyle syne(
     double size, {
     Color? color,
     FontWeight weight = FontWeight.w800,
-  }) {
-    return GoogleFonts.syne(
-      fontSize: size,
-      fontWeight: weight,
-      color: color ?? AppColors.textPrimary,
-      letterSpacing: -0.03 * size,
-      height: 1.1,
-    );
-  }
-
-  /// Cuerpo: DM Sans (body de la referencia, line-height 1.55).
+  }) => TextStyle(
+    fontFamily: 'BarlowCondensed',
+    fontSize: size < 16 ? 16 : size,
+    fontWeight: weight,
+    color: color ?? AppColors.textPrimary,
+    letterSpacing: 0,
+    height: 1.05,
+    fontFeatures: const [FontFeature.tabularFigures()],
+  );
   static TextStyle body(
     double size, {
     Color? color,
     FontWeight weight = FontWeight.w400,
-  }) {
-    return GoogleFonts.dmSans(
-      fontSize: size,
-      fontWeight: weight,
-      color: color ?? AppColors.textPrimary,
-      height: 1.45,
-    );
-  }
-
-  /// Etiquetas técnicas: JetBrains Mono uppercase con tracking ancho
-  /// (.brand-sub, .section-kicker, .nav-tab, .gscorelabel de la referencia).
+  }) => TextStyle(
+    fontFamily: 'Barlow',
+    fontSize: size < 12 ? 12 : size,
+    fontWeight: weight,
+    color: color ?? AppColors.textPrimary,
+    height: 1.4,
+  );
   static TextStyle mono(
     double size, {
     Color? color,
-    FontWeight weight = FontWeight.w700,
-  }) {
-    return GoogleFonts.jetBrainsMono(
-      fontSize: size,
-      fontWeight: weight,
-      color: color ?? AppColors.textTertiary,
-      letterSpacing: 0.12 * size,
-    );
-  }
+    FontWeight weight = FontWeight.w600,
+  }) => TextStyle(
+    fontFamily: 'Barlow',
+    fontSize: size < 11 ? 11 : size,
+    fontWeight: weight,
+    color: color ?? AppColors.textSecondary,
+    letterSpacing: .45,
+    height: 1.25,
+    fontFeatures: const [FontFeature.tabularFigures()],
+  );
 }
 
 ThemeData buildAppTheme() {
+  final shape = RoundedRectangleBorder(
+    borderRadius: BorderRadius.circular(AppRadii.sm),
+  );
   final scheme = ColorScheme.fromSeed(
-    seedColor: AppColors.lime,
+    seedColor: AppColors.primary,
     brightness: AppColors.brightness,
-    surface: AppColors.background,
-    primary: AppColors.lime,
-    secondary: AppColors.cyan,
+    primary: AppColors.primary,
+    onPrimary: AppColors.onPrimary,
+    secondary: AppColors.info,
+    surface: AppColors.surface1,
+    onSurface: AppColors.textPrimary,
     error: AppColors.error,
+    outline: AppColors.border2,
+    outlineVariant: AppColors.border1,
   );
-
-  final dmSans = GoogleFonts.dmSansTextTheme(
-    (AppColors.isLight ? ThemeData.light() : ThemeData.dark()).textTheme,
-  );
-
+  final baseText = (AppColors.isLight ? ThemeData.light() : ThemeData.dark())
+      .textTheme
+      .apply(
+        fontFamily: 'Barlow',
+        bodyColor: AppColors.textPrimary,
+        displayColor: AppColors.textPrimary,
+      );
   return ThemeData(
     useMaterial3: true,
     brightness: AppColors.brightness,
+    fontFamily: 'Barlow',
     scaffoldBackgroundColor: AppColors.background,
     colorScheme: scheme,
-    textTheme: dmSans.copyWith(
-      titleLarge: AppText.syne(22),
-      titleMedium: AppText.syne(16),
+    textTheme: baseText.copyWith(
+      displayLarge: AppText.syne(42),
+      headlineLarge: AppText.syne(36),
+      headlineMedium: AppText.syne(28),
+      titleLarge: AppText.syne(24),
+      titleMedium: AppText.syne(20),
+      titleSmall: AppText.body(14, weight: FontWeight.w600),
       bodyLarge: AppText.body(15),
-      bodyMedium: AppText.body(13.5, color: AppColors.textSecondary),
-      bodySmall: AppText.body(12, color: AppColors.textTertiary),
+      bodyMedium: AppText.body(14),
+      bodySmall: AppText.body(12, color: AppColors.textSecondary),
       labelLarge: AppText.body(14, weight: FontWeight.w600),
+      labelSmall: AppText.mono(11),
     ),
     appBarTheme: AppBarTheme(
-      backgroundColor: AppColors.background.withValues(alpha: 0.88),
-      elevation: 0,
-      centerTitle: false,
+      backgroundColor: AppColors.background,
       foregroundColor: AppColors.textPrimary,
-      titleTextStyle: AppText.syne(18),
+      elevation: 0,
+      scrolledUnderElevation: 0,
+      centerTitle: false,
+      titleTextStyle: AppText.syne(26),
+      surfaceTintColor: Colors.transparent,
+    ),
+    cardTheme: CardThemeData(
+      color: AppColors.surface1,
+      elevation: 0,
+      surfaceTintColor: Colors.transparent,
+      margin: EdgeInsets.zero,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppRadii.md),
+        side: BorderSide(color: AppColors.border1),
+      ),
     ),
     dividerColor: AppColors.border1,
-    sliderTheme: SliderThemeData(
-      activeTrackColor: AppColors.lime,
-      inactiveTrackColor: AppColors.border2,
-      thumbColor: AppColors.lime,
-      overlayColor: AppColors.lime.withValues(alpha: 0.12),
-      trackHeight: 4,
+    dividerTheme: DividerThemeData(
+      color: AppColors.border1,
+      thickness: 1,
+      space: 24,
     ),
-    switchTheme: SwitchThemeData(
-      thumbColor: WidgetStateProperty.resolveWith(
-        (states) => states.contains(WidgetState.selected)
-            ? AppColors.lime
-            : AppColors.textTertiary,
-      ),
-      trackColor: WidgetStateProperty.resolveWith(
-        (states) => states.contains(WidgetState.selected)
-            ? AppColors.lime.withValues(alpha: 0.28)
-            : AppColors.surface3,
+    iconButtonTheme: IconButtonThemeData(
+      style: IconButton.styleFrom(
+        minimumSize: const Size(44, 44),
+        foregroundColor: AppColors.textPrimary,
       ),
     ),
     elevatedButtonTheme: ElevatedButtonThemeData(
       style: ElevatedButton.styleFrom(
-        backgroundColor: AppColors.lime,
-        foregroundColor: AppColors.isLight
-            ? Colors.white
-            : const Color(0xFF111111),
-        textStyle: AppText.body(
-          13,
-          weight: FontWeight.w800,
-        ).copyWith(letterSpacing: 0.8),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppRadii.sm),
-        ),
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+        backgroundColor: AppColors.ink,
+        foregroundColor: AppColors.onInk,
+        minimumSize: const Size(44, 44),
+        elevation: 0,
+        shape: shape,
+        textStyle: AppText.body(14, weight: FontWeight.w600),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      ),
+    ),
+    filledButtonTheme: FilledButtonThemeData(
+      style: FilledButton.styleFrom(
+        backgroundColor: AppColors.ink,
+        foregroundColor: AppColors.onInk,
+        minimumSize: const Size(44, 44),
+        shape: shape,
       ),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
         foregroundColor: AppColors.textPrimary,
-        backgroundColor: AppColors.surface3,
-        side: BorderSide(color: AppColors.border1),
-        textStyle: AppText.body(13, weight: FontWeight.w800),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppRadii.sm),
-        ),
+        backgroundColor: AppColors.surface1,
+        side: BorderSide(color: AppColors.border2),
+        minimumSize: const Size(44, 44),
+        shape: shape,
+        textStyle: AppText.body(14, weight: FontWeight.w600),
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       ),
     ),
+    textButtonTheme: TextButtonThemeData(
+      style: TextButton.styleFrom(
+        foregroundColor: AppColors.info,
+        minimumSize: const Size(44, 44),
+        textStyle: AppText.body(13, weight: FontWeight.w600),
+        shape: shape,
+      ),
+    ),
+    segmentedButtonTheme: SegmentedButtonThemeData(
+      style: ButtonStyle(
+        backgroundColor: WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.selected)
+              ? AppColors.ink
+              : AppColors.surface1,
+        ),
+        foregroundColor: WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.selected)
+              ? AppColors.onInk
+              : AppColors.textPrimary,
+        ),
+        textStyle: WidgetStatePropertyAll(
+          AppText.body(13, weight: FontWeight.w600),
+        ),
+        minimumSize: const WidgetStatePropertyAll(Size(44, 44)),
+        shape: WidgetStatePropertyAll(shape),
+        side: WidgetStatePropertyAll(BorderSide(color: AppColors.border2)),
+      ),
+    ),
+    chipTheme: ChipThemeData(
+      backgroundColor: AppColors.surface1,
+      selectedColor: AppColors.ink,
+      secondarySelectedColor: AppColors.ink,
+      checkmarkColor: AppColors.onInk,
+      labelStyle: AppText.body(13, weight: FontWeight.w600).copyWith(
+        color: WidgetStateColor.resolveWith(
+          (states) => states.contains(WidgetState.selected)
+              ? AppColors.onInk
+              : AppColors.textPrimary,
+        ),
+      ),
+      secondaryLabelStyle: AppText.body(
+        13,
+        weight: FontWeight.w600,
+        color: AppColors.onInk,
+      ),
+      side: BorderSide(color: AppColors.border1),
+      shape: shape,
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+    ),
+    sliderTheme: SliderThemeData(
+      activeTrackColor: AppColors.ink,
+      inactiveTrackColor: AppColors.surface3,
+      thumbColor: AppColors.ink,
+      overlayColor: AppColors.ink.withValues(alpha: .08),
+      trackHeight: 5,
+      thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 8),
+    ),
+    switchTheme: SwitchThemeData(
+      thumbColor: WidgetStateProperty.resolveWith(
+        (states) => states.contains(WidgetState.selected)
+            ? AppColors.onInk
+            : AppColors.textSecondary,
+      ),
+      trackColor: WidgetStateProperty.resolveWith(
+        (states) => states.contains(WidgetState.selected)
+            ? AppColors.ink
+            : AppColors.surface3,
+      ),
+      trackOutlineColor: WidgetStatePropertyAll(AppColors.border2),
+    ),
+    checkboxTheme: CheckboxThemeData(
+      fillColor: WidgetStateProperty.resolveWith(
+        (states) => states.contains(WidgetState.selected)
+            ? AppColors.ink
+            : Colors.transparent,
+      ),
+      checkColor: WidgetStatePropertyAll(AppColors.onInk),
+      shape: shape,
+    ),
+    listTileTheme: ListTileThemeData(
+      contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+      minVerticalPadding: 12,
+      iconColor: AppColors.textSecondary,
+      titleTextStyle: AppText.body(14, weight: FontWeight.w600),
+      subtitleTextStyle: AppText.body(12, color: AppColors.textSecondary),
+    ),
+    expansionTileTheme: ExpansionTileThemeData(
+      backgroundColor: AppColors.surface1,
+      collapsedBackgroundColor: AppColors.surface1,
+      iconColor: AppColors.textPrimary,
+      collapsedIconColor: AppColors.textSecondary,
+      textColor: AppColors.textPrimary,
+      collapsedTextColor: AppColors.textPrimary,
+      tilePadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppRadii.md),
+        side: BorderSide(color: AppColors.border1),
+      ),
+      collapsedShape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppRadii.md),
+        side: BorderSide(color: AppColors.border1),
+      ),
+    ),
+    dataTableTheme: DataTableThemeData(
+      headingRowColor: WidgetStatePropertyAll(AppColors.surface3),
+      headingTextStyle: AppText.body(12, weight: FontWeight.w600),
+      dataTextStyle: AppText.body(12),
+      horizontalMargin: 12,
+      columnSpacing: 16,
+      headingRowHeight: 44,
+      dataRowMinHeight: 48,
+      dataRowMaxHeight: 64,
+      dividerThickness: 1,
+    ),
+    dialogTheme: DialogThemeData(
+      backgroundColor: AppColors.surface1,
+      surfaceTintColor: Colors.transparent,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppRadii.xl),
+      ),
+      titleTextStyle: AppText.syne(24),
+      contentTextStyle: AppText.body(14),
+    ),
+    bottomSheetTheme: BottomSheetThemeData(
+      backgroundColor: AppColors.surface1,
+      surfaceTintColor: Colors.transparent,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadii.xl)),
+      ),
+      dragHandleColor: AppColors.border2,
+      showDragHandle: true,
+    ),
+    snackBarTheme: SnackBarThemeData(
+      backgroundColor: AppColors.ink,
+      contentTextStyle: AppText.body(14, color: AppColors.onInk),
+      actionTextColor: AppColors.onInk,
+      behavior: SnackBarBehavior.floating,
+      shape: shape,
+    ),
+    progressIndicatorTheme: ProgressIndicatorThemeData(color: AppColors.ink),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
-      fillColor: AppColors.surface3,
-      hintStyle: AppText.body(14, color: AppColors.textTertiary),
+      fillColor: AppColors.surface1,
+      hintStyle: AppText.body(14, color: AppColors.textSecondary),
+      labelStyle: AppText.body(13, color: AppColors.textSecondary),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(AppRadii.sm),
-        borderSide: BorderSide(color: AppColors.border1),
+        borderSide: BorderSide(color: AppColors.border2),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(AppRadii.sm),
-        borderSide: BorderSide(color: AppColors.cyan),
+        borderSide: BorderSide(color: AppColors.ink, width: 2),
       ),
-      contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+      errorBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(AppRadii.sm),
+        borderSide: BorderSide(color: AppColors.error),
+      ),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
     ),
   );
 }

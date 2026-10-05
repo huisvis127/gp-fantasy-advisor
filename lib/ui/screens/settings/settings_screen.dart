@@ -32,13 +32,21 @@ class SettingsScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(title: Text(strings.t('settings'))),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(14, 14, 14, 24),
+        padding: AppSpacing.screen,
         children: [
+          const SectionHead(
+            kicker: 'Preferencias',
+            title: 'Tu app, a tu manera',
+          ),
+          const SizedBox(height: 16),
           RefCard(
             child: SwitchListTile.adaptive(
               contentPadding: EdgeInsets.zero,
-              secondary: Icon(Icons.light_mode_rounded, color: AppColors.lime),
-              title: Text('Modo claro', style: AppText.syne(16)),
+              secondary: Icon(
+                Icons.light_mode_rounded,
+                color: AppColors.textPrimary,
+              ),
+              title: Text('Modo claro', style: AppText.syne(22)),
               subtitle: Text(
                 'Fondos suaves y colores con buen contraste.',
                 style: AppText.body(12, color: AppColors.textSecondary),
@@ -162,7 +170,6 @@ class SettingsScreen extends ConsumerWidget {
                             );
                           }
                         },
-                  activeThumbColor: AppColors.lime,
                 ),
                 if (alerts.valueOrNull case final config?) ...[
                   const Divider(height: 20),
@@ -246,13 +253,15 @@ class SettingsScreen extends ConsumerWidget {
                     ),
                   ],
                   const SizedBox(height: 9),
-                  Text(switch (live.valueOrNull?.deadline) {
-                    final deadline? =>
-                      config.occurrences(deadline).isEmpty
-                          ? 'No hay avisos futuros para programar en este momento.'
-                          : 'Próximo cierre: ${live.valueOrNull!.meetingName}\n${config.occurrences(deadline).map((date) => DateFormat('EEE d MMM, HH:mm').format(date)).join(' · ')}',
-                    _ => 'Cargando el próximo cierre oficial…',
-                  }, style: AppText.body(11.5, color: AppColors.textTertiary)),
+                  if (live.valueOrNull?.deadline case final deadline?)
+                    _ReminderPreview(
+                      meeting: live.valueOrNull!.meetingName,
+                      occurrences: config.occurrences(deadline),
+                    )
+                  else
+                    const StatusBanner(
+                      message: 'Cargando el próximo cierre oficial…',
+                    ),
                   if (config.enabled)
                     TextButton.icon(
                       onPressed: () async {
@@ -308,7 +317,6 @@ class SettingsScreen extends ConsumerWidget {
                       : (value) => ref
                             .read(localDiagnosticsEnabledProvider.notifier)
                             .setEnabled(value),
-                  activeThumbColor: AppColors.lime,
                 ),
                 if (diagnosticsEnabled.valueOrNull ?? false) ...[
                   FutureBuilder<Map<String, dynamic>>(
@@ -342,20 +350,64 @@ class SettingsScreen extends ConsumerWidget {
                       return Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
-                            counts.isEmpty
-                                ? 'Aún no hay aperturas registradas.'
-                                : counts.entries
-                                      .map(
-                                        (e) =>
-                                            '${labels[e.key] ?? e.key}: ${e.value} · ${_formatLocalDuration((seconds[e.key] as num?)?.toInt() ?? 0)}',
-                                      )
-                                      .join('\n'),
-                            style: AppText.body(
-                              11.5,
-                              color: AppColors.textTertiary,
-                            ),
-                          ),
+                          if (snapshot.connectionState != ConnectionState.done)
+                            const StatusBanner(
+                              message: 'Cargando uso guardado…',
+                              isLoading: true,
+                            )
+                          else if (counts.isEmpty)
+                            const StatusBanner(
+                              message: 'Aún no hay aperturas registradas.',
+                            )
+                          else
+                            for (final entry
+                                in (counts.entries.toList()..sort(
+                                  (a, b) => (b.value as num).compareTo(
+                                    a.value as num,
+                                  ),
+                                ))) ...[
+                              const Divider(height: 16),
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          labels[entry.key] ?? entry.key,
+                                          style: AppText.body(
+                                            14,
+                                            weight: FontWeight.w600,
+                                          ),
+                                        ),
+                                        Text(
+                                          '${_formatLocalDuration((seconds[entry.key] as num?)?.toInt() ?? 0)} en pantalla',
+                                          style: AppText.body(
+                                            12,
+                                            color: AppColors.textSecondary,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  const SizedBox(width: 12),
+                                  Column(
+                                    crossAxisAlignment: CrossAxisAlignment.end,
+                                    children: [
+                                      Text(
+                                        '${entry.value}',
+                                        style: AppText.syne(28),
+                                      ),
+                                      Text(
+                                        'APERTURAS',
+                                        style: AppText.mono(11),
+                                      ),
+                                    ],
+                                  ),
+                                ],
+                              ),
+                            ],
                           if (errors.isNotEmpty) ...[
                             const SizedBox(height: 10),
                             Text(
@@ -499,5 +551,57 @@ class SettingsScreen extends ConsumerWidget {
     if (seconds < 60) return '${seconds}s';
     final minutes = seconds ~/ 60;
     return minutes < 60 ? '${minutes}m' : '${minutes ~/ 60}h ${minutes % 60}m';
+  }
+}
+
+class _ReminderPreview extends StatelessWidget {
+  const _ReminderPreview({required this.meeting, required this.occurrences});
+  final String meeting;
+  final List<DateTime> occurrences;
+  @override
+  Widget build(BuildContext context) {
+    if (occurrences.isEmpty) {
+      return const StatusBanner(
+        message: 'No hay avisos futuros para programar en este momento.',
+      );
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(meeting, style: AppText.body(14, weight: FontWeight.w600)),
+        const SizedBox(height: 8),
+        for (final date in occurrences) ...[
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: AppColors.surface3,
+              borderRadius: BorderRadius.circular(AppRadii.md),
+            ),
+            child: Row(
+              children: [
+                Icon(
+                  Icons.schedule_rounded,
+                  size: 20,
+                  color: AppColors.textSecondary,
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    DateFormat('EEE d MMM', 'es').format(date),
+                    style: AppText.body(13),
+                  ),
+                ),
+                Text(DateFormat('HH:mm').format(date), style: AppText.syne(28)),
+              ],
+            ),
+          ),
+          const SizedBox(height: 8),
+        ],
+        Text(
+          'Hora local del dispositivo',
+          style: AppText.body(12, color: AppColors.textSecondary),
+        ),
+      ],
+    );
   }
 }

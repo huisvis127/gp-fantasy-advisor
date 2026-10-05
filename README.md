@@ -1,6 +1,6 @@
 # GP Fantasy Advisor
 
-Aplicación Android no oficial para preparar equipos de F1 Fantasy, consultar datos de pista y analizar ligas. Versión actual: **1.5.0+33**. No está afiliada a Formula One Licensing B.V.
+Aplicación Android no oficial para preparar equipos de F1 Fantasy, consultar datos de pista y analizar ligas. Versión actual: **1.5.1+34**. No está afiliada a Formula One Licensing B.V.
 
 ## Empezar
 
@@ -16,7 +16,11 @@ node --test test/data/capture_league_limit_test.cjs
 flutter build apk --release
 ```
 
-La APK se genera en `build/app/outputs/flutter-apk/app-release.apk`. La copia local entregada está en `dist/GP-Fantasy-Advisor-1.5.0.apk`. Los instaladores quedan fuera de Git; el repositorio contiene el código fuente.
+La APK se genera en `build/app/outputs/flutter-apk/app-release.apk`. La copia local entregada está en `dist/GP-Fantasy-Advisor-1.5.1.apk`. Los instaladores quedan fuera de Git; el repositorio contiene el código fuente.
+
+## Diseño compartido
+
+La [guía de diseño F1](docs/design/GUIA-DISENO-F1.md) define los tokens de claro/oscuro, componentes, tipografía Barlow incluida en la APK e identidades deportivas de 2026. Las auditorías de esa carpeta recorren todos los bloques de pantalla. La galería de widgets se genera con `flutter test test/design/visual_review_gallery_test.dart`; su cobertura y límites se documentan en [verificación visual](docs/design/VERIFICACION-VISUAL.md).
 
 ## Funciones actuales
 
@@ -70,7 +74,7 @@ git push -u origin feature/nombre-del-cambio
 
 ## Firma y distribución
 
-La numeración de Android (`versionCode`, después de `+` en `pubspec.yaml`) debe superar todas las APK distribuidas anteriormente. La versión 1.4.4 usaba código 32; la actual 1.5.0 usa código 33. Antes de entregar una APK, verifica la firma y prueba la actualización sobre una versión anterior, además de comprobar que la copia de `dist/` coincida con la compilación.
+La numeración de Android (`versionCode`, después de `+` en `pubspec.yaml`) debe superar todas las APK distribuidas anteriormente. La versión 1.4.4 usaba código 32 y 1.5.0 usaba 33; la actual 1.5.1 usa código 34. Antes de entregar una APK, verifica la firma y prueba la actualización sobre una versión anterior, además de comprobar que la copia de `dist/` coincida con la compilación.
 
 Sin `android/key.properties`, la APK de release se firma con la clave de desarrollo y sirve para instalación y pruebas locales. Para Google Play, configura una clave de subida privada con `android/key.properties.example` como referencia y genera:
 

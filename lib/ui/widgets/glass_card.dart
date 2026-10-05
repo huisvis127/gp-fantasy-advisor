@@ -1,11 +1,9 @@
-import 'dart:ui';
-
 import 'package:flutter/material.dart';
 
 import '../../core/theme.dart';
+import 'ref_widgets.dart';
 
-/// Tarjeta glassmorphism (sección 6 del plan): `rgba(255,255,255,.04)` +
-/// `saturate(160%) blur(14px)` + borde `rgba(255,255,255,.07)`.
+/// Legacy API delegated to the common solid panel. No second card style.
 class GlassCard extends StatelessWidget {
   const GlassCard({
     super.key,
@@ -23,35 +21,11 @@ class GlassCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     Theme.of(context);
-    final content = ClipRRect(
-      borderRadius: BorderRadius.circular(borderRadius),
-      child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
-        child: Container(
-          padding: padding,
-          decoration: BoxDecoration(
-            color: AppColors.glassFill,
-            borderRadius: BorderRadius.circular(borderRadius),
-            border: Border.all(color: AppColors.glassBorder),
-          ),
-          child: child,
-        ),
-      ),
-    );
-
-    if (onTap == null) return content;
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(borderRadius),
-        onTap: onTap,
-        child: content,
-      ),
-    );
+    return RefCard(padding: padding, onTap: onTap, child: child);
   }
 }
 
-/// Chip de acento neón para probabilidades, badges de estado, etc.
+/// Legacy badge API delegated to the common status label.
 class NeonBadge extends StatelessWidget {
   const NeonBadge({super.key, required this.label, required this.color});
 
@@ -61,18 +35,6 @@ class NeonBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     Theme.of(context);
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.15),
-        borderRadius: BorderRadius.circular(AppRadii.xs),
-        border: Border.all(color: color.withValues(alpha: 0.4)),
-      ),
-      child: Text(
-        label,
-        style:
-            TextStyle(color: color, fontWeight: FontWeight.w600, fontSize: 12),
-      ),
-    );
+    return TagChip(label, color: color);
   }
 }

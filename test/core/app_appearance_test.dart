@@ -73,19 +73,17 @@ void main() {
     await render(Brightness.light);
     expect(
       tester.widget<Text>(find.text('MI LIGA')).style!.color,
-      AppColors.lime,
+      AppColors.textSecondary,
     );
     expect(tester.widget<Text>(find.text('MI LIGA')).style!.color, isNot(dark));
-    final container = tester.widget<Container>(
-      find.descendant(
-        of: find.byWidget(card),
-        matching: find.byType(Container),
-      ),
+    final material = tester.widget<Material>(
+      find.descendant(of: find.byWidget(card), matching: find.byType(Material)),
     );
-    expect((container.decoration! as BoxDecoration).gradient!.colors, [
-      AppColors.surface2,
-      AppColors.surface1,
-    ]);
+    expect(material.color, AppColors.surface1);
+    expect(
+      (material.shape! as RoundedRectangleBorder).borderRadius,
+      BorderRadius.circular(AppRadii.md),
+    );
     expect(tester.takeException(), isNull);
   });
 }

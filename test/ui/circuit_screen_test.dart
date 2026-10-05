@@ -47,7 +47,7 @@ void main() {
         22,
         (index) => FantasyAssetInfo(
           id: 'driver-${index + 1}',
-          name: 'Driver ${index + 1}',
+          name: 'Driver Pilot${(index + 1).toString().padLeft(2, '0')}',
           teamName: 'Team',
           position: index + 1,
           seasonPoints: 0,
@@ -125,17 +125,17 @@ void main() {
       expect(container.read(selectedRoundProvider), isNull);
 
       await tester.scrollUntilVisible(
-        find.text('Driver 22'),
+        find.text('PILOT22'),
         250,
         scrollable: mainScroll,
       );
-      expect(find.text('Driver 22'), findsOneWidget);
+      expect(find.text('PILOT22'), findsOneWidget);
       expect(
-        find.byTooltip('Driver 1, GP R1: 0 puntos oficiales'),
+        find.byTooltip('Driver Pilot01, GP R1: 0 puntos oficiales'),
         findsOneWidget,
       );
       expect(
-        find.byTooltip('Driver 1, GP R2: sin dato publicado'),
+        find.byTooltip('Driver Pilot01, GP R2: sin dato publicado'),
         findsOneWidget,
       );
       expect(tester.takeException(), isNull);

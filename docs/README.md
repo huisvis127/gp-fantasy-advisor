@@ -2,6 +2,14 @@
 
 La descripción vigente de la aplicación y las instrucciones de compilación están en el [README principal](../README.md).
 
+## Diseño de la app
+
+- [Guía común F1](design/GUIA-DISENO-F1.md): colores, tipografía, componentes, formas e interacción.
+- [Identidades deportivas 2026](design/IDENTIDADES-F1.md): colores, alias y dorsales únicos.
+- [Verificación visual](design/VERIFICACION-VISUAL.md): capturas de widgets, cobertura y límites de la revisión.
+
+Las auditorías de `design/` describen cada bloque de Resumen, Análisis, Fantasy, Circuito, Liga, Ajustes y acceso.
+
 ## Planes técnicos
 
 - [Predicción por sesiones](plans/PLAN_PREDICCION_SESIONES.md): metodología y ventanas de entrenamiento del modelo.

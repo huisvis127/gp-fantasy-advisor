@@ -85,7 +85,7 @@ void main() {
         await tester.pumpAndSettle();
         expect(boardRequests, known ? 0 : 1);
         expect(assetRequests, 0);
-        expect(find.text('Límite de equipos'), findsOneWidget);
+        expect(find.text('LÍMITE DE EQUIPOS'), findsOneWidget);
         expect(find.byType(LeagueTeamWeekendDetails), findsNothing);
         expect(find.text('ACTUALIZAR LIGAS E HISTORIAL'), findsNothing);
         final selector = tester.widget<DropdownButton<String>>(

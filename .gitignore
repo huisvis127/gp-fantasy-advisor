@@ -24,6 +24,7 @@ tools/.cache/
 .playwright-cli/
 dist/
 releases/
+design-previews/
 
 # Instaladores y credenciales: nunca forman parte del código fuente.
 *.apk

@@ -16,6 +16,7 @@ import 'package:gp_fantasy_advisor/data/sources/fantasy_auth_service.dart';
 import 'package:gp_fantasy_advisor/domain/models/live_fantasy.dart';
 import 'package:gp_fantasy_advisor/domain/models/my_team.dart';
 import 'package:gp_fantasy_advisor/ui/screens/league/league_screen.dart';
+import 'package:gp_fantasy_advisor/ui/widgets/ref_widgets.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class _SavedAuth extends FantasyAuthService {
@@ -120,15 +121,16 @@ void main() {
       await tester.pumpAndSettle();
 
       final selected = LeagueColors.palette[20].color;
-      final textColor = LeagueColors.textColor(selected, Brightness.dark);
       expect(find.text('Mi equipo'), findsNWidgets(4));
-      for (final text in tester.widgetList<Text>(find.text('Mi equipo'))) {
-        expect(text.style!.color, textColor);
-      }
-      expect(tester.widget<Text>(find.text('#1')).style!.color, textColor);
+      expect(find.byTooltip('Posición actual: 1'), findsOneWidget);
+      expect(find.text('GP: 40 pts'), findsOneWidget);
       expect(
-        tester.widget<Text>(find.text('Fin de semana: 40 pts')).style!.color,
-        textColor,
+        find.byWidgetPredicate(
+          (widget) =>
+              widget is RefCard &&
+              widget.borderColor == selected.withValues(alpha: .55),
+        ),
+        findsOneWidget,
       );
       final charts = tester
           .widgetList<LineChart>(find.byType(LineChart))

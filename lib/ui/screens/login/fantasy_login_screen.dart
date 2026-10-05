@@ -5,7 +5,7 @@ import '../../../core/providers.dart';
 import '../../../core/theme.dart';
 import '../../../core/home_insights_provider.dart';
 import '../../../data/sources/fantasy_auth_service.dart';
-import '../../widgets/glass_card.dart';
+import '../../widgets/ref_widgets.dart';
 import '../my_team/manual_team_entry_screen.dart';
 import 'fantasy_login_webview_screen.dart';
 
@@ -75,13 +75,13 @@ class _FantasyLoginScreenState extends ConsumerState<FantasyLoginScreen> {
       body: ListView(
         padding: const EdgeInsets.all(AppSpacing.md),
         children: [
-          GlassCard(
+          HeroCard(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  'Acceso seguro',
-                  style: Theme.of(context).textTheme.titleMedium,
+                const SectionHead(
+                  kicker: 'Cuenta oficial',
+                  title: 'Conectar F1 Fantasy',
                 ),
                 const SizedBox(height: AppSpacing.sm),
                 const Text(
@@ -122,7 +122,7 @@ class _FantasyLoginScreenState extends ConsumerState<FantasyLoginScreen> {
             ),
           ),
           if (_showDirectForm) ...[
-            GlassCard(
+            RefCard(
               child: Column(
                 children: [
                   TextField(
@@ -156,7 +156,7 @@ class _FantasyLoginScreenState extends ConsumerState<FantasyLoginScreen> {
             ),
             if (_error != null) ...[
               const SizedBox(height: AppSpacing.sm),
-              Text(_error!, style: TextStyle(color: AppColors.error)),
+              StatusBanner(message: _error!, isError: true),
             ],
           ],
         ],

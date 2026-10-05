@@ -4,11 +4,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/app_providers.dart';
 import '../../../core/app_locale.dart';
 import '../../../core/fantasy_standings_provider.dart';
+import '../../../core/f1_visual_identity.dart';
 import '../../../core/published_prices_provider.dart';
-import '../../../core/team_colors.dart';
 import '../../../core/theme.dart';
 import '../../../domain/models/published_price_movement.dart';
 import '../../../domain/models/price_forecast.dart';
+import '../../widgets/racing_identity_badge.dart';
 import '../../widgets/ref_widgets.dart';
 
 class MarketScreen extends ConsumerStatefulWidget {
@@ -32,7 +33,7 @@ class _MarketScreenState extends ConsumerState<MarketScreen> {
     final strings = AppStrings(ref.watch(appLocaleProvider));
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(14, 14, 14, 24),
+      padding: AppSpacing.screen,
       children: [
         RefCard(
           child: Column(
@@ -45,7 +46,7 @@ class _MarketScreenState extends ConsumerState<MarketScreen> {
               const SizedBox(height: 6),
               Text(
                 strings.t('market_intro'),
-                style: AppText.body(11.5, color: AppColors.textTertiary),
+                style: AppText.body(12, color: AppColors.textTertiary),
               ),
               const SizedBox(height: 12),
               SubTabs(
@@ -91,6 +92,10 @@ class _MarketScreenState extends ConsumerState<MarketScreen> {
                     name:
                         catalog[forecast.assetId]?.name ??
                         prettifyId(forecast.assetId),
+                    teamName: catalog[forecast.assetId]?.teamName,
+                    isConstructor:
+                        catalog[forecast.assetId]?.kind ==
+                        FantasyAssetKind.constructor,
                   ),
                   const SizedBox(height: 8),
                 ],
@@ -102,7 +107,7 @@ class _MarketScreenState extends ConsumerState<MarketScreen> {
               padding: const EdgeInsets.all(24),
               child: CircularProgressIndicator(
                 strokeWidth: 2,
-                color: AppColors.lime,
+                color: AppColors.ink,
               ),
             ),
           ),
@@ -122,27 +127,56 @@ class _MarketCard extends StatelessWidget {
     required this.forecast,
     required this.publishedMovement,
     required this.name,
+    required this.teamName,
+    required this.isConstructor,
     required this.strings,
   });
 
   final PriceForecast forecast;
   final PublishedPriceMovement? publishedMovement;
   final String name;
+  final String? teamName;
+  final bool isConstructor;
   final AppStrings strings;
+
+  String get _publishedLabel => switch (strings.languageCode) {
+    'en' => 'PUBLISHED',
+    'it' => 'PUBBLICATO',
+    'de' => 'VERÖFFENTLICHT',
+    'id' => 'TERBIT',
+    _ => 'PUBLICADO',
+  };
+
+  String get _forecastLabel => switch (strings.languageCode) {
+    'en' => 'FORECAST',
+    'it' => 'PREVISIONE',
+    'de' => 'PROGNOSE',
+    'id' => 'PROYEKSI',
+    _ => 'PREVISIÓN',
+  };
+
+  String get _currentPriceLabel => switch (strings.languageCode) {
+    'en' => 'Current price',
+    'it' => 'Prezzo attuale',
+    'de' => 'Aktueller Preis',
+    'id' => 'Harga saat ini',
+    _ => 'Precio actual',
+  };
 
   @override
   Widget build(BuildContext context) {
     Theme.of(context);
     final delta = forecast.projectedDeltaMillions;
-    final color = delta > 0
-        ? AppColors.lime
-        : delta < 0
-        ? AppColors.error
-        : AppColors.textSecondary;
+    final identity = visualIdentityFor(
+      forecast.assetId,
+      name: name,
+      teamName: teamName,
+      isConstructor: isConstructor,
+    );
+    final forecastColor = AppColors.ink;
     final history = forecast.previousPoints.join(' · ');
     return RefCard(
-      padding: const EdgeInsets.all(14),
-      borderColor: color.withValues(alpha: 0.35),
+      padding: const EdgeInsets.all(AppSpacing.md),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -152,20 +186,21 @@ class _MarketCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(name, style: AppText.syne(15)),
+                    RacingIdentityBadge(identity: identity, compact: true),
                     const SizedBox(height: 3),
                     Text(
+                      '$_currentPriceLabel '
                       '${forecast.currentPriceMillions.toStringAsFixed(1)} M\$ '
                       '· ${strings.t('last_points')} $history',
-                      style: AppText.body(10.5, color: AppColors.textTertiary),
+                      style: AppText.body(12, color: AppColors.textTertiary),
                     ),
                     if (publishedMovement case final movement?) ...[
                       const SizedBox(height: 4),
                       Text(
-                        'OFICIAL · R${movement.fromRound} → R${movement.toRound}  '
+                        '$_publishedLabel · R${movement.fromRound} a R${movement.toRound}  '
                         '${movement.deltaMillions >= 0 ? '+' : ''}'
                         '${movement.deltaMillions.toStringAsFixed(1)} M\$',
-                        style: AppText.mono(8.5, color: AppColors.cyan),
+                        style: AppText.body(12, color: AppColors.textSecondary),
                       ),
                     ],
                   ],
@@ -175,8 +210,8 @@ class _MarketCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
                   Text(
-                    'PREVISIÓN',
-                    style: AppText.mono(7, color: AppColors.textTertiary),
+                    _forecastLabel,
+                    style: AppText.body(12, color: AppColors.textTertiary),
                   ),
                   const SizedBox(height: 3),
                   Container(
@@ -185,13 +220,17 @@ class _MarketCard extends StatelessWidget {
                       vertical: 5,
                     ),
                     decoration: BoxDecoration(
-                      color: color.withValues(alpha: 0.1),
-                      border: Border.all(color: color.withValues(alpha: 0.45)),
-                      borderRadius: BorderRadius.circular(99),
+                      color: AppColors.surface3,
+                      border: Border.all(color: AppColors.border1),
+                      borderRadius: BorderRadius.circular(AppRadii.xs),
                     ),
                     child: Text(
                       '${delta >= 0 ? '+' : ''}${delta.toStringAsFixed(1)} M\$',
-                      style: AppText.mono(11, color: color),
+                      style: AppText.body(
+                        12,
+                        color: AppColors.textPrimary,
+                        weight: FontWeight.w600,
+                      ),
                     ),
                   ),
                 ],
@@ -200,27 +239,26 @@ class _MarketCard extends StatelessWidget {
           ),
           const SizedBox(height: 10),
           ClipRRect(
-            borderRadius: BorderRadius.circular(99),
+            borderRadius: BorderRadius.circular(AppRadii.xs),
             child: LinearProgressIndicator(
               minHeight: 6,
               value: forecast.riseProbability.clamp(0, 1),
               backgroundColor: AppColors.surface3,
-              valueColor: AlwaysStoppedAnimation<Color>(color),
+              valueColor: AlwaysStoppedAnimation<Color>(forecastColor),
             ),
           ),
           const SizedBox(height: 7),
-          Row(
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Expanded(
-                child: Text(
-                  '${strings.t('rise')} ${(forecast.riseProbability * 100).toStringAsFixed(0)}%',
-                  style: AppText.mono(9, color: color),
-                ),
+              Text(
+                '${strings.t('rise')} ${(forecast.riseProbability * 100).toStringAsFixed(0)}%',
+                style: AppText.body(12, color: AppColors.textSecondary),
               ),
               Text(
                 '${strings.t('rises_at')} ≥${forecast.requiredForGood} pts · '
                 '${strings.t('maximum_at')} >${forecast.requiredForGreat} pts',
-                style: AppText.body(10, color: AppColors.textSecondary),
+                style: AppText.body(12, color: AppColors.textSecondary),
               ),
             ],
           ),
@@ -228,7 +266,7 @@ class _MarketCard extends StatelessWidget {
             const SizedBox(height: 5),
             Text(
               strings.t('estimated_history'),
-              style: AppText.mono(8, color: AppColors.warning),
+              style: AppText.body(12, color: AppColors.warning),
             ),
           ],
         ],

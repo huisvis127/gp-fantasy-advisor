@@ -4,18 +4,19 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/app_providers.dart';
 import '../../../core/app_locale.dart';
 import '../../../core/constants.dart';
+import '../../../core/f1_visual_identity.dart';
 import '../../../core/fantasy_standings_provider.dart';
 import '../../../core/providers.dart'
     show
         teamImportServiceProvider,
         currentSeasonProvider,
         fantasyAuthServiceProvider;
-import '../../../core/team_colors.dart';
 import '../../../core/theme.dart';
 import '../../../data/repositories/team_import_service.dart';
 import '../../../domain/engine/team_optimizer.dart';
 import '../../../domain/models/my_team.dart';
 import '../../../domain/models/prediction.dart';
+import '../../widgets/racing_identity_badge.dart';
 import '../../widgets/ref_widgets.dart';
 import '../login/fantasy_login_screen.dart';
 
@@ -90,6 +91,15 @@ class _MyTeamScreenState extends ConsumerState<MyTeamScreen> {
     String nameOf(String? id) => id == null
         ? strings.t('choose')
         : (catalog[id]?.name ?? prettifyId(id));
+    F1VisualIdentity identityOf(String? id, {bool isConstructor = false}) {
+      final info = id == null ? null : catalog[id];
+      return visualIdentityFor(
+        id ?? '',
+        name: info?.name ?? (id == null ? '—' : prettifyId(id)),
+        teamName: info?.teamName,
+        isConstructor: isConstructor,
+      );
+    }
 
     final chosenIds = [
       ..._drivers,
@@ -130,7 +140,7 @@ class _MyTeamScreenState extends ConsumerState<MyTeamScreen> {
     final weekend = weekendAsync.valueOrNull;
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(14, 14, 14, 24),
+      padding: AppSpacing.screen,
       children: [
         RefCard(
           child: Column(
@@ -143,7 +153,7 @@ class _MyTeamScreenState extends ConsumerState<MyTeamScreen> {
               const SizedBox(height: 6),
               Text(
                 strings.t('team_intro'),
-                style: AppText.body(11.5, color: AppColors.textTertiary),
+                style: AppText.body(12, color: AppColors.textSecondary),
               ),
               const SizedBox(height: 10),
               SizedBox(
@@ -219,9 +229,9 @@ class _MyTeamScreenState extends ConsumerState<MyTeamScreen> {
                 ),
                 const SizedBox(height: 5),
                 Text(
-                  'Proyección de clasificación, carrera y Sprint cuando aplique; no es una puntuación oficial. No estima adelantamientos, posiciones ganadas, Driver of the Day ni paradas en boxes.',
+                  'Proyección estadística, no puntuación oficial. Puede incluir Sprint si el fin de semana tiene formato Sprint.',
                   textAlign: TextAlign.center,
-                  style: AppText.body(10, color: AppColors.textTertiary),
+                  style: AppText.body(12, color: AppColors.textSecondary),
                 ),
                 if (weekend?.error != null) ...[
                   const SizedBox(height: 7),
@@ -242,20 +252,16 @@ class _MyTeamScreenState extends ConsumerState<MyTeamScreen> {
                 ],
               ],
               if (isComplete) const SizedBox(height: 14),
-              Text(
-                strings.t('drivers'),
-                style: AppText.mono(10, color: AppColors.textSecondary),
+              SectionHead(
+                kicker: '5 plazas · ${_drivers.whereType<String>().length}/5',
+                title: strings.t('drivers'),
+                trailing: TagChip('${_drivers.whereType<String>().length}/5'),
               ),
               const SizedBox(height: 8),
-              GridView.count(
-                crossAxisCount: 2,
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                mainAxisSpacing: 8,
-                crossAxisSpacing: 8,
-                childAspectRatio: 2.1,
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  for (var i = 0; i < _driverSlots; i++)
+                  for (var i = 0; i < _driverSlots; i++) ...[
                     AssetCard(
                       tag: _drivers[i] == null
                           ? '${strings.t('driver')} ${i + 1}'
@@ -263,45 +269,55 @@ class _MyTeamScreenState extends ConsumerState<MyTeamScreen> {
                       name: nameOf(_drivers[i]),
                       subtitle: _drivers[i] == null
                           ? strings.t('tap_choose')
-                          : (catalog[_drivers[i]]?.teamName ?? ''),
+                          : '${catalog[_drivers[i]]?.teamName ?? ''}${_drivers[i] == selectedBoostId ? ' · BOOST ×2' : ''}',
                       barColor: _drivers[i] == null
                           ? AppColors.border2
-                          : teamColor(
-                              catalog[_drivers[i]]?.teamName
-                                  .toLowerCase()
-                                  .replaceAll(' ', '_'),
-                            ),
+                          : identityOf(_drivers[i]).color,
+                      identity: _drivers[i] == null
+                          ? null
+                          : identityOf(_drivers[i]),
                       onTap: () => _pickDriver(i, driverPreds, catalog),
                     ),
+                    if (i < _driverSlots - 1) const SizedBox(height: 8),
+                  ],
                 ],
               ),
               const SizedBox(height: 12),
-              Text(
-                strings.t('constructors'),
-                style: AppText.mono(10, color: AppColors.textSecondary),
+              SectionHead(
+                kicker:
+                    '2 plazas · ${_constructors.whereType<String>().length}/2',
+                title: strings.t('constructors'),
+                trailing: TagChip(
+                  '${_constructors.whereType<String>().length}/2',
+                ),
               ),
               const SizedBox(height: 8),
-              Row(
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   for (var i = 0; i < _constructorSlots; i++) ...[
-                    Expanded(
-                      child: AssetCard(
-                        tag: _constructors[i] == null
-                            ? '${strings.t('constructor')} ${i + 1}'
-                            : '${priceOf(_constructors[i]).toStringAsFixed(1)} M\$ · ${pointsOf(_constructors[i]).toStringAsFixed(1)} pts',
-                        name: nameOf(_constructors[i]),
-                        subtitle: _constructors[i] == null
-                            ? strings.t('tap_choose')
-                            : strings.t('constructor'),
-                        barColor: _constructors[i] == null
-                            ? AppColors.border2
-                            : teamColor(_constructors[i]),
-                        tagColor: AppColors.orange,
-                        onTap: () =>
-                            _pickConstructor(i, constructorPreds, catalog),
-                      ),
+                    AssetCard(
+                      tag: _constructors[i] == null
+                          ? '${strings.t('constructor')} ${i + 1}'
+                          : '${priceOf(_constructors[i]).toStringAsFixed(1)} M\$ · ${pointsOf(_constructors[i]).toStringAsFixed(1)} pts',
+                      name: nameOf(_constructors[i]),
+                      subtitle: _constructors[i] == null
+                          ? strings.t('tap_choose')
+                          : strings.t('constructor'),
+                      barColor: _constructors[i] == null
+                          ? AppColors.border2
+                          : identityOf(
+                              _constructors[i],
+                              isConstructor: true,
+                            ).color,
+                      identity: _constructors[i] == null
+                          ? null
+                          : identityOf(_constructors[i], isConstructor: true),
+                      tagColor: AppColors.textSecondary,
+                      onTap: () =>
+                          _pickConstructor(i, constructorPreds, catalog),
                     ),
-                    if (i < _constructorSlots - 1) const SizedBox(width: 8),
+                    if (i < _constructorSlots - 1) const SizedBox(height: 8),
                   ],
                 ],
               ),
@@ -351,12 +367,16 @@ class _MyTeamScreenState extends ConsumerState<MyTeamScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Cambios gratuitos disponibles', style: AppText.body(13)),
+                SectionHead(
+                  kicker: 'F1 Fantasy',
+                  title: 'Cambios por jornada',
+                  trailing: TagChip('$_freeTransfersAvailable'),
+                ),
                 const SizedBox(height: 6),
                 Text(
                   'Comprueba tu saldo en F1 Fantasy: dos por GP y como máximo '
                   'uno sin usar de la jornada anterior. Guarda el equipo para aplicar el saldo al plan.',
-                  style: AppText.body(11, color: AppColors.textSecondary),
+                  style: AppText.body(12, color: AppColors.textSecondary),
                 ),
                 const SizedBox(height: 8),
                 SubTabs(
@@ -374,15 +394,49 @@ class _MyTeamScreenState extends ConsumerState<MyTeamScreen> {
         // ===== BOOST =====
         if (isComplete && predictionsReady && selectedBoostId != null) ...[
           const SizedBox(height: 14),
-          RecCard(
-            tag: selectedBoostId == _boostedDriverId
-                ? 'BOOST ×2 IMPORTADO'
-                : 'BOOST ×2 SUGERIDO',
-            color: AppColors.cyan,
-            name: nameOf(selectedBoostId),
-            subtitle:
-                '${strings.t('boost_gain')} · ${pointsOf(selectedBoostId).toStringAsFixed(1)}',
-            score: '+${pointsOf(selectedBoostId).toStringAsFixed(1)}',
+          RefCard(
+            padding: const EdgeInsets.all(AppSpacing.md),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                RacingIdentityBadge(
+                  identity: identityOf(selectedBoostId),
+                  compact: true,
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Kicker('Boost ×2'),
+                          const SizedBox(height: 3),
+                          Text(
+                            selectedBoostId == _boostedDriverId
+                                ? 'Importado de tu plantilla'
+                                : 'Sugerencia por puntos esperados',
+                            style: AppText.body(
+                              12,
+                              color: AppColors.textSecondary,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Text(
+                      '+${pointsOf(selectedBoostId).toStringAsFixed(1)}',
+                      style: AppText.body(
+                        18,
+                        weight: FontWeight.w700,
+                        color: AppColors.textPrimary,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
           ),
         ],
 
@@ -394,7 +448,11 @@ class _MyTeamScreenState extends ConsumerState<MyTeamScreen> {
             title: strings.t('decision_sub'),
           ),
           const SizedBox(height: 8),
-          _DecisionCenter(catalog: catalog, strings: strings),
+          _DecisionCenter(
+            catalog: catalog,
+            predictions: predById,
+            strings: strings,
+          ),
         ],
       ],
     );
@@ -509,11 +567,18 @@ class _MyTeamScreenState extends ConsumerState<MyTeamScreen> {
           .cast<AssetPrediction?>()
           .firstOrNull,
       itemLabel: (p) => catalog[p.assetId]?.name ?? prettifyId(p.assetId),
+      itemIdentity: (p) => visualIdentityFor(
+        p.assetId,
+        name: catalog[p.assetId]?.name ?? prettifyId(p.assetId),
+        teamName: catalog[p.assetId]?.teamName,
+      ),
       itemMeta: (p) =>
           '${catalog[p.assetId]?.teamName ?? ''} · ${p.priceMillions.toStringAsFixed(1)} M\$ · ${p.expectedPoints.toStringAsFixed(1)} pts',
-      itemColor: (p) => teamColor(
-        catalog[p.assetId]?.teamName.toLowerCase().replaceAll(' ', '_'),
-      ),
+      itemColor: (p) => visualIdentityFor(
+        p.assetId,
+        name: catalog[p.assetId]?.name ?? prettifyId(p.assetId),
+        teamName: catalog[p.assetId]?.teamName,
+      ).color,
     );
     if (chosen != null) setState(() => _drivers[slot] = chosen.assetId);
   }
@@ -543,9 +608,20 @@ class _MyTeamScreenState extends ConsumerState<MyTeamScreen> {
           .cast<AssetPrediction?>()
           .firstOrNull,
       itemLabel: (p) => catalog[p.assetId]?.name ?? prettifyId(p.assetId),
+      itemIdentity: (p) => visualIdentityFor(
+        p.assetId,
+        name: catalog[p.assetId]?.name ?? prettifyId(p.assetId),
+        teamName: catalog[p.assetId]?.teamName,
+        isConstructor: true,
+      ),
       itemMeta: (p) =>
           '${p.priceMillions.toStringAsFixed(1)} M\$ · ${p.expectedPoints.toStringAsFixed(1)} pts',
-      itemColor: (p) => teamColor(p.assetId),
+      itemColor: (p) => visualIdentityFor(
+        p.assetId,
+        name: catalog[p.assetId]?.name ?? prettifyId(p.assetId),
+        teamName: catalog[p.assetId]?.teamName,
+        isConstructor: true,
+      ).color,
     );
     if (chosen != null) setState(() => _constructors[slot] = chosen.assetId);
   }
@@ -578,9 +654,14 @@ class _MyTeamScreenState extends ConsumerState<MyTeamScreen> {
 }
 
 class _DecisionCenter extends ConsumerWidget {
-  const _DecisionCenter({required this.catalog, required this.strings});
+  const _DecisionCenter({
+    required this.catalog,
+    required this.predictions,
+    required this.strings,
+  });
 
   final Map<String, FantasyAssetInfo> catalog;
+  final Map<String, AssetPrediction> predictions;
   final AppStrings strings;
 
   @override
@@ -604,6 +685,7 @@ class _DecisionCenter extends ConsumerWidget {
               current: center.currentTeam,
               budget: budget,
               catalog: catalog,
+              predictions: predictions,
               strings: strings,
               accent: AppColors.cyan,
             ),
@@ -615,6 +697,7 @@ class _DecisionCenter extends ConsumerWidget {
               current: center.currentTeam,
               budget: budget,
               catalog: catalog,
+              predictions: predictions,
               strings: strings,
               accent: AppColors.orange,
             ),
@@ -625,8 +708,9 @@ class _DecisionCenter extends ConsumerWidget {
               current: center.currentTeam,
               budget: budget,
               catalog: catalog,
+              predictions: predictions,
               strings: strings,
-              accent: AppColors.violet,
+              accent: AppColors.textSecondary,
               perfect: true,
             ),
           ],
@@ -638,7 +722,7 @@ class _DecisionCenter extends ConsumerWidget {
           children: [
             CircularProgressIndicator(strokeWidth: 2, color: AppColors.lime),
             const SizedBox(height: 8),
-            Text(strings.t('loading'), style: AppText.mono(9)),
+            Text(strings.t('loading'), style: AppText.mono(12)),
           ],
         ),
       ),
@@ -658,6 +742,7 @@ class _DecisionCard extends StatelessWidget {
     required this.current,
     required this.budget,
     required this.catalog,
+    required this.predictions,
     required this.strings,
     required this.accent,
     this.transfer,
@@ -669,12 +754,21 @@ class _DecisionCard extends StatelessWidget {
   final TeamCombo current;
   final double budget;
   final Map<String, FantasyAssetInfo> catalog;
+  final Map<String, AssetPrediction> predictions;
   final AppStrings strings;
   final Color accent;
   final TransferPlan? transfer;
   final bool perfect;
 
-  String _name(String id) => catalog[id]?.name ?? prettifyId(id);
+  F1VisualIdentity _identity(String id, {required bool isConstructor}) {
+    final info = catalog[id];
+    return visualIdentityFor(
+      id,
+      name: info?.name ?? prettifyId(id),
+      teamName: info?.teamName,
+      isConstructor: isConstructor,
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -683,14 +777,11 @@ class _DecisionCard extends StatelessWidget {
         ? null
         : result!.boostedExpectedPoints - current.boostedExpectedPoints;
     final positive = gain != null && gain >= 0;
-    final ids = result == null
-        ? const <String>[]
-        : [...result!.driverIds, ...result!.constructorIds];
     final currentIds = {...current.driverIds, ...current.constructorIds};
 
     return RefCard(
-      padding: const EdgeInsets.all(14),
-      borderColor: accent.withValues(alpha: perfect ? 0.48 : 0.28),
+      padding: const EdgeInsets.all(AppSpacing.md),
+      borderColor: accent.withValues(alpha: perfect ? 0.3 : 0.45),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -707,7 +798,7 @@ class _DecisionCard extends StatelessWidget {
                           : (positive
                                 ? strings.t('best_option')
                                 : strings.t('not_worth')),
-                      style: AppText.mono(8.5, color: accent),
+                      style: AppText.body(12, color: accent),
                     ),
                     const SizedBox(height: 3),
                     Text(label, style: AppText.syne(20)),
@@ -722,7 +813,7 @@ class _DecisionCard extends StatelessWidget {
                       result!.boostedExpectedPoints.toStringAsFixed(1),
                       style: AppText.syne(25, color: AppColors.lime),
                     ),
-                    Text(strings.t('points'), style: AppText.mono(8)),
+                    Text(strings.t('points'), style: AppText.mono(12)),
                   ],
                 ),
             ],
@@ -731,7 +822,7 @@ class _DecisionCard extends StatelessWidget {
             const SizedBox(height: 7),
             Text(
               strings.t('perfect_sub'),
-              style: AppText.body(10.5, color: AppColors.textTertiary),
+              style: AppText.body(12, color: AppColors.textSecondary),
             ),
           ],
           if (result == null) ...[
@@ -756,7 +847,12 @@ class _DecisionCard extends StatelessWidget {
                       child: _TransferColumn(
                         label: strings.t('out'),
                         ids: transfer!.transfersOut,
-                        nameOf: _name,
+                        identityOf: (id) => _identity(
+                          id,
+                          isConstructor:
+                              current.constructorIds.contains(id) ||
+                              result!.constructorIds.contains(id),
+                        ),
                         color: AppColors.error,
                       ),
                     ),
@@ -772,7 +868,12 @@ class _DecisionCard extends StatelessWidget {
                       child: _TransferColumn(
                         label: strings.t('in'),
                         ids: transfer!.transfersIn,
-                        nameOf: _name,
+                        identityOf: (id) => _identity(
+                          id,
+                          isConstructor:
+                              current.constructorIds.contains(id) ||
+                              result!.constructorIds.contains(id),
+                        ),
                         color: AppColors.lime,
                       ),
                     ),
@@ -781,64 +882,34 @@ class _DecisionCard extends StatelessWidget {
               ),
             ],
             const SizedBox(height: 10),
-            GridView.builder(
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              itemCount: ids.length,
-              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: 2,
-                crossAxisSpacing: 7,
-                mainAxisSpacing: 7,
-                childAspectRatio: 2.15,
-              ),
-              itemBuilder: (context, index) {
-                final id = ids[index];
-                final info = catalog[id];
-                final constructor = index >= result!.driverIds.length;
-                final color = constructor
-                    ? teamColor(id)
-                    : teamColor(
-                        info?.teamName.toLowerCase().replaceAll(' ', '_'),
-                      );
-                final incoming = !currentIds.contains(id) && !perfect;
-                return Container(
-                  padding: const EdgeInsets.fromLTRB(10, 8, 8, 7),
-                  decoration: BoxDecoration(
-                    color: color.withValues(alpha: 0.075),
-                    border: Border.all(
-                      color: incoming
-                          ? AppColors.lime
-                          : color.withValues(alpha: 0.55),
-                      width: incoming ? 1.5 : 1,
-                    ),
-                    borderRadius: BorderRadius.circular(AppRadii.sm),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (final id in result!.driverIds) ...[
+                  _DecisionCandidateCard(
+                    identity: _identity(id, isConstructor: false),
+                    kind: strings.t('driver'),
+                    teamName: catalog[id]?.teamName ?? '',
+                    price: predictions[id]?.priceMillions,
+                    expectedPoints: predictions[id]?.expectedPoints,
+                    incoming: !currentIds.contains(id) && !perfect,
+                    boosted: id == result!.boostedDriverId,
                   ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Text(
-                        constructor
-                            ? strings.t('constructor').toUpperCase()
-                            : '${strings.t('driver').toUpperCase()} ${index + 1}',
-                        maxLines: 1,
-                        style: AppText.mono(7.2, color: color),
-                      ),
-                      const SizedBox(height: 3),
-                      Text(
-                        _name(id),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppText.body(11.5, weight: FontWeight.w800),
-                      ),
-                      Text(
-                        '${info?.priceMillions.toStringAsFixed(1) ?? '—'} M\$',
-                        style: AppText.body(8.5, color: AppColors.textTertiary),
-                      ),
-                    ],
+                  const SizedBox(height: 7),
+                ],
+                for (final id in result!.constructorIds) ...[
+                  _DecisionCandidateCard(
+                    identity: _identity(id, isConstructor: true),
+                    kind: strings.t('constructor'),
+                    teamName: '',
+                    price: predictions[id]?.priceMillions,
+                    expectedPoints: predictions[id]?.expectedPoints,
+                    incoming: !currentIds.contains(id) && !perfect,
                   ),
-                );
-              },
+                  if (id != result!.constructorIds.last)
+                    const SizedBox(height: 7),
+                ],
+              ],
             ),
             const SizedBox(height: 9),
             Row(
@@ -865,7 +936,7 @@ class _DecisionCard extends StatelessWidget {
                       label: strings.t('impact'),
                       value:
                           '${gain >= 0 ? '+' : ''}${gain.toStringAsFixed(1)}',
-                      color: gain >= 0 ? AppColors.lime : AppColors.error,
+                      color: gain >= 0 ? AppColors.ok : AppColors.error,
                     ),
                   ),
                 ],
@@ -878,34 +949,92 @@ class _DecisionCard extends StatelessWidget {
   }
 }
 
+class _DecisionCandidateCard extends StatelessWidget {
+  const _DecisionCandidateCard({
+    required this.identity,
+    required this.kind,
+    required this.teamName,
+    required this.price,
+    required this.expectedPoints,
+    required this.incoming,
+    this.boosted = false,
+  });
+
+  final F1VisualIdentity identity;
+  final String kind;
+  final String teamName;
+  final double? price;
+  final double? expectedPoints;
+  final bool incoming;
+  final bool boosted;
+
+  @override
+  Widget build(BuildContext context) => RefCard(
+    padding: const EdgeInsets.all(9),
+    borderColor: incoming ? AppColors.ok : AppColors.border1,
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: RacingIdentityBadge(identity: identity, compact: true),
+            ),
+            if (incoming) ...[
+              const SizedBox(width: 6),
+              TagChip('Entra', color: AppColors.ok),
+            ],
+            if (boosted) ...[
+              const SizedBox(width: 6),
+              TagChip('×2', color: AppColors.warning),
+            ],
+          ],
+        ),
+        const SizedBox(height: 4),
+        Wrap(
+          spacing: 12,
+          runSpacing: 2,
+          children: [
+            Text(kind, style: AppText.body(12, color: AppColors.textSecondary)),
+            if (teamName.isNotEmpty)
+              Text(
+                teamName,
+                style: AppText.body(12, color: AppColors.textSecondary),
+              ),
+            Text(
+              '${price?.toStringAsFixed(1) ?? '—'} M\$ · ${expectedPoints?.toStringAsFixed(1) ?? '—'} pts',
+              style: AppText.body(12, color: AppColors.textSecondary),
+            ),
+          ],
+        ),
+      ],
+    ),
+  );
+}
+
 class _TransferColumn extends StatelessWidget {
   const _TransferColumn({
     required this.label,
     required this.ids,
-    required this.nameOf,
+    required this.identityOf,
     required this.color,
   });
 
   final String label;
   final List<String> ids;
-  final String Function(String) nameOf;
+  final F1VisualIdentity Function(String) identityOf;
   final Color color;
 
   @override
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      Text(label, style: AppText.mono(7.5, color: AppColors.textTertiary)),
+      Text(label, style: AppText.body(12, color: color)),
       const SizedBox(height: 4),
       for (final id in ids)
         Padding(
-          padding: const EdgeInsets.only(bottom: 3),
-          child: Text(
-            nameOf(id),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: AppText.body(10, color: color, weight: FontWeight.w800),
-          ),
+          padding: const EdgeInsets.only(bottom: 5),
+          child: RacingIdentityBadge(identity: identityOf(id), compact: true),
         ),
     ],
   );
@@ -928,13 +1057,13 @@ class _Metric extends StatelessWidget {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label, style: AppText.mono(7)),
+        Text(label, style: AppText.body(12, color: AppColors.textSecondary)),
         const SizedBox(height: 2),
         Text(
           value,
           maxLines: 1,
           style: AppText.body(
-            11,
+            13,
             color: color ?? AppColors.textPrimary,
             weight: FontWeight.w800,
           ),

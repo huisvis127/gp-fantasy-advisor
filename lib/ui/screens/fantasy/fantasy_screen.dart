@@ -25,16 +25,30 @@ class FantasyScreen extends ConsumerStatefulWidget {
 }
 
 class _FantasyScreenState extends ConsumerState<FantasyScreen> {
-  int _tab = 0;
+  bool _initialTabRecorded = false;
 
   @override
   Widget build(BuildContext context) {
     Theme.of(context);
     final strings = AppStrings(ref.watch(appLocaleProvider));
+    final tab = ref
+        .watch(fantasySubtabProvider)
+        .clamp(0, fantasyTabIds.length - 1)
+        .toInt();
+    if (!_initialTabRecorded) {
+      _initialTabRecorded = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          ref
+              .read(localDiagnosticsProvider)
+              .recordTab('fantasy.${fantasyTabIds[tab]}');
+        }
+      });
+    }
     return Column(
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(14, 14, 14, 0),
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -62,10 +76,9 @@ class _FantasyScreenState extends ConsumerState<FantasyScreen> {
                         strings.t('live'),
                         'Historial',
                       ],
-                      selectedIndex: _tab,
+                      selectedIndex: tab,
                       onSelected: (value) {
-                        if (_tab == value) return;
-                        setState(() => _tab = value);
+                        if (tab == value) return;
                         ref.read(fantasySubtabProvider.notifier).state = value;
                         ref
                             .read(localDiagnosticsProvider)
@@ -81,7 +94,7 @@ class _FantasyScreenState extends ConsumerState<FantasyScreen> {
         ),
         Expanded(
           child: LazyTabStack(
-            index: _tab,
+            index: tab,
             children: const [
               IdealScreen(),
               MyTeamScreen(),

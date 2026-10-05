@@ -1,0 +1,1278 @@
+import 'dart:convert';
+
+import 'package:dio/dio.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/date_symbol_data_local.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:gp_fantasy_advisor/core/advisor_history.dart';
+import 'package:gp_fantasy_advisor/core/alert_settings.dart';
+import 'package:gp_fantasy_advisor/core/app_providers.dart';
+import 'package:gp_fantasy_advisor/core/circuit_championship_provider.dart';
+import 'package:gp_fantasy_advisor/core/fantasy_standings_provider.dart';
+import 'package:gp_fantasy_advisor/core/home_insights_provider.dart';
+import 'package:gp_fantasy_advisor/core/league_current_board_provider.dart';
+import 'package:gp_fantasy_advisor/core/league_team_details_provider.dart';
+import 'package:gp_fantasy_advisor/core/providers.dart';
+import 'package:gp_fantasy_advisor/core/published_prices_provider.dart';
+import 'package:gp_fantasy_advisor/core/theme.dart';
+import 'package:gp_fantasy_advisor/data/sources/fantasy_auth_service.dart';
+import 'package:gp_fantasy_advisor/domain/models/advisor_capture.dart';
+import 'package:gp_fantasy_advisor/domain/models/circuit_race_summary.dart';
+import 'package:gp_fantasy_advisor/domain/models/championship_round_points.dart';
+import 'package:gp_fantasy_advisor/domain/models/decision_review.dart';
+import 'package:gp_fantasy_advisor/domain/models/fantasy_price.dart';
+import 'package:gp_fantasy_advisor/domain/models/live_fantasy.dart';
+import 'package:gp_fantasy_advisor/domain/models/my_team.dart';
+import 'package:gp_fantasy_advisor/domain/models/price_forecast.dart';
+import 'package:gp_fantasy_advisor/domain/models/published_price_movement.dart';
+import 'package:gp_fantasy_advisor/domain/models/prediction.dart';
+import 'package:gp_fantasy_advisor/domain/models/race.dart';
+import 'package:gp_fantasy_advisor/domain/models/strategy_plan.dart';
+import 'package:gp_fantasy_advisor/domain/engine/team_optimizer.dart';
+import 'package:gp_fantasy_advisor/ui/screens/circuit/circuit_screen.dart';
+import 'package:gp_fantasy_advisor/ui/screens/fantasy/history_screen.dart';
+import 'package:gp_fantasy_advisor/ui/screens/ideal/ideal_screen.dart';
+import 'package:gp_fantasy_advisor/ui/screens/login/fantasy_login_screen.dart';
+import 'package:gp_fantasy_advisor/ui/screens/league/league_screen.dart';
+import 'package:gp_fantasy_advisor/ui/screens/live/live_screen.dart';
+import 'package:gp_fantasy_advisor/ui/screens/market/market_screen.dart';
+import 'package:gp_fantasy_advisor/ui/screens/my_team/manual_team_entry_screen.dart';
+import 'package:gp_fantasy_advisor/ui/screens/my_team/my_team_screen.dart';
+import 'package:gp_fantasy_advisor/ui/screens/predictions/predictions_screen.dart';
+import 'package:gp_fantasy_advisor/ui/screens/root_shell.dart';
+import 'package:gp_fantasy_advisor/ui/screens/settings/settings_screen.dart';
+import 'package:gp_fantasy_advisor/ui/screens/strategy/strategy_screen.dart';
+import 'package:gp_fantasy_advisor/ui/widgets/ref_widgets.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'gallery_support.dart';
+
+class _StoredHistory extends AdvisorHistoryNotifier {
+  @override
+  Future<List<AdvisorCapture>> build() async => [];
+}
+
+class _SavedHistory extends AdvisorHistoryNotifier {
+  @override
+  Future<List<AdvisorCapture>> build() async => [capture];
+
+  static final capture = AdvisorCapture(
+    season: 2026,
+    round: 1,
+    raceName: 'Australian Grand Prix',
+    stage: 'CON FP1 + FP2',
+    savedAt: DateTime.utc(2026, 3, 6, 10),
+    deadline: DateTime.utc(2026, 3, 7, 4),
+    driverIds: const ['leclerc', 'hamilton', 'verstappen', 'norris', 'russell'],
+    constructorIds: const ['ferrari', 'mercedes'],
+    boostedDriverId: 'leclerc',
+    bankMillions: 3.2,
+    costMillions: 96.8,
+    expectedPoints: 160.5,
+    transfersIn: const [],
+    transfersOut: const [],
+    transferPenalty: 0,
+  );
+}
+
+class _NoTeam extends MyTeamNotifier {
+  @override
+  Future<MyTeam?> build() async => null;
+}
+
+class _SavedTeam extends MyTeamNotifier {
+  @override
+  Future<MyTeam?> build() async => _demoTeam;
+}
+
+final _demoRace = Race(
+  season: 2026,
+  round: 1,
+  raceName: 'Bahrain Grand Prix',
+  circuitId: 'bahrain',
+  circuitName: 'Bahrain International Circuit',
+  country: 'Bahrain',
+  date: DateTime(2026, 3, 8, 18),
+);
+
+final _demoRaces = [
+  _demoRace,
+  Race(
+    season: 2026,
+    round: 2,
+    raceName: 'Saudi Arabian Grand Prix',
+    circuitId: 'jeddah',
+    circuitName: 'Jeddah Corniche Circuit',
+    country: 'Saudi Arabia',
+    date: DateTime(2026, 3, 15, 20),
+  ),
+  Race(
+    season: 2026,
+    round: 3,
+    raceName: 'Australian Grand Prix',
+    circuitId: 'albert_park',
+    circuitName: 'Albert Park Grand Prix Circuit',
+    country: 'Australia',
+    date: DateTime(2026, 3, 22, 15),
+  ),
+];
+
+final _demoCatalog = <String, FantasyAssetInfo>{
+  'leclerc': _asset('leclerc', 'Charles Leclerc', 'Ferrari', 1, 31, 15.4),
+  'hamilton': _asset('hamilton', 'Lewis Hamilton', 'Ferrari', 2, 26, 14.3),
+  'max_verstappen': _asset(
+    'max_verstappen',
+    'Max Verstappen',
+    'Red Bull Racing',
+    3,
+    24,
+    15.8,
+  ),
+  'norris': _asset('norris', 'Lando Norris', 'McLaren', 4, 22, 14.7),
+  'piastri': _asset('piastri', 'Oscar Piastri', 'McLaren', 5, 20, 13.9),
+  'russell': _asset('russell', 'George Russell', 'Mercedes', 6, 19, 14.5),
+  'ferrari': _asset(
+    'ferrari',
+    'Ferrari',
+    'Ferrari',
+    1,
+    45,
+    11.2,
+    isDriver: false,
+  ),
+  'mclaren': _asset(
+    'mclaren',
+    'McLaren',
+    'McLaren',
+    2,
+    41,
+    10.6,
+    isDriver: false,
+  ),
+};
+
+FantasyAssetInfo _asset(
+  String id,
+  String name,
+  String team,
+  int position,
+  double points,
+  double price, {
+  bool isDriver = true,
+}) => FantasyAssetInfo(
+  id: id,
+  name: name,
+  teamName: team,
+  position: position,
+  seasonPoints: points * 4,
+  wins: position == 1 ? 1 : 0,
+  priceMillions: price,
+  expectedPoints: points,
+  kind: isDriver ? FantasyAssetKind.driver : FantasyAssetKind.constructor,
+);
+
+final _demoPredictions = [
+  _prediction('leclerc', 31, 15.4),
+  _prediction('hamilton', 26, 14.3),
+  _prediction('max_verstappen', 24, 15.8),
+  _prediction('norris', 22, 14.7),
+  _prediction('piastri', 20, 13.9),
+  _prediction('russell', 19, 14.5),
+];
+
+AssetPrediction _prediction(String id, double points, double price) =>
+    AssetPrediction(
+      assetId: id,
+      expectedPoints: points,
+      winProbability: points / 100,
+      podiumProbability: points / 50,
+      top10Probability: .82,
+      priceMillions: price,
+      breakdown: const {
+        'forma_2026': 82,
+        'clasificacion_2026': 74,
+        'circuito': 68,
+        'equipo': 77,
+        'riesgo_dnf': 12,
+      },
+      expectedQualifyingPosition: 3,
+      expectedRacePosition: 4,
+    );
+
+final _demoConstructorPredictions = [
+  _prediction('ferrari', 45, 11.2),
+  _prediction('mclaren', 41, 10.6),
+];
+
+const _demoTeam = MyTeam(
+  driverIds: [
+    'leclerc',
+    'hamilton',
+    'max_verstappen',
+    'norris',
+    'piastri',
+  ],
+  constructorIds: ['ferrari', 'mclaren'],
+  remainingBudgetMillions: 4.1,
+  boostedDriverId: 'leclerc',
+  source: MyTeamSource.manual,
+);
+
+final _demoCombo = TeamCombo(
+  driverIds: _demoTeam.driverIds,
+  constructorIds: _demoTeam.constructorIds,
+  totalCostMillions: 95.9,
+  totalExpectedPoints: 209,
+  boostedDriverId: 'leclerc',
+  boostGain: 31,
+);
+
+final _demoOneChange = TeamCombo(
+  driverIds: const [
+    'leclerc',
+    'hamilton',
+    'max_verstappen',
+    'norris',
+    'russell',
+  ],
+  constructorIds: _demoTeam.constructorIds,
+  totalCostMillions: 96.5,
+  totalExpectedPoints: 217,
+  boostedDriverId: 'leclerc',
+  boostGain: 31,
+);
+
+final _demoDecisionCenter = TeamDecisionCenter(
+  currentTeam: _demoCombo,
+  oneTransfer: TransferPlan(
+    transfersOut: const ['piastri'],
+    transfersIn: const ['russell'],
+    numberOfTransfers: 1,
+    extraTransferPenaltyApplied: 0,
+    resultingTeam: _demoOneChange,
+    netExpectedGain: 8,
+  ),
+  twoTransfers: TransferPlan(
+    transfersOut: const ['hamilton', 'piastri'],
+    transfersIn: const ['russell', 'max_verstappen'],
+    numberOfTransfers: 2,
+    extraTransferPenaltyApplied: 0,
+    resultingTeam: _demoOneChange,
+    netExpectedGain: 12,
+  ),
+  perfectTeam: _demoCombo,
+);
+
+List<Override> _populatedOverrides() => [
+  selectedRaceProvider.overrideWith((ref) async => _demoRace),
+  seasonRacesProvider.overrideWith((ref) async => _demoRaces),
+  driverPredictionsProvider.overrideWith((ref) async => _demoPredictions),
+  engineConstructorPredictionsProvider.overrideWith(
+    (ref) async => _demoConstructorPredictions,
+  ),
+  constructorPredictionsProvider.overrideWith(
+    (ref) async => _demoConstructorPredictions,
+  ),
+  fantasyAssetNameProvider.overrideWith((ref) async => _demoCatalog),
+  fantasyConstructorAssetInfoProvider.overrideWith(
+    (ref) async => _demoCatalog.values
+        .where((asset) => asset.kind == FantasyAssetKind.constructor)
+        .toList(),
+  ),
+  weekendDataProvider.overrideWith(
+    (ref) async => const WeekendData(sessions: {'fp1', 'fp2'}),
+  ),
+  myTeamProvider.overrideWith(_SavedTeam.new),
+  liveFantasyProvider.overrideWith((ref) => Stream.value(_demoLive)),
+];
+
+final _demoLive = LiveFantasySnapshot(
+  season: 2026,
+  round: 1,
+  meetingName: 'Bahrain Grand Prix',
+  sessionName: 'Carrera',
+  isLive: true,
+  isLocked: true,
+  updatedAt: DateTime(2026, 3, 8, 18, 42),
+  assets: const [
+    LiveAssetScore(
+      assetId: 'leclerc',
+      assetType: FantasyAssetType.driver,
+      displayName: 'Charles Leclerc',
+      points: 42,
+      projectedPoints: 38,
+      selectedPercentage: 71,
+      captainSelectedPercentage: 38,
+      sessions: [LiveSessionScore(sessionName: 'Carrera', points: 42)],
+    ),
+    LiveAssetScore(
+      assetId: 'norris',
+      assetType: FantasyAssetType.driver,
+      displayName: 'Lando Norris',
+      points: 37,
+      projectedPoints: 34,
+      selectedPercentage: 58,
+      captainSelectedPercentage: 17,
+      sessions: [LiveSessionScore(sessionName: 'Carrera', points: 37)],
+    ),
+    LiveAssetScore(
+      assetId: 'ferrari',
+      assetType: FantasyAssetType.constructor,
+      displayName: 'Ferrari',
+      points: 69,
+      projectedPoints: 54,
+      selectedPercentage: 62,
+      captainSelectedPercentage: 0,
+      sessions: [LiveSessionScore(sessionName: 'Carrera', points: 69)],
+    ),
+  ],
+);
+
+class _LeagueAuth extends FantasyAuthService {
+  _LeagueAuth() : super(Dio(), loginBaseUrl: 'https://example.test');
+  @override
+  Future<String?> readStoredToken() async => null;
+  @override
+  Future<String?> readSessionSnapshot() async => jsonEncode({
+    'gameDay': 2,
+    'leagues': {
+      'leagues': [
+        {
+          'league_id': 'review-league',
+          'name': 'GP de prueba',
+          'league_type': 'private',
+        },
+      ],
+    },
+    'leaderboards': {
+      'review-league': {
+        'memRank': [
+          {
+            'userGuid': 'review-user',
+            'teamno': 1,
+            'teamName': 'Equipo local',
+            'ovRank': 2,
+            'ovPoints': 70,
+            'gdPoints': 40,
+          },
+          {
+            'userGuid': 'rival-user',
+            'teamno': 1,
+            'teamName': 'Equipo rival',
+            'ovRank': 1,
+            'ovPoints': 75,
+            'gdPoints': 30,
+          },
+        ],
+      },
+    },
+    'leagueEvents': [
+      {'gameDayId': 1, 'label': 'GP 1'},
+      {'gameDayId': 2, 'label': 'GP 2'},
+    ],
+    'leagueHistory': {
+      'review-league': {
+        '1': {
+          'memRank': [
+            {
+              'userGuid': 'review-user',
+              'teamno': 1,
+              'teamName': 'Equipo local',
+              'gdRank': 2,
+              'gdPoints': 30,
+              'ovPoints': 30,
+            },
+            {
+              'userGuid': 'rival-user',
+              'teamno': 1,
+              'teamName': 'Equipo rival',
+              'gdRank': 1,
+              'gdPoints': 40,
+              'ovPoints': 40,
+            },
+          ],
+        },
+        '2': {
+          'memRank': [
+            {
+              'userGuid': 'review-user',
+              'teamno': 1,
+              'teamName': 'Equipo local',
+              'gdRank': 1,
+              'gdPoints': 40,
+              'ovPoints': 70,
+            },
+            {
+              'userGuid': 'rival-user',
+              'teamno': 1,
+              'teamName': 'Equipo rival',
+              'gdRank': 2,
+              'gdPoints': 30,
+              'ovPoints': 70,
+            },
+          ],
+        },
+      },
+    },
+    'leagueTeamDetails': {
+      'review-league': {
+        'review-user:1': {
+          'gameDay': 2,
+          'Data': {
+            'Value': {
+              'userTeam': [
+                {
+                  'playerid': [
+                    {'playerid': 44, 'iscaptain': true},
+                    {'playerid': 101},
+                  ],
+                },
+              ],
+            },
+          },
+        },
+      },
+    },
+  });
+}
+
+const _leagueDemoAssets = <Map<String, dynamic>>[
+  {
+    'id': 44,
+    'canonical_id': 'leclerc',
+    'display_name': 'Charles Leclerc',
+    'position': 'DRIVER',
+    'round': 2,
+    'GamedayPoints': 20,
+  },
+  {
+    'id': 101,
+    'canonical_id': 'ferrari',
+    'display_name': 'Ferrari',
+    'position': 'CONSTRUCTOR',
+    'is_constructor': true,
+    'round': 2,
+    'GamedayPoints': 20,
+  },
+];
+
+void main() {
+  setUpAll(() async {
+    await initializeDateFormatting('es');
+    await loadBundledDesignFonts();
+  });
+  setUp(() {
+    SharedPreferences.setMockInitialValues({'app_locale': 'es'});
+    GoogleFonts.config.allowRuntimeFetching = false;
+  });
+
+  testWidgets('Circuito: agenda, mapa con cero frente a dato ausente', (
+    tester,
+  ) async {
+    final race = Race(
+      season: 2026,
+      round: 1,
+      raceName: 'Bahrain Grand Prix',
+      circuitId: 'bahrain',
+      circuitName: 'Bahrain International Circuit',
+      country: 'Bahrain',
+      date: DateTime(2026, 3, 8, 18),
+    );
+    final rounds = [
+      race,
+      Race(
+        season: 2026,
+        round: 2,
+        raceName: 'Saudi Arabian Grand Prix',
+        circuitId: 'jeddah',
+        circuitName: 'Jeddah Corniche Circuit',
+        country: 'Saudi Arabia',
+        date: DateTime(2026, 3, 15, 20),
+      ),
+    ];
+    final drivers = List.generate(
+      22,
+      (i) => FantasyAssetInfo(
+        id: 'driver-${i + 1}',
+        name: 'Driver ${i + 1}',
+        teamName: 'Team',
+        position: i + 1,
+        seasonPoints: 0,
+        wins: 0,
+        priceMillions: 15,
+        expectedPoints: 0,
+        kind: FantasyAssetKind.driver,
+      ),
+    );
+    AppColors.brightness = Brightness.dark;
+    setGalleryViewport(tester);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          selectedRaceProvider.overrideWith((ref) async => race),
+          circuitCalendarProvider.overrideWith(
+            (ref) async => CircuitCached(rounds, isStale: false),
+          ),
+          fantasyAssetNameProvider.overrideWith(
+            (ref) async => {for (final driver in drivers) driver.id: driver},
+          ),
+          fantasyConstructorAssetInfoProvider.overrideWith((ref) async => []),
+          weekendDataProvider.overrideWith((ref) async => const WeekendData()),
+          driverPredictionsProvider.overrideWith((ref) async => []),
+          planningDriverPredictionsProvider.overrideWith(
+            (ref, key) async => [],
+          ),
+          championshipPointsProvider.overrideWith(
+            (ref) async => const CircuitCached([
+              ChampionshipRoundPoints(
+                round: 1,
+                drivers: {'driver-1': 0},
+                constructors: {},
+              ),
+              ChampionshipRoundPoints(round: 2, drivers: {}, constructors: {}),
+            ], isStale: false),
+          ),
+          circuitWinnersProvider.overrideWith(
+            (ref, id) async =>
+                const CircuitCached(<CircuitRaceSummary>[], isStale: false),
+          ),
+          officialRaceResultsProvider.overrideWith(
+            (ref, key) async => const CircuitCached([], isStale: false),
+          ),
+        ],
+        child: MaterialApp(
+          theme: buildAppTheme(),
+          home: const RepaintBoundary(
+            key: Key('review-capture'),
+            child: Scaffold(body: CircuitScreen()),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    await captureReviewImage(tester, 'circuit-01-agenda-dark-360.png');
+
+    final scroll = find
+        .descendant(
+          of: find.byType(CircuitScreen),
+          matching: find.byType(Scrollable),
+        )
+        .first;
+    await tester.scrollUntilVisible(
+      find.bySemanticsLabel(RegExp('Driver 22')),
+      260,
+      scrollable: scroll,
+    );
+    expect(
+      find.byTooltip('Driver 1, GP R1: 0 puntos oficiales'),
+      findsOneWidget,
+    );
+    expect(
+      find.byTooltip('Driver 1, GP R2: sin dato publicado'),
+      findsOneWidget,
+    );
+    await captureReviewImage(tester, 'circuit-02-heatmap-dark-360.png');
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Historial: estado vacío', (tester) async {
+    AppColors.brightness = Brightness.light;
+    setGalleryViewport(tester, size: const Size(360, 900));
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          advisorHistoryProvider.overrideWith(_StoredHistory.new),
+          advisorResultsProvider.overrideWith((ref) async => []),
+          personalHistoryProvider.overrideWith((ref) async => []),
+          fantasyAssetNameProvider.overrideWith((ref) async => const {}),
+        ],
+        child: MaterialApp(
+          theme: buildAppTheme(),
+          home: const RepaintBoundary(
+            key: Key('review-capture'),
+            child: Scaffold(body: HistoryScreen()),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Todavía no hay capturas'), findsOneWidget);
+    await captureReviewImage(tester, 'history-01-empty-light-360.png');
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Historial: captura realista expandida en tema oscuro', (
+    tester,
+  ) async {
+    AppColors.brightness = Brightness.dark;
+    setGalleryViewport(tester, size: const Size(360, 900));
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          advisorHistoryProvider.overrideWith(_SavedHistory.new),
+          advisorResultsProvider.overrideWith(
+            (ref) async => [
+              AdvisorHistoryRound(_SavedHistory.capture, null, 0),
+            ],
+          ),
+          personalHistoryProvider.overrideWith((ref) async => []),
+          fantasyAssetNameProvider.overrideWith((ref) async => const {}),
+        ],
+        child: MaterialApp(
+          theme: buildAppTheme(),
+          home: const RepaintBoundary(
+            key: Key('review-capture'),
+            child: Scaffold(body: HistoryScreen()),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final header = find.text('2026 · Australian Grand Prix');
+    await tester.ensureVisible(header);
+    await tester.tap(header);
+    await tester.pumpAndSettle();
+    expect(find.text('Proyección'), findsOneWidget);
+    expect(find.textContaining('160.5'), findsOneWidget);
+    await captureReviewImage(tester, 'history-02-expanded-dark-360.png');
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Ajustes: recordatorios, idioma y diagnóstico a texto 1.3x', (
+    tester,
+  ) async {
+    AppColors.brightness = Brightness.dark;
+    SharedPreferences.setMockInitialValues({
+      'app_locale': 'es',
+      'local_diagnostics_data_v1': jsonEncode({
+        'counts': {'summary': 4, 'analysis': 7, 'circuit': 2},
+        'seconds': {'summary': 930, 'analysis': 1410, 'circuit': 280},
+        'errors': [
+          {
+            'at': '2026-03-08T19:15:00.000Z',
+            'source': 'sync',
+            'message': 'Conexión de prueba no disponible',
+          },
+        ],
+      }),
+    });
+    setGalleryViewport(tester, size: const Size(360, 940), textScale: 1.3);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          liveFantasyProvider.overrideWith(
+            (ref) => Stream.value(
+              LiveFantasySnapshot(
+                season: 2026,
+                round: 1,
+                meetingName: 'Bahrain Grand Prix',
+                sessionName: 'Carrera',
+                isLive: false,
+                isLocked: true,
+                updatedAt: DateTime(2026, 3, 8),
+                deadline: DateTime.now().add(const Duration(days: 3, hours: 3)),
+                assets: const [],
+              ),
+            ),
+          ),
+          syncControllerProvider.overrideWith(_OfflineSync.new),
+          alertSettingsProvider.overrideWith(_NoReminders.new),
+        ],
+        child: MaterialApp(
+          theme: buildAppTheme(),
+          home: const RepaintBoundary(
+            key: Key('review-capture'),
+            child: SettingsScreen(),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final settingsList = find
+        .descendant(
+          of: find.byType(SettingsScreen),
+          matching: find.byType(Scrollable),
+        )
+        .first;
+    await captureReviewImage(
+      tester,
+      'settings-03-appearance-language-dark-360-text-130.png',
+    );
+    await tester.scrollUntilVisible(
+      find.text('Avisarme antes del cierre oficial'),
+      280,
+      scrollable: settingsList,
+    );
+    await captureReviewImage(
+      tester,
+      'settings-01-reminders-dark-360-text-130.png',
+    );
+    await tester.scrollUntilVisible(
+      find.text('Guardar uso y errores en este dispositivo'),
+      280,
+      scrollable: settingsList,
+    );
+    await tester.tap(find.text('Guardar uso y errores en este dispositivo'));
+    await tester.pumpAndSettle();
+    await captureReviewImage(
+      tester,
+      'settings-02-diagnostics-dark-360-text-130.png',
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Análisis: carga y estado sin resultados en tema claro', (
+    tester,
+  ) async {
+    AppColors.brightness = Brightness.light;
+    setGalleryViewport(tester, size: const Size(360, 820));
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          driverPredictionsProvider.overrideWith((ref) async => []),
+          engineConstructorPredictionsProvider.overrideWith((ref) async => []),
+          fantasyAssetNameProvider.overrideWith((ref) async => const {}),
+          weekendDataProvider.overrideWith((ref) async => const WeekendData()),
+        ],
+        child: MaterialApp(
+          theme: buildAppTheme(),
+          home: const RepaintBoundary(
+            key: Key('review-capture'),
+            child: Scaffold(body: PredictionsScreen()),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await captureReviewImage(tester, 'analysis-01-no-results-light-360.png');
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Análisis: ranking poblado con desglose expandido', (
+    tester,
+  ) async {
+    AppColors.brightness = Brightness.dark;
+    setGalleryViewport(tester, size: const Size(360, 900));
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: _populatedOverrides(),
+        child: MaterialApp(
+          theme: buildAppTheme(),
+          home: const RepaintBoundary(
+            key: Key('review-capture'),
+            child: Scaffold(body: PredictionsScreen()),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final leclerc = find.bySemanticsLabel(RegExp('Charles Leclerc'));
+    await tester.ensureVisible(leclerc);
+    await tester.tap(leclerc);
+    await tester.pumpAndSettle();
+    expect(
+      find.text('APORTACIÓN DE CADA FACETA · ESCALA 0–100'),
+      findsOneWidget,
+    );
+    await captureReviewImage(tester, 'analysis-02-expanded-dark-360.png');
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Acceso: formulario experimental desplegado en tema claro', (
+    tester,
+  ) async {
+    AppColors.brightness = Brightness.light;
+    setGalleryViewport(tester, size: const Size(360, 840));
+    await tester.pumpWidget(
+      ProviderScope(
+        child: MaterialApp(
+          theme: buildAppTheme(),
+          home: const RepaintBoundary(
+            key: Key('review-capture'),
+            child: FantasyLoginScreen(),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Mostrar acceso directo experimental'));
+    await tester.pumpAndSettle();
+    await captureReviewImage(tester, 'login-01-direct-form-light-360.png');
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Entrada manual: disponibilidad vacía en tema oscuro', (
+    tester,
+  ) async {
+    AppColors.brightness = Brightness.dark;
+    setGalleryViewport(tester, size: const Size(360, 820));
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          driverPredictionsProvider.overrideWith((ref) async => []),
+          constructorPredictionsProvider.overrideWith((ref) async => []),
+          fantasyAssetNameProvider.overrideWith((ref) async => const {}),
+        ],
+        child: MaterialApp(
+          theme: buildAppTheme(),
+          home: const RepaintBoundary(
+            key: Key('review-capture'),
+            child: ManualTeamEntryScreen(),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await captureReviewImage(tester, 'manual-team-01-empty-dark-360.png');
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Entrada manual: catálogo y proyecciones de activos', (
+    tester,
+  ) async {
+    AppColors.brightness = Brightness.light;
+    setGalleryViewport(tester, size: const Size(360, 900));
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: _populatedOverrides(),
+        child: MaterialApp(
+          theme: buildAppTheme(),
+          home: const RepaintBoundary(
+            key: Key('review-capture'),
+            child: ManualTeamEntryScreen(),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('LECLERC'), findsOneWidget);
+    await captureReviewImage(tester, 'manual-team-02-populated-light-360.png');
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Liga: clasificación con datos guardados de prueba', (
+    tester,
+  ) async {
+    AppColors.brightness = Brightness.dark;
+    setGalleryViewport(tester, size: const Size(360, 900));
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          leagueCurrentBoardProvider('review-league').overrideWith(
+            (ref) async => {
+              'memRank': [
+                {
+                  'userGuid': 'review-user',
+                  'teamno': 1,
+                  'teamName': 'Equipo local',
+                  'ovRank': 2,
+                  'ovPoints': 70,
+                  'gdPoints': 40,
+                },
+                {
+                  'userGuid': 'rival-user',
+                  'teamno': 1,
+                  'teamName': 'Equipo rival',
+                  'ovRank': 1,
+                  'ovPoints': 75,
+                  'gdPoints': 30,
+                },
+              ],
+            },
+          ),
+          fantasyAuthServiceProvider.overrideWithValue(_LeagueAuth()),
+          myTeamProvider.overrideWith(_NoTeam.new),
+          leagueWeekendAssetsProvider(
+            2,
+          ).overrideWith((ref) async => _leagueDemoAssets),
+          liveFantasyProvider.overrideWith(
+            (ref) => Stream.value(
+              LiveFantasySnapshot(
+                season: 2026,
+                round: 2,
+                meetingName: 'GP2',
+                sessionName: 'Carrera',
+                isLive: false,
+                isLocked: true,
+                updatedAt: DateTime(2026),
+                assets: const [],
+              ),
+            ),
+          ),
+        ],
+        child: MaterialApp(
+          theme: buildAppTheme(),
+          home: const RepaintBoundary(
+            key: Key('review-capture'),
+            child: Scaffold(body: LeagueScreen()),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Equipo local'), findsWidgets);
+    await captureReviewImage(tester, 'league-01-current-board-dark-360.png');
+    final leagueList = find
+        .descendant(
+          of: find.byType(LeagueScreen),
+          matching: find.byType(Scrollable),
+        )
+        .first;
+    final localTeam = find.text('Equipo local').first;
+    await tester.ensureVisible(localTeam);
+    await tester.tap(localTeam);
+    await tester.pumpAndSettle();
+    expect(find.text('PUNTOS DEL FIN DE SEMANA · GP 2'), findsOneWidget);
+    await captureReviewImage(
+      tester,
+      'league-02-team-details-expanded-dark-360.png',
+    );
+    await tester.scrollUntilVisible(
+      find.text('Puntos de Fantasy'),
+      320,
+      scrollable: leagueList,
+    );
+    await captureReviewImage(tester, 'league-03-two-gp-chart-dark-360.png');
+    await tester.scrollUntilVisible(
+      find.text('MEDALLERO'),
+      320,
+      scrollable: leagueList,
+    );
+    await captureReviewImage(tester, 'league-04-two-gp-medals-dark-360.png');
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Resumen: GP seleccionado, predicciones y señales de liga', (
+    tester,
+  ) async {
+    AppColors.brightness = Brightness.light;
+    setGalleryViewport(tester, size: const Size(360, 900));
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          ..._populatedOverrides(),
+          pricesAreEstimatedProvider.overrideWith((ref) async => false),
+          homeInsightsProvider.overrideWith(
+            (ref) async => HomeInsights(
+              completedRace: _demoRace,
+              officialClassificationAvailable: true,
+              leagueName: 'Liga de prueba',
+              leagueEventLabel: 'GP Bahrain',
+              bestDriverPick: const HomeDriverPick(
+                name: 'Charles Leclerc',
+                points: 42,
+              ),
+              worstDriverPick: const HomeDriverPick(
+                name: 'Oscar Piastri',
+                points: 12,
+              ),
+              driverPicksAvailable: true,
+              teamsWithScoredDriverPicks: 8,
+              leagueTeamCount: 10,
+              leagueRows: const [
+                HomeLeagueRoundRow(
+                  name: 'Equipo local',
+                  points: 142,
+                  position: 1,
+                  isCurrentUser: true,
+                ),
+                HomeLeagueRoundRow(
+                  name: 'Equipo rival',
+                  points: 128,
+                  position: 2,
+                  isCurrentUser: false,
+                ),
+              ],
+            ),
+          ),
+        ],
+        child: MaterialApp(
+          theme: buildAppTheme(),
+          home: const RepaintBoundary(
+            key: Key('review-capture'),
+            child: RootShell(),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Bahrain Grand Prix'), findsWidgets);
+    await captureReviewImage(tester, 'home-01-populated-light-360.png');
+    final homeList = find
+        .descendant(
+          of: find.byType(RootShell),
+          matching: find.byType(Scrollable),
+        )
+        .first;
+    await tester.scrollUntilVisible(
+      find.text('PICKS DEL GP'),
+      280,
+      scrollable: homeList,
+    );
+    await captureReviewImage(tester, 'home-02-picks-light-360.png');
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Mi equipo: alineación guardada completa 5+2', (tester) async {
+    AppColors.brightness = Brightness.dark;
+    setGalleryViewport(tester, size: const Size(360, 1000));
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          ..._populatedOverrides(),
+          teamDecisionCenterProvider.overrideWith(
+            (ref) async => _demoDecisionCenter,
+          ),
+        ],
+        child: MaterialApp(
+          theme: buildAppTheme(),
+          home: const RepaintBoundary(
+            key: Key('review-capture'),
+            child: Scaffold(body: MyTeamScreen()),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('5/5'), findsWidgets);
+    expect(find.text('2/2'), findsWidgets);
+    await captureReviewImage(tester, 'team-01-saved-5-plus-2-dark-360.png');
+    final teamList = find
+        .descendant(
+          of: find.byType(MyTeamScreen),
+          matching: find.byType(Scrollable),
+        )
+        .first;
+    await tester.scrollUntilVisible(
+      find.text('1 cambio'),
+      280,
+      scrollable: teamList,
+    );
+    final oneChangeCard = find
+        .ancestor(of: find.text('1 cambio'), matching: find.byType(RefCard))
+        .first;
+    await tester.ensureVisible(oneChangeCard);
+    await tester.pumpAndSettle();
+    await captureReviewImage(tester, 'team-02-decision-center-dark-360.png');
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Equipo ideal: propuesta óptima con 7 activos', (tester) async {
+    AppColors.brightness = Brightness.light;
+    setGalleryViewport(tester, size: const Size(360, 1000));
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          ..._populatedOverrides(),
+          optimalTeamProvider(
+            TeamPriority.balanced,
+          ).overrideWith((ref) async => _demoCombo),
+        ],
+        child: MaterialApp(
+          theme: buildAppTheme(),
+          home: const RepaintBoundary(
+            key: Key('review-capture'),
+            child: Scaffold(body: IdealScreen()),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.textContaining('7/7'), findsOneWidget);
+    await captureReviewImage(tester, 'ideal-01-optimal-team-light-360.png');
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Mercado: previsión con movimiento oficial publicado', (
+    tester,
+  ) async {
+    AppColors.brightness = Brightness.dark;
+    setGalleryViewport(tester, size: const Size(360, 900));
+    const forecast = PriceForecast(
+      assetId: 'leclerc',
+      currentPriceMillions: 26.4,
+      expectedPoints: 31,
+      previousPoints: [28, 35],
+      projectedAveragePpm: 6.1,
+      projectedDeltaMillions: .2,
+      requiredForGood: 25,
+      requiredForGreat: 34,
+      bandProbabilities: [
+        PriceBandProbability(
+          band: PricePerformanceBand.terrible,
+          probability: .08,
+          priceDeltaMillions: -.2,
+        ),
+        PriceBandProbability(
+          band: PricePerformanceBand.poor,
+          probability: .22,
+          priceDeltaMillions: -.1,
+        ),
+        PriceBandProbability(
+          band: PricePerformanceBand.good,
+          probability: .46,
+          priceDeltaMillions: .1,
+        ),
+        PriceBandProbability(
+          band: PricePerformanceBand.great,
+          probability: .24,
+          priceDeltaMillions: .2,
+        ),
+      ],
+      hasOfficialHistory: true,
+    );
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          ..._populatedOverrides(),
+          priceForecastsProvider.overrideWith((ref) async => [forecast]),
+          publishedPriceMovementsProvider.overrideWith(
+            (ref) async => const {
+              'leclerc': PublishedPriceMovement(
+                season: 2026,
+                fromRound: 1,
+                toRound: 2,
+                previousPriceMillions: 15.2,
+                currentPriceMillions: 15.4,
+              ),
+            },
+          ),
+        ],
+        child: MaterialApp(
+          theme: buildAppTheme(),
+          home: const RepaintBoundary(
+            key: Key('review-capture'),
+            child: Scaffold(body: MarketScreen()),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.bySemanticsLabel(RegExp('Charles Leclerc')), findsOneWidget);
+    await captureReviewImage(tester, 'market-01-official-price-dark-360.png');
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Plan: horizonte de tres GP con equipo y cambios', (
+    tester,
+  ) async {
+    AppColors.brightness = Brightness.light;
+    setGalleryViewport(tester, size: const Size(360, 760));
+    final plannedRounds = [
+      for (var index = 0; index < _demoRaces.length; index++)
+        PlannedRound(
+          projection: RoundProjection(
+            season: 2026,
+            round: _demoRaces[index].round,
+            raceName: _demoRaces[index].raceName,
+            hasSprint: index == 1,
+            drivers: _demoPredictions,
+            constructors: _demoConstructorPredictions,
+          ),
+          driverIds: _demoTeam.driverIds,
+          constructorIds: _demoTeam.constructorIds,
+          transfersOut: index == 1 ? const ['hamilton'] : const [],
+          transfersIn: index == 1 ? const ['russell'] : const [],
+          transferPenalty: 0,
+          boostedDriverId: 'leclerc',
+          expectedPoints: 118.5 - index * 4,
+          projectedTeamValueMillions: 96.2 + index * .2,
+          projectedPriceGainMillions: .4 - index * .1,
+        ),
+    ];
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          ..._populatedOverrides(),
+          strategyPlanProvider.overrideWith(
+            (ref) async => MultiRoundPlan(
+              rounds: plannedRounds,
+              totalExpectedPoints: 343.5,
+              totalProjectedPriceGainMillions: .6,
+            ),
+          ),
+          chipAdviceProvider.overrideWith((ref) async => const []),
+          latestDecisionReviewProvider.overrideWith(
+            (ref) async => const DecisionReview(
+              season: 2026,
+              round: 1,
+              raceName: 'Bahrain Grand Prix',
+              teamPoints: 115,
+              optimalPoints: 132,
+              missedPoints: 17,
+              boostImpact: 24,
+              bestAssetId: 'leclerc',
+              bestAssetPoints: 42,
+              worstAssetId: 'piastri',
+              worstAssetPoints: 12,
+            ),
+          ),
+        ],
+        child: MaterialApp(
+          theme: buildAppTheme(),
+          home: const RepaintBoundary(
+            key: Key('review-capture'),
+            child: Scaffold(body: StrategyScreen()),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Australian Grand Prix'), findsOneWidget);
+    await captureReviewImage(tester, 'plan-01-first-round-light-360.png');
+    final list = find
+        .descendant(
+          of: find.byType(StrategyScreen),
+          matching: find.byType(Scrollable),
+        )
+        .first;
+    await tester.scrollUntilVisible(
+      find.text('GP 3 · 2026'),
+      300,
+      scrollable: list,
+    );
+    await tester.pumpAndSettle();
+    expect(
+      tester.getTopLeft(find.text('GP 3 · 2026')).dy,
+      greaterThanOrEqualTo(0),
+    );
+    await captureReviewImage(tester, 'plan-02-third-round-light-360.png');
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Directo: sesión en curso con activos propios y rivales', (
+    tester,
+  ) async {
+    AppColors.brightness = Brightness.dark;
+    setGalleryViewport(tester, size: const Size(360, 920));
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: _populatedOverrides(),
+        child: MaterialApp(
+          theme: buildAppTheme(),
+          home: const RepaintBoundary(
+            key: Key('review-capture'),
+            child: Scaffold(body: LiveScreen()),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Bahrain Grand Prix'), findsOneWidget);
+    await captureReviewImage(tester, 'live-01-active-session-dark-360.png');
+    expect(tester.takeException(), isNull);
+  });
+}
+
+class _OfflineSync extends SyncController {
+  @override
+  SyncState build() => SyncState(lastSync: DateTime(2026, 3, 1));
+}
+
+class _NoReminders extends AlertSettingsNotifier {
+  @override
+  Future<AlertPreferences> build() async => const AlertPreferences();
+}

@@ -5,9 +5,10 @@ import 'package:intl/intl.dart';
 import '../../../core/app_providers.dart';
 import '../../../core/fantasy_standings_provider.dart';
 import '../../../core/home_insights_provider.dart';
-import '../../../core/team_colors.dart';
+import '../../../core/f1_visual_identity.dart';
 import '../../../core/theme.dart';
 import '../../../domain/models/race.dart';
+import '../../widgets/racing_identity_badge.dart';
 import '../../widgets/ref_widgets.dart';
 import 'countdown_widget.dart';
 
@@ -32,14 +33,14 @@ class HomeScreen extends ConsumerWidget {
     final homeInsights = ref.watch(homeInsightsProvider);
 
     return RefreshIndicator(
-      color: AppColors.lime,
+      color: AppColors.ink,
       onRefresh: () async {
         ref.invalidate(weekendDataProvider);
         ref.invalidate(homeInsightsProvider);
         await ref.read(syncControllerProvider.notifier).syncNow();
       },
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(14, 14, 14, 24),
+        padding: AppSpacing.screen,
         children: [
           HeroCard(
             child: Column(
@@ -47,7 +48,7 @@ class HomeScreen extends ConsumerWidget {
               children: [
                 const Kicker('F1 Fantasy'),
                 const SizedBox(height: 6),
-                Text('Resumen', style: AppText.syne(34)),
+                Text('RESUMEN', style: AppText.syne(34)),
                 const SizedBox(height: 4),
                 Text(
                   'Elige temporada y Gran Premio para analizar.',
@@ -86,7 +87,7 @@ class HomeScreen extends ConsumerWidget {
                 raceAsync.when(
                   data: (race) => race == null
                       ? Text(
-                          'Sin calendario todavia. Desliza para sincronizar.',
+                          'Sin calendario todavía. Desliza para sincronizar.',
                           style: AppText.body(
                             12,
                             color: AppColors.textTertiary,
@@ -98,7 +99,7 @@ class HomeScreen extends ConsumerWidget {
                       padding: const EdgeInsets.all(12),
                       child: CircularProgressIndicator(
                         strokeWidth: 2,
-                        color: AppColors.lime,
+                        color: AppColors.ink,
                       ),
                     ),
                   ),
@@ -130,13 +131,11 @@ class HomeScreen extends ConsumerWidget {
           ],
           const SizedBox(height: 16),
           SectionHead(
-            kicker: 'Recomendacion',
+            kicker: 'Recomendación',
             title: 'Picks del GP',
             trailing: TagChip(
               weekend?.stageLabel ?? 'PRE-FINDE',
-              color: (weekend?.isEmpty ?? true)
-                  ? AppColors.textSecondary
-                  : AppColors.cyan,
+              color: AppColors.textSecondary,
             ),
           ),
           const SizedBox(height: 10),
@@ -144,13 +143,22 @@ class HomeScreen extends ConsumerWidget {
             data: (preds) {
               if (preds.isEmpty) {
                 return Text(
-                  'Aun no hay datos suficientes para predecir.',
+                  'Aún no hay datos suficientes para predecir.',
                   style: AppText.body(12, color: AppColors.textTertiary),
                 );
               }
               final catalog = catalogAsync.valueOrNull ?? const {};
               String nameOf(String id) => catalog[id]?.name ?? prettifyId(id);
               String teamOf(String id) => catalog[id]?.teamName ?? '';
+              F1VisualIdentity identityOf(
+                String id, {
+                bool constructor = false,
+              }) => visualIdentityFor(
+                id,
+                name: nameOf(id),
+                teamName: teamOf(id),
+                isConstructor: constructor,
+              );
 
               final byPoints = [...preds]
                 ..sort((a, b) => b.expectedPoints.compareTo(a.expectedPoints));
@@ -167,7 +175,9 @@ class HomeScreen extends ConsumerWidget {
               final captain = byWin.first;
               final value = byValue.first;
               final avoid = expensive.isEmpty ? byPoints.last : expensive.first;
-              final topConstructor = constructorsAsync.valueOrNull?.firstOrNull;
+              final constructorPredictions = [...?constructorsAsync.valueOrNull]
+                ..sort((a, b) => b.expectedPoints.compareTo(a.expectedPoints));
+              final topConstructor = constructorPredictions.firstOrNull;
 
               return Column(
                 children: [
@@ -176,7 +186,8 @@ class HomeScreen extends ConsumerWidget {
                       Expanded(
                         child: RecCard(
                           tag: 'Pick',
-                          color: AppColors.lime,
+                          color: AppColors.textSecondary,
+                          identity: identityOf(pick.assetId),
                           name: nameOf(pick.assetId),
                           subtitle: teamOf(pick.assetId),
                           score: pick.expectedPoints.toStringAsFixed(1),
@@ -185,8 +196,9 @@ class HomeScreen extends ConsumerWidget {
                       const SizedBox(width: 12),
                       Expanded(
                         child: RecCard(
-                          tag: 'Capitan x2',
-                          color: AppColors.cyan,
+                          tag: 'Capitán x2',
+                          color: AppColors.textSecondary,
+                          identity: identityOf(captain.assetId),
                           name: nameOf(captain.assetId),
                           subtitle:
                               '${(captain.winProbability * 100).toStringAsFixed(0)}% victoria',
@@ -201,7 +213,8 @@ class HomeScreen extends ConsumerWidget {
                       Expanded(
                         child: RecCard(
                           tag: 'Valor',
-                          color: AppColors.violet,
+                          color: AppColors.textSecondary,
+                          identity: identityOf(value.assetId),
                           name: nameOf(value.assetId),
                           subtitle:
                               '${value.pointsPerValue.toStringAsFixed(2)} pts/M · ${value.priceMillions.toStringAsFixed(1)} M',
@@ -212,7 +225,8 @@ class HomeScreen extends ConsumerWidget {
                       Expanded(
                         child: RecCard(
                           tag: 'Evitar',
-                          color: AppColors.error,
+                          color: AppColors.textSecondary,
+                          identity: identityOf(avoid.assetId),
                           name: nameOf(avoid.assetId),
                           subtitle:
                               '${avoid.pointsPerValue.toStringAsFixed(2)} pts/M · ${avoid.priceMillions.toStringAsFixed(1)} M',
@@ -225,7 +239,11 @@ class HomeScreen extends ConsumerWidget {
                     const SizedBox(height: 12),
                     RecCard(
                       tag: 'Constructor top',
-                      color: AppColors.orange,
+                      color: AppColors.textSecondary,
+                      identity: identityOf(
+                        topConstructor.assetId,
+                        constructor: true,
+                      ),
                       name: nameOf(topConstructor.assetId),
                       subtitle:
                           '${topConstructor.priceMillions.toStringAsFixed(1)} M · ${topConstructor.pointsPerValue.toStringAsFixed(2)} pts/M',
@@ -240,7 +258,7 @@ class HomeScreen extends ConsumerWidget {
                 padding: const EdgeInsets.all(20),
                 child: CircularProgressIndicator(
                   strokeWidth: 2,
-                  color: AppColors.lime,
+                  color: AppColors.ink,
                 ),
               ),
             ),
@@ -292,31 +310,52 @@ class _LatestLeagueInsights extends StatelessWidget {
             if (race == null || !summary.officialClassificationAvailable)
               Text(
                 'Todavía no hay una clasificación oficial guardada.',
-                style: AppText.body(11.5, color: AppColors.textTertiary),
+                style: AppText.body(12, color: AppColors.textTertiary),
               )
             else ...[
               Text(
                 'R${race.round} · ${race.circuitName}',
-                style: AppText.body(11.5, color: AppColors.textSecondary),
+                style: AppText.body(12, color: AppColors.textSecondary),
               ),
               const SizedBox(height: 7),
               Text(
                 'ESTADO DE CLASIFICACIÓN OFICIAL',
-                style: AppText.mono(8.5, color: AppColors.textTertiary),
+                style: AppText.body(12, color: AppColors.textTertiary),
               ),
               const SizedBox(height: 4),
               if (summary.disqualifiedDrivers.isEmpty)
                 Text(
                   'El feed consultado no informa de pilotos descalificados o excluidos.',
-                  style: AppText.body(10.5, color: AppColors.textSecondary),
+                  style: AppText.body(12, color: AppColors.textSecondary),
                 )
               else
                 for (final result in summary.disqualifiedDrivers)
                   Padding(
                     padding: const EdgeInsets.only(bottom: 3),
-                    child: Text(
-                      '${catalog[result.driverId]?.name ?? prettifyId(result.driverId)} · ${result.status}',
-                      style: AppText.body(10.5, color: AppColors.warning),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: RacingIdentityBadge(
+                            identity: visualIdentityFor(
+                              result.driverId,
+                              name:
+                                  catalog[result.driverId]?.name ??
+                                  prettifyId(result.driverId),
+                              teamName: catalog[result.driverId]?.teamName,
+                            ),
+                            compact: true,
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Flexible(
+                          child: Text(
+                            result.status,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppText.body(12, color: AppColors.warning),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
             ],
@@ -324,13 +363,13 @@ class _LatestLeagueInsights extends StatelessWidget {
             if (summary.leagueName == null)
               Text(
                 'Sin una liga privada capturada. Inicia sesión en “Tu liga” para consultar tus picks.',
-                style: AppText.body(10.5, color: AppColors.textTertiary),
+                style: AppText.body(12, color: AppColors.textTertiary),
               )
             else ...[
               Text(
                 'PICKS DE ${summary.leagueName!.toUpperCase()}'
                 '${summary.leagueEventLabel == null ? '' : ' · ${summary.leagueEventLabel}'}',
-                style: AppText.mono(8.5, color: AppColors.textTertiary),
+                style: AppText.body(12, color: AppColors.textTertiary),
               ),
               const SizedBox(height: 5),
               if (!summary.driverPicksAvailable)
@@ -338,13 +377,13 @@ class _LatestLeagueInsights extends StatelessWidget {
                   summary.leagueAvailabilityMessage ??
                       'Alineaciones o puntos oficiales no disponibles en la captura'
                           '${summary.leagueTeamCount > 0 ? ' (${summary.teamsWithScoredDriverPicks}/${summary.leagueTeamCount} equipos con detalle)' : ''}.',
-                  style: AppText.body(10.5, color: AppColors.textTertiary),
+                  style: AppText.body(12, color: AppColors.textTertiary),
                 )
               else ...[
                 Text(
                   'Mejores y menores puntuaciones entre los pilotos elegidos · '
                   '${summary.teamsWithScoredDriverPicks}/${summary.leagueTeamCount} equipos con detalle',
-                  style: AppText.body(9.5, color: AppColors.textTertiary),
+                  style: AppText.body(12, color: AppColors.textTertiary),
                 ),
                 const SizedBox(height: 6),
                 Row(
@@ -353,7 +392,6 @@ class _LatestLeagueInsights extends StatelessWidget {
                       child: _DriverPickTile(
                         label: 'Mejor piloto',
                         pick: summary.bestDriverPick!,
-                        color: AppColors.lime,
                       ),
                     ),
                     const SizedBox(width: 8),
@@ -361,7 +399,6 @@ class _LatestLeagueInsights extends StatelessWidget {
                       child: _DriverPickTile(
                         label: 'Menor puntuación',
                         pick: summary.worstDriverPick!,
-                        color: AppColors.textSecondary,
                       ),
                     ),
                   ],
@@ -372,7 +409,7 @@ class _LatestLeagueInsights extends StatelessWidget {
               const SizedBox(height: 12),
               Text(
                 'PUNTOS Y POSICIÓN DE LA JORNADA',
-                style: AppText.mono(8.5, color: AppColors.textTertiary),
+                style: AppText.body(12, color: AppColors.textTertiary),
               ),
               const SizedBox(height: 5),
               for (final row in summary.leagueRows) _LeagueRoundLine(row: row),
@@ -391,7 +428,7 @@ class _LeagueRoundLine extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = row.isCurrentUser ? AppColors.lime : AppColors.textSecondary;
+    final color = row.isCurrentUser ? AppColors.ink : AppColors.textSecondary;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 3),
       child: Row(
@@ -400,7 +437,7 @@ class _LeagueRoundLine extends StatelessWidget {
             width: 28,
             child: Text(
               row.position == null ? '—' : '${row.position}.',
-              style: AppText.mono(9, color: AppColors.textTertiary),
+              style: AppText.mono(12, color: AppColors.textTertiary),
             ),
           ),
           Expanded(
@@ -408,13 +445,13 @@ class _LeagueRoundLine extends StatelessWidget {
               row.isCurrentUser ? '${row.name} · Tú' : row.name,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: AppText.body(10.5, color: color),
+              style: AppText.body(12, color: color),
             ),
           ),
           Text(
             row.points == null ? '—' : '${row.points!.toStringAsFixed(1)} pts',
             style: AppText.mono(
-              9,
+              12,
               color: row.points == null ? AppColors.textTertiary : color,
             ),
           ),
@@ -425,38 +462,26 @@ class _LeagueRoundLine extends StatelessWidget {
 }
 
 class _DriverPickTile extends StatelessWidget {
-  const _DriverPickTile({
-    required this.label,
-    required this.pick,
-    required this.color,
-  });
+  const _DriverPickTile({required this.label, required this.pick});
 
   final String label;
   final HomeDriverPick pick;
-  final Color color;
 
   @override
-  Widget build(BuildContext context) => Container(
+  Widget build(BuildContext context) => RefCard(
     padding: const EdgeInsets.all(10),
-    decoration: BoxDecoration(
-      color: AppColors.glassFill,
-      border: Border.all(color: AppColors.border1),
-      borderRadius: BorderRadius.circular(12),
-    ),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label.toUpperCase(), style: AppText.mono(7, color: color)),
+        Kicker(label),
         const SizedBox(height: 4),
-        Text(
-          pick.name,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: AppText.body(11, weight: FontWeight.w700),
+        RacingIdentityBadge(
+          identity: visualIdentityFor(pick.name, name: pick.name),
+          compact: true,
         ),
         Text(
           '${pick.points.toStringAsFixed(1)} pts',
-          style: AppText.mono(9, color: AppColors.textSecondary),
+          style: AppText.mono(12, color: AppColors.textSecondary),
         ),
       ],
     ),
@@ -483,23 +508,18 @@ class _RaceInfo extends StatelessWidget {
         const SizedBox(height: 2),
         Text(
           '${race.circuitName} · ${race.country}',
-          style: AppText.body(12.5, color: AppColors.textSecondary),
+          style: AppText.body(12, color: AppColors.textSecondary),
         ),
         const SizedBox(height: 4),
-        Text(
-          dateText,
-          style: AppText.body(11.5, color: AppColors.textTertiary),
-        ),
+        Text(dateText, style: AppText.body(12, color: AppColors.textTertiary)),
         const SizedBox(height: 12),
         if (!isPast) CountdownWidget(targetDate: race.date),
         Wrap(
           spacing: 8,
           runSpacing: 6,
           children: [
-            if (race.hasSprint)
-              TagChip('Fin de semana sprint', color: AppColors.orange),
-            if (isPast)
-              TagChip('GP ya disputado · modo analisis', color: AppColors.cyan),
+            if (race.hasSprint) const TagChip('Fin de semana sprint'),
+            if (isPast) const TagChip('GP ya disputado · modo análisis'),
           ],
         ),
       ],

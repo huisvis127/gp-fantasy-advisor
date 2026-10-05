@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/app_providers.dart';
 import '../../../core/fantasy_standings_provider.dart';
-import '../../../core/team_colors.dart';
+import '../../../core/f1_visual_identity.dart';
 import '../../../core/theme.dart';
 import '../../../domain/models/prediction.dart';
 import '../../widgets/ref_widgets.dart';
@@ -35,16 +35,16 @@ class _PredictionsScreenState extends ConsumerState<PredictionsScreen> {
     final weekend = ref.watch(weekendDataProvider).valueOrNull;
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(14, 14, 14, 24),
+      padding: AppSpacing.screen,
       children: [
+        const SectionHead(kicker: 'Análisis del GP', title: 'Predicciones'),
+        const SizedBox(height: 12),
         // ===== ETAPA DEL FIN DE SEMANA =====
         Row(
           children: [
             TagChip(
               weekend?.stageLabel ?? 'PRE-FINDE',
-              color: (weekend?.isEmpty ?? true)
-                  ? AppColors.textSecondary
-                  : AppColors.cyan,
+              color: AppColors.textSecondary,
             ),
             const SizedBox(width: 8),
             Expanded(
@@ -52,11 +52,11 @@ class _PredictionsScreenState extends ConsumerState<PredictionsScreen> {
                 (weekend == null || weekend.isEmpty)
                     ? 'Predicción con histórico. FP1, FP2 y FP3 se incorporan automáticamente.'
                     : 'Modelo previo a clasificación: usa solo las sesiones libres disponibles.',
-                style: AppText.body(10.5, color: AppColors.textTertiary),
+                style: AppText.body(12, color: AppColors.textTertiary),
               ),
             ),
             IconButton(
-              visualDensity: VisualDensity.compact,
+              tooltip: 'Actualizar sesiones',
               onPressed: () => ref.invalidate(weekendDataProvider),
               icon: Icon(
                 Icons.refresh_rounded,
@@ -80,24 +80,28 @@ class _PredictionsScreenState extends ConsumerState<PredictionsScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: () => setState(() => _weightsOpen = !_weightsOpen),
-                child: Row(
-                  children: [
-                    const Expanded(
-                      child: SectionHead(
-                        kicker: 'Modelo',
-                        title: 'Pesos de la predicción',
+              Semantics(
+                button: true,
+                expanded: _weightsOpen,
+                label: 'Pesos de la predicción',
+                child: InkWell(
+                  onTap: () => setState(() => _weightsOpen = !_weightsOpen),
+                  child: Row(
+                    children: [
+                      const Expanded(
+                        child: SectionHead(
+                          kicker: 'Modelo',
+                          title: 'Pesos de la predicción',
+                        ),
                       ),
-                    ),
-                    Icon(
-                      _weightsOpen
-                          ? Icons.keyboard_arrow_up_rounded
-                          : Icons.keyboard_arrow_down_rounded,
-                      color: AppColors.textSecondary,
-                    ),
-                  ],
+                      Icon(
+                        _weightsOpen
+                            ? Icons.keyboard_arrow_up_rounded
+                            : Icons.keyboard_arrow_down_rounded,
+                        color: AppColors.textSecondary,
+                      ),
+                    ],
+                  ),
                 ),
               ),
               if (_weightsOpen) ...[
@@ -118,7 +122,7 @@ class _PredictionsScreenState extends ConsumerState<PredictionsScreen> {
                             '(${kAdvancedWeightKeys.fold<double>(0, (s, k) => s + (weights[k] ?? 0)).round()}% del total).'
                       : 'Los 8 pesos del modelo. Suman 100%: al subir uno bajan los '
                             'demás. Todo se recalcula al instante.',
-                  style: AppText.body(11.5, color: AppColors.textTertiary),
+                  style: AppText.body(12, color: AppColors.textTertiary),
                 ),
                 const SizedBox(height: 10),
                 if (mode == WeightsMode.aficionado)
@@ -143,9 +147,7 @@ class _PredictionsScreenState extends ConsumerState<PredictionsScreen> {
                     SliderBox(
                       label: kWeightLabels[key] ?? key,
                       value: weights[key] ?? 0,
-                      accent: key == 'riesgo_dnf'
-                          ? AppColors.warning
-                          : AppColors.cyan,
+                      accent: key == 'riesgo_dnf' ? AppColors.warning : null,
                       onChanged: (v) => ref
                           .read(userWeightsProvider.notifier)
                           .setWeight(key, v),
@@ -224,9 +226,10 @@ class _PredictionsScreenState extends ConsumerState<PredictionsScreen> {
             Align(
               alignment: Alignment.centerLeft,
               child: Text(
-                'Toca una fila para ver el desglose de por qué puntúa así. '
-                'pts/M = puntos esperados por millón (el dato clave con 100 M\$ de tope).',
-                style: AppText.body(10.5, color: AppColors.textTertiary),
+                'Puntos esperados y posición prevista son magnitudes distintas. '
+                'Abre una fila para consultar el desglose. pts/M muestra puntos '
+                'esperados por millón; el presupuesto de referencia es 100 M\$.',
+                style: AppText.body(12, color: AppColors.textTertiary),
               ),
             ),
           ],
@@ -237,7 +240,7 @@ class _PredictionsScreenState extends ConsumerState<PredictionsScreen> {
           padding: const EdgeInsets.all(24),
           child: CircularProgressIndicator(
             strokeWidth: 2,
-            color: AppColors.lime,
+            color: AppColors.ink,
           ),
         ),
       ),
@@ -265,16 +268,18 @@ class _PredictionsScreenState extends ConsumerState<PredictionsScreen> {
     final team = isConstructor
         ? '${pred.priceMillions.toStringAsFixed(1)} M\$'
         : (info?.teamName ?? '');
-    final color = isConstructor
-        ? teamColor(pred.assetId)
-        : teamColor(info?.teamName.toLowerCase().replaceAll(' ', '_'));
+    final identity = visualIdentityFor(
+      pred.assetId,
+      name: name,
+      teamName: info?.teamName,
+      isConstructor: isConstructor,
+    );
 
     final chips = <TagChip>[
-      if (rank == 1) TagChip('Pick', color: AppColors.lime),
+      if (rank == 1) const TagChip('Más puntos'),
       if (!isConstructor && pred.winProbability >= 0.18)
-        TagChip('Capitán', color: AppColors.cyan),
-      if (pred.assetId == bestValueId)
-        TagChip('Valor', color: AppColors.violet),
+        const TagChip('Capitán'),
+      if (pred.assetId == bestValueId) const TagChip('Mejor pts/M'),
       if (!isConstructor && (pred.breakdown['riesgo_dnf'] ?? 0) > 25)
         TagChip('Riesgo DNF', color: AppColors.warning),
     ];
@@ -283,13 +288,14 @@ class _PredictionsScreenState extends ConsumerState<PredictionsScreen> {
 
     return RankingRow(
       rank: rank,
-      teamColor: color,
+      teamColor: identity.color,
       name: name,
       teamName: team,
       score: pred.expectedPoints,
       maxScore: maxScore,
       priceMillions: pred.priceMillions,
       chips: chips,
+      identity: identity,
       onTap: () =>
           setState(() => _expandedId = isExpanded ? null : pred.assetId),
       expanded: isExpanded
@@ -309,7 +315,10 @@ class _PredictionsScreenState extends ConsumerState<PredictionsScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const Divider(height: 16),
-          Text('POR QUÉ', style: AppText.mono(9)),
+          Text(
+            'PUNTOS ESPERADOS POR CONSTRUCTOR',
+            style: AppText.body(12, color: AppColors.textSecondary),
+          ),
           const SizedBox(height: 6),
           for (final entry in pred.breakdown.entries)
             Padding(
@@ -335,7 +344,10 @@ class _PredictionsScreenState extends ConsumerState<PredictionsScreen> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const Divider(height: 16),
-        Text('POR QUÉ (0–100 POR FACETA)', style: AppText.mono(9)),
+        Text(
+          'APORTACIÓN DE CADA FACETA · ESCALA 0–100',
+          style: AppText.body(12, color: AppColors.textSecondary),
+        ),
         const SizedBox(height: 6),
         for (final key in kWeightKeys)
           if (pred.breakdown.containsKey(key))
@@ -344,12 +356,12 @@ class _PredictionsScreenState extends ConsumerState<PredictionsScreen> {
               value: pred.breakdown[key]!,
             ),
         const SizedBox(height: 6),
-        Row(
+        Wrap(
+          spacing: 6,
+          runSpacing: 6,
           children: [
             _probPill('VICTORIA', pred.winProbability),
-            const SizedBox(width: 6),
             _probPill('PODIO', pred.podiumProbability),
-            const SizedBox(width: 6),
             _probPill('TOP 10', pred.top10Probability),
           ],
         ),
@@ -358,7 +370,7 @@ class _PredictionsScreenState extends ConsumerState<PredictionsScreen> {
           const SizedBox(height: 8),
           Text(
             'POSICIÓN ESPERADA POR EL MODELO',
-            style: AppText.mono(8.5, color: AppColors.textTertiary),
+            style: AppText.body(12, color: AppColors.textTertiary),
           ),
           const SizedBox(height: 4),
           Wrap(
@@ -381,13 +393,13 @@ class _PredictionsScreenState extends ConsumerState<PredictionsScreen> {
   Widget _positionPill(String label, double position) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
     decoration: BoxDecoration(
-      color: AppColors.glassFill,
+      color: AppColors.surface3,
       border: Border.all(color: AppColors.border1),
-      borderRadius: BorderRadius.circular(99),
+      borderRadius: BorderRadius.circular(AppRadii.xs),
     ),
     child: Text(
       '$label · P${position.toStringAsFixed(1)}',
-      style: AppText.mono(8.5, color: AppColors.textSecondary),
+      style: AppText.body(12, color: AppColors.textSecondary),
     ),
   );
 
@@ -395,13 +407,13 @@ class _PredictionsScreenState extends ConsumerState<PredictionsScreen> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(
-        color: AppColors.glassFill,
+        color: AppColors.surface3,
         border: Border.all(color: AppColors.border1),
-        borderRadius: BorderRadius.circular(99),
+        borderRadius: BorderRadius.circular(AppRadii.xs),
       ),
       child: Text(
         '$label ${(prob * 100).toStringAsFixed(0)}%',
-        style: AppText.mono(8.5, color: AppColors.textSecondary),
+        style: AppText.body(12, color: AppColors.textSecondary),
       ),
     );
   }
