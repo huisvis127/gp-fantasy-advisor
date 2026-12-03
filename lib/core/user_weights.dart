@@ -54,6 +54,7 @@ const kAdvancedWeightKeys = [
 
 const _prefsKey = 'user_model_weights_v1';
 const _modePrefsKey = 'user_weights_mode_v1';
+const _pairPrefsKey = 'user_weights_pair_v1';
 
 /// Modo de la interfaz de pesos: Aficionado (4 sliders, avanzados fijos)
 /// o Profi (los 8 sliders).
@@ -83,8 +84,65 @@ class WeightsModeNotifier extends Notifier<WeightsMode> {
   }
 }
 
-final weightsModeProvider =
-    NotifierProvider<WeightsModeNotifier, WeightsMode>(WeightsModeNotifier.new);
+final weightsModeProvider = NotifierProvider<WeightsModeNotifier, WeightsMode>(
+  WeightsModeNotifier.new,
+);
+
+/// Pareja de pesos que se compensan entre sí en modo Profi (Polewise Moto
+/// 88): con dos casillas marcadas, mover uno de los dos sólo cambia el otro y
+/// el resto del modelo queda igual. Con menos de dos, el reparto es global.
+class WeightPairNotifier extends Notifier<List<String>> {
+  @override
+  List<String> build() {
+    _load();
+    return const [];
+  }
+
+  Future<void> _load() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final stored = prefs.getStringList(_pairPrefsKey);
+      if (stored == null) return;
+      final valid = stored.where(kWeightKeys.contains).take(2).toList();
+      state = valid;
+    } catch (_) {}
+  }
+
+  /// Marca o desmarca `key`. Si ya hay dos marcadas, la más antigua se
+  /// sustituye por la nueva para que siempre haya como mucho una pareja.
+  void toggle(String key) {
+    if (!kWeightKeys.contains(key)) return;
+    final next = [...state];
+    if (next.contains(key)) {
+      next.remove(key);
+    } else {
+      if (next.length == 2) next.removeAt(0);
+      next.add(key);
+    }
+    state = next;
+    _save();
+  }
+
+  void clear() {
+    state = const [];
+    _save();
+  }
+
+  Future<void> _save() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setStringList(_pairPrefsKey, state);
+    } catch (_) {}
+  }
+}
+
+final weightPairProvider = NotifierProvider<WeightPairNotifier, List<String>>(
+  WeightPairNotifier.new,
+);
+
+/// Grupo dentro del que se reparte un cambio de `key` en modo Profi.
+List<String>? profiRebalanceGroup(String key, List<String> pair) =>
+    pair.length == 2 && pair.contains(key) ? pair : null;
 
 class UserWeightsNotifier extends Notifier<Map<String, double>> {
   @override
@@ -116,8 +174,9 @@ class UserWeightsNotifier extends Notifier<Map<String, double>> {
       final prefs = await SharedPreferences.getInstance();
       final raw = prefs.getString(_prefsKey);
       if (raw == null) return;
-      final decoded = (jsonDecode(raw) as Map<String, dynamic>)
-          .map((k, v) => MapEntry(k, (v as num).toDouble()));
+      final decoded = (jsonDecode(raw) as Map<String, dynamic>).map(
+        (k, v) => MapEntry(k, (v as num).toDouble()),
+      );
       if (kWeightKeys.every(decoded.containsKey)) {
         state = decoded;
       }
@@ -152,8 +211,10 @@ class UserWeightsNotifier extends Notifier<Map<String, double>> {
         .fold<double>(0, (sum, k) => sum + (state[k] ?? 0));
     final groupTotal = 100.0 - outsideTotal;
     final clamped = value.clamp(0.0, groupTotal);
-    final currentOthersTotal =
-        others.fold<double>(0, (sum, k) => sum + (state[k] ?? 0));
+    final currentOthersTotal = others.fold<double>(
+      0,
+      (sum, k) => sum + (state[k] ?? 0),
+    );
     final targetOthersTotal = groupTotal - clamped;
 
     final next = Map<String, double>.from(state);
@@ -180,7 +241,8 @@ class UserWeightsNotifier extends Notifier<Map<String, double>> {
 
 final userWeightsProvider =
     NotifierProvider<UserWeightsNotifier, Map<String, double>>(
-        UserWeightsNotifier.new);
+      UserWeightsNotifier.new,
+    );
 
 /// `ModelWeights` efectivos: la estructura calibrada del asset, con los
 /// pesos w1..w8 sustituidos por los porcentajes elegidos por el usuario.

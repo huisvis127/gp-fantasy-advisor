@@ -11,6 +11,10 @@ Equivalencias de reglas: Oro/Plata de MotoGP → 5 pilotos + 2 escuderías de F1
 Clasificación · Sprint · Carrera; Rider/Golden/Super Boost → DRS Boost y chips de F1
 (Wildcard, Limitless, Final Fix, Extra DRS, Autopilot, No Negative).
 
+Esta entrega (2026-12-03) añade #1, #7, #10 (temporada), #13, #17 y #18, con pruebas en
+`test/domain/moto_parity_test.dart` y `test/domain/prediction_engine_test.dart`, y capturas
+`design-previews/analysis-02-*.png` y `league-05-last-gp-podium-dark-360.png`. Sin probar todavía en un teléfono.
+
 Estado: ✅ tiene · 🟡 parcial · ❌ falta · ➕ sólo en F1.
 
 | # | Función de Moto 88 | Polewise car | Dónde / nota |
@@ -21,7 +25,7 @@ Estado: ✅ tiene · 🟡 parcial · ❌ falta · ➕ sólo en F1.
 | 4 | Resumen: trazado del circuito con vuelta comparada de dos pilotos animada | ❌ | Necesita posiciones de OpenF1 `location`; pendiente |
 | 5 | Mi liga: clasificación, puntos del último GP y equipos | ✅ | `league_screen.dart` |
 | 6 | Mi liga: Tendencia y Campeonato por GP | ✅ | `_TrendSection`, `_MedalTable` |
-| 7 | Mi liga: podio del último GP | ✅ (esta entrega) | `league_podium.dart` |
+| 7 | Mi liga: podio del último GP, animado al aparecer y al tocarlo | ✅ (esta entrega) | `league_podium_duel.dart` |
 | 8 | Mi liga: ligas de más de 15 equipos (14 primeras + tu puesto) | 🟡 | F1 bloquea ligas grandes (`LeagueAccess.maxTeams`) |
 | 9 | Mi liga: recuperar de la API los GPs cerrados que falten a un manager | 🟡 | `sync_checkpoints.dart`; sin backfill por manager |
 | 10 | Duelo: temporada en espejo y plantillas lado a lado con el rival | ✅ (esta entrega, temporada) · ❌ plantillas | `league_duel.dart`; plantillas pendientes |

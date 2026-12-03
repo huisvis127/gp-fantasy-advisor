@@ -24,6 +24,8 @@ import '../../../domain/models/fantasy_price.dart';
 import '../../../domain/models/live_fantasy.dart';
 import '../../../domain/models/my_team.dart';
 import '../../widgets/ref_widgets.dart';
+import '../../widgets/league_podium_duel.dart';
+import '../../../domain/league_podium_duel.dart';
 import '../../widgets/racing_identity_badge.dart';
 import '../login/fantasy_login_screen.dart';
 import '../login/fantasy_login_webview_screen.dart';
@@ -147,6 +149,7 @@ class _LeagueDashboardState extends ConsumerState<_LeagueDashboard> {
   Map<String, dynamic>? _snapshot;
   String? _selectedLeagueId;
   bool _needsCapture = false;
+  String? _duelRivalKey;
 
   @override
   void initState() {
@@ -664,6 +667,29 @@ class _LeagueDashboardState extends ConsumerState<_LeagueDashboard> {
                         }
                       },
                     ),
+                    if (lastLeaguePodium(analytics) case final podium?) ...[
+                      const SizedBox(height: 22),
+                      LeaguePodiumCard(
+                        podium: podium,
+                        colorOf: (key) =>
+                            _memberColor(selectedId, key, teamColors),
+                      ),
+                    ],
+                    if (analytics.members.any((m) => m.key == _duelRivalKey) ||
+                        defaultDuelRival(analytics) != null) ...[
+                      const SizedBox(height: 22),
+                      LeagueDuelCard(
+                        analytics: analytics,
+                        rivalKey:
+                            analytics.members.any((m) => m.key == _duelRivalKey)
+                            ? _duelRivalKey!
+                            : defaultDuelRival(analytics)!,
+                        onRivalChanged: (key) =>
+                            setState(() => _duelRivalKey = key),
+                        colorOf: (key) =>
+                            _memberTextColor(selectedId, key, teamColors),
+                      ),
+                    ],
                     const SizedBox(height: 22),
                     _RivalStrategy(
                       analytics: analytics,

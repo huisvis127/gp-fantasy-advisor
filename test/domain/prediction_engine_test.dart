@@ -116,6 +116,28 @@ void main() {
     expect(sprint.expectedSprintPosition, 1);
   });
 
+  test('reparte los puntos previstos por sesión sin perder ninguno', () {
+    final engine = PredictionEngine(
+      _weights,
+      ScoringTable.fromJson(_scoringJson()),
+    );
+    for (final sprintWeekend in [false, true]) {
+      final p = engine
+          .predictDrivers(
+            drivers: [_driver()],
+            currentPricesMillions: const {'d1': 20},
+            isSprintWeekend: sprintWeekend,
+          )
+          .single;
+      expect(p.hasSessionSplit, isTrue);
+      expect(p.sprintPoints == null, !sprintWeekend);
+      expect(
+        p.qualifyingPoints! + (p.sprintPoints ?? 0) + p.racePoints!,
+        closeTo(p.expectedPoints, 1e-9),
+      );
+    }
+  });
+
   test('combina riesgo de DNF del piloto y del constructor', () {
     final engine = PredictionEngine(
       _weights,

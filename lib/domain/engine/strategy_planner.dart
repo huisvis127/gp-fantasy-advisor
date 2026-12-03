@@ -301,6 +301,9 @@ class StrategyPlanner {
         expectedQualifyingPosition: prediction.expectedQualifyingPosition,
         expectedRacePosition: prediction.expectedRacePosition,
         expectedSprintPosition: prediction.expectedSprintPosition,
+        qualifyingPoints: prediction.qualifyingPoints,
+        sprintPoints: prediction.sprintPoints,
+        racePoints: prediction.racePoints,
       );
 
   double _teamCost(List<String> ids, List<AssetPrediction> predictions) {

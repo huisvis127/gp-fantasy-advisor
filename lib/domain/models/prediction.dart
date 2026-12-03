@@ -13,6 +13,9 @@ class AssetPrediction {
     this.expectedQualifyingPosition,
     this.expectedRacePosition,
     this.expectedSprintPosition,
+    this.qualifyingPoints,
+    this.sprintPoints,
+    this.racePoints,
   });
 
   final String assetId;
@@ -30,6 +33,15 @@ class AssetPrediction {
   final double? expectedQualifyingPosition;
   final double? expectedRacePosition;
   final double? expectedSprintPosition;
+
+  /// Reparto de `expectedPoints` por sesión (barra Clasificación · Sprint ·
+  /// Carrera de Polewise Moto). Null cuando el origen no lo calcula.
+  final double? qualifyingPoints;
+  final double? sprintPoints;
+  final double? racePoints;
+
+  bool get hasSessionSplit =>
+      qualifyingPoints != null && racePoints != null;
 
   /// Puntos-por-valor, equivalente a `scorePerValue` de la app de referencia.
   double get pointsPerValue =>

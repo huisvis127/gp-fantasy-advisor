@@ -6,7 +6,9 @@ import '../../../core/fantasy_standings_provider.dart';
 import '../../../core/f1_visual_identity.dart';
 import '../../../core/theme.dart';
 import '../../../domain/models/prediction.dart';
+import '../../../domain/weight_change_summary.dart';
 import '../../widgets/ref_widgets.dart';
+import '../../widgets/session_points_bar.dart';
 
 /// Pantalla «Ranking» (tab-pilotos + tab-constructores de la referencia):
 /// sliders de pesos que suman 100% y recalculan al instante, subpestañas
@@ -24,11 +26,55 @@ class _PredictionsScreenState extends ConsumerState<PredictionsScreen> {
   String? _expandedId;
   bool _weightsOpen = true;
 
+  /// Ranking de pilotos antes de empezar a mover un peso. Al soltar el
+  /// control se compara con el nuevo, como «Aplicar pesos» en Polewise Moto.
+  List<AssetPrediction>? _baseline;
+
+  void _captureBaseline() {
+    _baseline ??= ref.read(driverPredictionsProvider).valueOrNull;
+  }
+
+  Future<void> _confirmWeights(Map<String, FantasyAssetInfo> catalog) async {
+    final before = _baseline;
+    _baseline = null;
+    if (before == null) return;
+    final List<AssetPrediction> after;
+    try {
+      after = await ref.read(driverPredictionsProvider.future);
+    } catch (_) {
+      return;
+    }
+    if (!mounted) return;
+    final summary = summarizeWeightChange(before, after);
+    final String message;
+    if (!summary.changed) {
+      message = 'Pesos guardados. El orden y los puntos previstos no cambian.';
+    } else if (summary.movedAssets == 0) {
+      message =
+          'Pesos guardados. Cambian los puntos previstos, pero no el orden.';
+    } else {
+      final riser = summary.biggestRiserId;
+      final name = riser == null
+          ? null
+          : (catalog[riser]?.name ?? prettifyId(riser));
+      message =
+          'Pesos guardados. ${summary.movedAssets} '
+          '${summary.movedAssets == 1 ? 'piloto cambia' : 'pilotos cambian'} '
+          'de puesto.'
+          '${name == null ? '' : ' Mayor subida: $name '
+                    '(P${summary.biggestRiserFrom} → P${summary.biggestRiserTo}).'}';
+    }
+    ScaffoldMessenger.maybeOf(context)
+      ?..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message)));
+  }
+
   @override
   Widget build(BuildContext context) {
     Theme.of(context);
     final weights = ref.watch(userWeightsProvider);
     final mode = ref.watch(weightsModeProvider);
+    final pair = ref.watch(weightPairProvider);
     final driversAsync = ref.watch(driverPredictionsProvider);
     final constructorsAsync = ref.watch(engineConstructorPredictionsProvider);
     final catalog = ref.watch(fantasyAssetNameProvider).valueOrNull ?? const {};
@@ -120,8 +166,12 @@ class _PredictionsScreenState extends ConsumerState<PredictionsScreen> {
                             'los avanzados (forma, circuito, equipo, abandonos) quedan '
                             'preconfigurados con los valores calibrados '
                             '(${kAdvancedWeightKeys.fold<double>(0, (s, k) => s + (weights[k] ?? 0)).round()}% del total).'
+                      : pair.length == 2
+                      ? 'Los 8 pesos del modelo. Marcadas: '
+                            '${kWeightLabels[pair[0]]} y ${kWeightLabels[pair[1]]}. '
+                            'Al mover una, sólo cambia la otra; el resto queda igual.'
                       : 'Los 8 pesos del modelo. Suman 100%: al subir uno bajan los '
-                            'demás. Todo se recalcula al instante.',
+                            'demás. Marca dos casillas para que sólo se compensen entre sí.',
                   style: AppText.body(12, color: AppColors.textTertiary),
                 ),
                 const SizedBox(height: 10),
@@ -130,35 +180,40 @@ class _PredictionsScreenState extends ConsumerState<PredictionsScreen> {
                     SliderBox(
                       label: kWeightLabels[key] ?? key,
                       value: weights[key] ?? 0,
+                      onChangeStart: (_) => _captureBaseline(),
+                      onChangeEnd: (_) => _confirmWeights(catalog),
                       onChanged: (v) => ref
                           .read(userWeightsProvider.notifier)
                           .setWeight(key, v, rebalanceWithin: kMainWeightKeys),
                     )
-                else ...[
-                  for (final key in kMainWeightKeys)
-                    SliderBox(
-                      label: kWeightLabels[key] ?? key,
-                      value: weights[key] ?? 0,
-                      onChanged: (v) => ref
-                          .read(userWeightsProvider.notifier)
-                          .setWeight(key, v),
-                    ),
-                  for (final key in kAdvancedWeightKeys)
+                else
+                  for (final key in kWeightKeys)
                     SliderBox(
                       label: kWeightLabels[key] ?? key,
                       value: weights[key] ?? 0,
                       accent: key == 'riesgo_dnf' ? AppColors.warning : null,
+                      paired: pair.contains(key),
+                      onPairToggle: () =>
+                          ref.read(weightPairProvider.notifier).toggle(key),
+                      onChangeStart: (_) => _captureBaseline(),
+                      onChangeEnd: (_) => _confirmWeights(catalog),
                       onChanged: (v) => ref
                           .read(userWeightsProvider.notifier)
-                          .setWeight(key, v),
+                          .setWeight(
+                            key,
+                            v,
+                            rebalanceWithin: profiRebalanceGroup(key, pair),
+                          ),
                     ),
-                ],
                 const SizedBox(height: 4),
                 Align(
                   alignment: Alignment.centerRight,
                   child: OutlinedButton(
-                    onPressed: () =>
-                        ref.read(userWeightsProvider.notifier).reset(),
+                    onPressed: () {
+                      _captureBaseline();
+                      ref.read(userWeightsProvider.notifier).reset();
+                      _confirmWeights(catalog);
+                    },
                     child: const Text('Restaurar calibrados'),
                   ),
                 ),
@@ -296,6 +351,14 @@ class _PredictionsScreenState extends ConsumerState<PredictionsScreen> {
       priceMillions: pred.priceMillions,
       chips: chips,
       identity: identity,
+      sessionBar: !isConstructor && pred.hasSessionSplit
+          ? SessionPointsBar(
+              qualifying: pred.qualifyingPoints!,
+              sprint: pred.sprintPoints,
+              race: pred.racePoints!,
+              maxTotal: maxScore,
+            )
+          : null,
       onTap: () =>
           setState(() => _expandedId = isExpanded ? null : pred.assetId),
       expanded: isExpanded

@@ -125,6 +125,9 @@ class PredictionEngine {
           expectedSprintPosition: isSprintWeekend
               ? expectedRacePosition
               : null,
+          qualifyingPoints: qualifyingPoints,
+          sprintPoints: isSprintWeekend ? sprintPoints : null,
+          racePoints: racePoints,
         ),
       );
     }

@@ -47,6 +47,7 @@ import 'package:gp_fantasy_advisor/ui/screens/predictions/predictions_screen.dar
 import 'package:gp_fantasy_advisor/ui/screens/root_shell.dart';
 import 'package:gp_fantasy_advisor/ui/screens/settings/settings_screen.dart';
 import 'package:gp_fantasy_advisor/ui/screens/strategy/strategy_screen.dart';
+import 'package:gp_fantasy_advisor/ui/widgets/league_podium_duel.dart';
 import 'package:gp_fantasy_advisor/ui/widgets/ref_widgets.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -202,6 +203,8 @@ AssetPrediction _prediction(String id, double points, double price) =>
       },
       expectedQualifyingPosition: 3,
       expectedRacePosition: 4,
+      qualifyingPoints: points * .25,
+      racePoints: points * .75,
     );
 
 final _demoConstructorPredictions = [
@@ -975,6 +978,13 @@ void main() {
       tester,
       'league-02-team-details-expanded-dark-360.png',
     );
+    await tester.scrollUntilVisible(
+      find.byType(LeaguePodiumCard),
+      320,
+      scrollable: leagueList,
+    );
+    await tester.pumpAndSettle();
+    await captureReviewImage(tester, 'league-05-last-gp-podium-dark-360.png');
     await tester.scrollUntilVisible(
       find.text('Puntos de Fantasy'),
       320,

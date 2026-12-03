@@ -302,11 +302,21 @@ class SliderBox extends StatelessWidget {
     required this.value,
     required this.onChanged,
     this.accent,
+    this.onChangeStart,
+    this.onChangeEnd,
+    this.paired,
+    this.onPairToggle,
   });
   final String label;
   final double value;
   final ValueChanged<double> onChanged;
   final Color? accent;
+  final ValueChanged<double>? onChangeStart;
+  final ValueChanged<double>? onChangeEnd;
+
+  /// Casilla «compensar con» de Polewise Moto 88. Null: sin casilla.
+  final bool? paired;
+  final VoidCallback? onPairToggle;
   @override
   Widget build(BuildContext context) {
     Theme.of(context);
@@ -314,6 +324,18 @@ class SliderBox extends StatelessWidget {
       children: [
         Row(
           children: [
+            if (paired != null) ...[
+              Semantics(
+                label: 'Compensar $label',
+                child: Checkbox(
+                  value: paired,
+                  visualDensity: VisualDensity.compact,
+                  onChanged: onPairToggle == null
+                      ? null
+                      : (_) => onPairToggle!(),
+                ),
+              ),
+            ],
             Expanded(child: Text(label, style: AppText.body(13))),
             const SizedBox(width: 8),
             Text(
@@ -332,6 +354,8 @@ class SliderBox extends StatelessWidget {
             min: 0,
             max: 100,
             onChanged: onChanged,
+            onChangeStart: onChangeStart,
+            onChangeEnd: onChangeEnd,
           ),
         ),
       ],
@@ -472,9 +496,11 @@ class RankingRow extends StatelessWidget {
     this.onTap,
     this.expanded,
     this.identity,
+    this.sessionBar,
   });
   final int rank;
   final Color teamColor;
+  final Widget? sessionBar;
   final String name, teamName;
   final double score, maxScore, priceMillions;
   final List<TagChip> chips;
@@ -560,6 +586,11 @@ class RankingRow extends StatelessWidget {
               ],
             ),
           ),
+          if (sessionBar != null)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(40, 0, 12, 12),
+              child: sessionBar!,
+            ),
           if (expanded != null) ...[
             Divider(height: 1, color: AppColors.border1),
             Padding(padding: const EdgeInsets.all(16), child: expanded!),
@@ -838,9 +869,9 @@ class AppBackground extends StatelessWidget {
     return DecoratedBox(
       decoration: BoxDecoration(color: AppColors.background),
       child: DecoratedBox(
-        decoration: BoxDecoration(gradient: AppEffects.pageGlowTop),
+        decoration: const BoxDecoration(gradient: AppEffects.pageGlowTop),
         child: DecoratedBox(
-          decoration: BoxDecoration(gradient: AppEffects.pageGlowBottom),
+          decoration: const BoxDecoration(gradient: AppEffects.pageGlowBottom),
           child: child,
         ),
       ),
