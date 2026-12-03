@@ -66,17 +66,10 @@ class TeamImportService {
         );
       }
     } else {
-      try {
-        pickedJson = await _api.getPickedTeams(
-          season: season,
-          bearerToken: token!,
-        );
-      } catch (e) {
-        throw TeamImportException(
-          'La API del Fantasy rechazó la petición del equipo '
-          '(¿sesión caducada?). Vuelve a iniciar sesión. Detalle: $e',
-        );
-      }
+      throw TeamImportException(
+        'La cuenta está conectada, pero falta capturar el equipo. '
+        'Abre la web oficial de F1 Fantasy y pulsa Capturar.',
+      );
     }
 
     var pickedPlayers = _findPickedPlayerIds(pickedJson);

@@ -39,7 +39,7 @@ class HomeScreen extends ConsumerWidget {
     return RefreshIndicator(
       color: AppColors.ink,
       onRefresh: () async {
-        ref.invalidate(weekendDataProvider);
+        refreshWeekendData(ref);
         ref.invalidate(homeInsightsProvider);
         await ref.read(syncControllerProvider.notifier).syncNow();
       },
@@ -340,6 +340,9 @@ class _RaceInfo extends StatelessWidget {
         Text(dateText, style: AppText.body(12, color: AppColors.textTertiary)),
         const SizedBox(height: 12),
         if (!isPast) CountdownWidget(targetDate: race.date),
+        const SizedBox(height: 12),
+        RaceWeekendSchedule(race: race),
+        const SizedBox(height: 10),
         Wrap(
           spacing: 8,
           runSpacing: 6,
@@ -348,6 +351,56 @@ class _RaceInfo extends StatelessWidget {
             if (isPast) const TagChip('GP ya disputado · modo análisis'),
           ],
         ),
+      ],
+    );
+  }
+}
+
+/// Horarios del GP seleccionado, en la zona horaria del dispositivo.
+class RaceWeekendSchedule extends StatelessWidget {
+  const RaceWeekendSchedule({super.key, required this.race});
+
+  final Race race;
+
+  @override
+  Widget build(BuildContext context) {
+    final sessions = race.sessions.where((s) => s.name != 'Carrera').toList()
+      ..sort(
+        (a, b) =>
+            (a.localDateTime ?? a.date).compareTo(b.localDateTime ?? b.date),
+      );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'HORARIOS · HORA LOCAL',
+          style: AppText.body(10, weight: FontWeight.w700),
+        ),
+        const SizedBox(height: 5),
+        if (sessions.isEmpty)
+          Text(
+            'Horarios de entrenamientos y clasificación pendientes.',
+            style: AppText.body(12, color: AppColors.textSecondary),
+          )
+        else
+          for (final session in sessions)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 2),
+              child: Row(
+                children: [
+                  Expanded(child: Text(session.name, style: AppText.body(12))),
+                  Text(
+                    session.localDateTime == null
+                        ? '${DateFormat('EEE d MMM', 'es').format(session.date)} · hora pendiente'
+                        : DateFormat(
+                            'EEE d MMM · HH:mm',
+                            'es',
+                          ).format(session.localDateTime!.toLocal()),
+                    style: AppText.body(11, color: AppColors.textSecondary),
+                  ),
+                ],
+              ),
+            ),
       ],
     );
   }

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:dio/dio.dart';
 
@@ -13,20 +14,35 @@ class OpenF1Api {
     required String baseUrl,
     Duration minimumRequestGap = const Duration(milliseconds: 350),
     Duration retryBaseDelay = const Duration(seconds: 2),
+    Duration dataCacheTtl = const Duration(minutes: 5),
+    DateTime Function()? now,
   }) : _baseUrl = baseUrl,
        _minimumRequestGap = minimumRequestGap,
-       _retryBaseDelay = retryBaseDelay;
+       _retryBaseDelay = retryBaseDelay,
+       _dataCacheTtl = dataCacheTtl,
+       _now = now ?? DateTime.now;
 
   final Dio _dio;
   final String _baseUrl;
   final Duration _minimumRequestGap;
   final Duration _retryBaseDelay;
+  final Duration _dataCacheTtl;
+  final DateTime Function() _now;
   Future<void> _requestTail = Future.value();
   DateTime? _lastRequestStarted;
-  final Map<int, List<Map<String, dynamic>>> _driverCache = {};
-  final Map<int, List<Map<String, dynamic>>> _lapCache = {};
+  final Map<int, ({DateTime at, List<Map<String, dynamic>> rows})>
+  _driverCache = {};
+  final Map<int, ({DateTime at, List<Map<String, dynamic>> rows})> _lapCache =
+      {};
   final Map<String, ({DateTime at, List<Map<String, dynamic>> rows})>
   _sessionCache = {};
+
+  /// Manual refresh must reach the source even when a partial response was cached.
+  void clearCache() {
+    _sessionCache.clear();
+    _driverCache.clear();
+    _lapCache.clear();
+  }
 
   Future<List<Map<String, dynamic>>> getSessions({
     required int year,
@@ -35,11 +51,11 @@ class OpenF1Api {
     final cacheKey = '$year:${countryName ?? ''}';
     final cached = _sessionCache[cacheKey];
     if (cached != null &&
-        DateTime.now().difference(cached.at) < const Duration(seconds: 30)) {
+        _now().difference(cached.at) < const Duration(seconds: 30)) {
       return cached.rows;
     }
     final url = '$_baseUrl/sessions';
-    final rows =
+    var rows =
         await _getList(
           url,
           queryParameters: {
@@ -59,7 +75,10 @@ class OpenF1Api {
           }
           return _getList(url, queryParameters: {'year': year});
         });
-    _sessionCache[cacheKey] = (at: DateTime.now(), rows: rows);
+    if (rows.isEmpty && countryName != null && countryName.isNotEmpty) {
+      rows = await _getList(url, queryParameters: {'year': year});
+    }
+    if (rows.isNotEmpty) _sessionCache[cacheKey] = (at: _now(), rows: rows);
     return rows;
   }
 
@@ -67,12 +86,14 @@ class OpenF1Api {
   /// mapear los dorsales de OpenF1 a nuestros driverId (por apellido).
   Future<List<Map<String, dynamic>>> getSessionDrivers(int sessionKey) async {
     final cached = _driverCache[sessionKey];
-    if (cached != null) return cached;
+    if (cached != null && _now().difference(cached.at) < _dataCacheTtl) {
+      return cached.rows;
+    }
     final rows = await _getList(
       '$_baseUrl/drivers',
       queryParameters: {'session_key': sessionKey},
     );
-    if (rows.isNotEmpty) _driverCache[sessionKey] = rows;
+    if (rows.isNotEmpty) _driverCache[sessionKey] = (at: _now(), rows: rows);
     return rows;
   }
 
@@ -81,14 +102,23 @@ class OpenF1Api {
   /// vuelta en drift (demasiado volumen; sección 4: "agregados por sesión").
   Future<List<Map<String, dynamic>>> getLaps(int sessionKey) async {
     final cached = _lapCache[sessionKey];
-    if (cached != null) return cached;
+    if (cached != null && _now().difference(cached.at) < _dataCacheTtl) {
+      return cached.rows;
+    }
     final rows = await _getList(
       '$_baseUrl/laps',
       queryParameters: {'session_key': sessionKey},
     );
-    if (rows.isNotEmpty) _lapCache[sessionKey] = rows;
+    if (rows.isNotEmpty) _lapCache[sessionKey] = (at: _now(), rows: rows);
     return rows;
   }
+
+  /// Resultados publicados de la sesión, incluida la mejor vuelta en libres.
+  Future<List<Map<String, dynamic>>> getSessionResults(int sessionKey) =>
+      _getList(
+        '$_baseUrl/session_result',
+        queryParameters: {'session_key': sessionKey},
+      );
 
   Future<List<Map<String, dynamic>>> _getList(
     String url, {
@@ -102,11 +132,19 @@ class OpenF1Api {
       for (var attempt = 0; attempt < 4; attempt++) {
         await _paceRequest();
         try {
-          final response = await _dio.get<List<dynamic>>(
+          final response = await _dio.get<dynamic>(
             url,
             queryParameters: queryParameters,
           );
-          return (response.data ?? []).cast<Map<String, dynamic>>();
+          final data = response.data;
+          if (data is! List || data.any((row) => row is! Map)) {
+            throw const FormatException(
+              'OpenF1 no devolvió una lista JSON válida',
+            );
+          }
+          return data
+              .map((row) => Map<String, dynamic>.from(row as Map))
+              .toList();
         } on DioException catch (error) {
           final status = error.response?.statusCode;
           final retryable =
@@ -116,7 +154,8 @@ class OpenF1Api {
               status == 503 ||
               status == 504 ||
               error.type == DioExceptionType.connectionError ||
-              error.type == DioExceptionType.connectionTimeout;
+              error.type == DioExceptionType.connectionTimeout ||
+              error.type == DioExceptionType.receiveTimeout;
           if (!retryable || attempt == 3) rethrow;
           await Future<void>.delayed(_retryDelay(error, attempt));
         }
@@ -140,7 +179,15 @@ class OpenF1Api {
     final retryAfter = error.response?.headers.value('retry-after');
     final seconds = int.tryParse(retryAfter ?? '');
     if (seconds != null) {
-      return Duration(seconds: seconds.clamp(1, 30).toInt());
+      return Duration(seconds: seconds < 1 ? 1 : seconds);
+    }
+    if (retryAfter != null) {
+      try {
+        final remaining = HttpDate.parse(retryAfter).difference(_now().toUtc());
+        if (remaining > Duration.zero) return remaining;
+      } on FormatException {
+        // Invalid server headers use the normal bounded retry count.
+      }
     }
     return _retryBaseDelay * (attempt + 1);
   }

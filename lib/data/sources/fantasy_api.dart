@@ -158,6 +158,10 @@ class FantasyApi {
     double number(dynamic value) => value is num
         ? value.toDouble()
         : double.tryParse(value?.toString() ?? '') ?? 0;
+    double? score(dynamic value) {
+      final parsed = value is num ? value.toDouble() : double.tryParse('$value');
+      return parsed != null && parsed.isFinite ? parsed : null;
+    }
     final scores = assets.map((asset) {
       final rawSessions = asset['SessionWisePoints'];
       final sessions = rawSessions is List
@@ -165,7 +169,7 @@ class FantasyApi {
               final raw = session['points'];
               return LiveSessionScore(
                 sessionName: session['sessiontype']?.toString() ?? 'Sesión',
-                points: raw == null ? null : number(raw),
+                points: score(raw),
               );
             }).toList()
           : const <LiveSessionScore>[];
@@ -175,13 +179,13 @@ class FantasyApi {
             ? FantasyAssetType.constructor
             : FantasyAssetType.driver,
         displayName: asset['display_name']?.toString() ?? '',
-        points: number(asset['GamedayPoints']),
+        points: score(asset['GamedayPoints']),
         projectedPoints: number(asset['ProjectedGamedayPoints']),
         selectedPercentage: number(asset['SelectedPercentage']),
         captainSelectedPercentage: number(asset['CaptainSelectedPercentage']),
         sessions: sessions,
       );
-    }).toList()..sort((a, b) => b.points.compareTo(a.points));
+    }).toList()..sort(compareLiveAssetScores);
     return LiveFantasySnapshot(
       season: season,
       round: round,
@@ -210,11 +214,18 @@ class FantasyApi {
     final fixtures = scheduleData is Map
         ? (scheduleData['fixtures'] as List<dynamic>? ?? const [])
         : const <dynamic>[];
+    if (fixtures.isEmpty) {
+      throw const FormatException(
+        'F1 Fantasy no devolvió un calendario válido',
+      );
+    }
     final current = fixtures.cast<Map>().firstWhere(
       (row) => row['GDIsCurrent'] == 1 || row['GDIsCurrent'] == '1',
       orElse: () => fixtures.cast<Map>().lastWhere(
         (row) => row['GDIsLocked'] == 1 || row['GDIsLocked'] == '1',
-        orElse: () => const {'GamedayId': 1},
+        orElse: () => throw const FormatException(
+          'F1 Fantasy no identificó la jornada actual',
+        ),
       ),
     );
     return Map<String, dynamic>.from(current);
@@ -230,6 +241,11 @@ class FantasyApi {
     final rawAssets = data is Map
         ? (data['Value'] as List<dynamic>? ?? const [])
         : const <dynamic>[];
+    if (rawAssets.isEmpty) {
+      throw FormatException(
+        'F1 Fantasy no publicó el catálogo de la jornada $gameDayId',
+      );
+    }
 
     return rawAssets.whereType<Map>().map((raw) {
       final item = Map<String, dynamic>.from(raw);

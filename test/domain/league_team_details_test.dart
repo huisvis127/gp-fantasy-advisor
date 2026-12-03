@@ -3,8 +3,112 @@ import 'package:gp_fantasy_advisor/domain/models/league_analytics.dart';
 import 'package:gp_fantasy_advisor/domain/models/league_team_details.dart';
 
 void main() {
+  test('official points match teamId even when an owner GUID comes first', () {
+    final snapshot = <String, dynamic>{
+      'gameDay': 19,
+      'leagueHistory': {
+        'league': {
+          '19': {
+            'memRank': [
+              {
+                'yUserGuid': 'owner-a',
+                'teamId': 'entry-a',
+                'teamNo': 1,
+                'gdPoints': 0,
+              },
+              {
+                'yUserGuid': 'owner-a',
+                'teamId': 'entry-b',
+                'teamNo': 2,
+                'gdPoints': -7,
+              },
+              {
+                'yUserGuid': 'owner-b',
+                'teamId': 'entry-c',
+                'userTeamNo': [3],
+                'gdPoints': 42,
+              },
+            ],
+          },
+        },
+      },
+    };
+    for (final entry in {
+      'entry-a:1': 0,
+      'entry-b:2': -7,
+      'entry-c:3': 42,
+    }.entries) {
+      final details = LeagueTeamDetails.fromSnapshot(
+        snapshot,
+        'league',
+        LeagueMemberTrend(key: entry.key, name: entry.key),
+        [],
+      );
+      expect(details.weekendPoints, entry.value, reason: entry.key);
+      expect(details.available, isFalse);
+    }
+  });
+
   LeagueMemberTrend member(String key, {bool current = false}) =>
       LeagueMemberTrend(key: key, name: 'Equipo $key')..isCurrentUser = current;
+
+  test(
+    'official nested id objects select one team and preserve captain and GP',
+    () {
+      final detail = {
+        'gameDay': 4,
+        'Data': {
+          'Value': {
+            'userTeam': [
+              {
+                'teamno': 1,
+                'playerid': [
+                  for (var id = 101; id <= 107; id++) {'id': id},
+                ],
+              },
+              {
+                'teamno': 2,
+                'capplayerid': 20,
+                'playerid': [
+                  for (final id in [20, 21, 22, 23, 24, 30, 31])
+                    {'id': id, 'playerpostion': id},
+                ],
+              },
+            ],
+          },
+        },
+      };
+      final snapshot = <String, dynamic>{
+        'gameDay': 5,
+        'leagueTeamDetails': {
+          'league': {'entry:2': detail},
+        },
+      };
+      final assets = [
+        for (var id = 20; id <= 24; id++)
+          _asset(id, 'driver-$id', 'Driver $id', 4, id),
+        _asset(30, 'c-30', 'Constructor 30', 4, 10, constructor: true),
+        _asset(31, 'c-31', 'Constructor 31', 4, 11, constructor: true),
+      ];
+      final result = LeagueTeamDetails.fromSnapshot(
+        snapshot,
+        'league',
+        member('entry:2'),
+        assets,
+      );
+      expect(result.available, isTrue);
+      expect(result.gameDayId, 4);
+      expect(result.drivers.map((asset) => asset.playerId), [
+        '20',
+        '21',
+        '22',
+        '23',
+        '24',
+      ]);
+      expect(result.constructors.map((asset) => asset.playerId), ['30', '31']);
+      expect(result.drivers.first.boostMultiplier, 2);
+    },
+  );
 
   test('mapea el equipo por owner y teamno, con captain x2 una sola vez', () {
     final snapshot = <String, dynamic>{

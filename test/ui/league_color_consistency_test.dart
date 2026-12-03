@@ -36,6 +36,138 @@ class _NoTeam extends MyTeamNotifier {
 
 void main() {
   testWidgets(
+    'rangos y zoom conservan puntos y permiten volver en ambas gráficas',
+    (tester) async {
+      GoogleFonts.config.allowRuntimeFetching = false;
+      SharedPreferences.setMockInitialValues({});
+      tester.view.physicalSize = const Size(390, 2800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final rows = [
+        {
+          'userGuid': 'a',
+          'teamno': 1,
+          'teamName': 'Equipo A',
+          'ovRank': 1,
+          'ovPoints': 100,
+          'gdPoints': 10,
+        },
+        {
+          'userGuid': 'b',
+          'teamno': 1,
+          'teamName': 'Equipo B',
+          'ovRank': 2,
+          'ovPoints': 80,
+          'gdPoints': 8,
+        },
+      ];
+      final snapshot = <String, dynamic>{
+        'gameDay': 8,
+        'leagues': {
+          'leagues': [
+            {'league_id': 'l', 'name': 'Liga', 'league_type': 'private'},
+          ],
+        },
+        'leagueEvents': [
+          for (var i = 1; i <= 8; i++) {'gameDayId': i, 'label': 'GP$i'},
+        ],
+        'leaderboards': {
+          'l': {'memRank': rows},
+        },
+        'leagueHistory': {
+          'l': {
+            for (var i = 1; i <= 8; i++) '$i': {'memRank': rows},
+          },
+        },
+      };
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            leagueCurrentBoardProvider(
+              'l',
+            ).overrideWith((ref) async => {'memRank': rows}),
+            fantasyAuthServiceProvider.overrideWithValue(_SavedAuth(snapshot)),
+            myTeamProvider.overrideWith(_NoTeam.new),
+            leagueWeekendAssetsProvider(8).overrideWith((ref) async => []),
+            liveFantasyProvider.overrideWith(
+              (ref) => Stream.value(
+                LiveFantasySnapshot(
+                  season: 2026,
+                  round: 8,
+                  meetingName: 'GP8',
+                  sessionName: 'Race',
+                  isLive: false,
+                  isLocked: true,
+                  updatedAt: DateTime(2026),
+                  assets: const [],
+                ),
+              ),
+            ),
+          ],
+          child: MaterialApp(
+            theme: buildAppTheme(),
+            home: const Scaffold(body: LeagueScreen()),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Últimos 3'));
+      await tester.tap(find.text('Últimos 3'));
+      await tester.pumpAndSettle();
+      for (final chart in tester.widgetList<LineChart>(
+        find.byType(LineChart),
+      )) {
+        expect(chart.data.minX, 5);
+        expect(chart.data.lineBarsData, hasLength(2));
+        expect(
+          chart.data.lineBarsData.every((line) => line.dotData.show),
+          isTrue,
+        );
+      }
+      await tester.tap(find.text('Todo'));
+      await tester.pumpAndSettle();
+      for (var index = 0; index < 2; index++) {
+        final chart = find.byType(LineChart).at(index);
+        await tester.ensureVisible(chart);
+        final center = tester.getCenter(chart);
+        final first = await tester.startGesture(
+          center.translate(-20, 0),
+          pointer: 31,
+        );
+        final second = await tester.startGesture(
+          center.translate(20, 0),
+          pointer: 32,
+        );
+        await first.moveTo(center.translate(-100, 0));
+        await second.moveTo(center.translate(100, 0));
+        await tester.pump();
+        await first.up();
+        await second.up();
+        await tester.pumpAndSettle();
+        expect(tester.widget<LineChart>(chart).data.minX, greaterThan(0));
+        expect(
+          tester
+              .widget<LineChart>(chart)
+              .data
+              .lineBarsData
+              .every((line) => line.dotData.show),
+          isTrue,
+        );
+        if (index == 0) {
+          await tester.ensureVisible(find.text('Todo'));
+          await tester.tap(find.text('Todo'));
+        } else {
+          await tester.tap(find.text('Restablecer zoom').last);
+        }
+        await tester.pumpAndSettle();
+        expect(tester.widget<LineChart>(chart).data.minX, 0);
+      }
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
     'elegir color actualiza clasificación, dos gráficas y medallero',
     (tester) async {
       GoogleFonts.config.allowRuntimeFetching = false;

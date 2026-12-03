@@ -99,6 +99,34 @@ class _UnavailableAdapter implements HttpClientAdapter {
 
 void main() {
   test(
+    'partial nonempty laps and driver lists expire and manual refresh bypasses cache',
+    () async {
+      final adapter = _EmptyThenDataAdapter();
+      var now = DateTime.utc(2026, 11, 2);
+      final api = OpenF1Api(
+        Dio()..httpClientAdapter = adapter,
+        baseUrl: 'https://example.test/v1',
+        minimumRequestGap: Duration.zero,
+        now: () => now,
+      );
+      for (final load in [api.getLaps, api.getSessionDrivers]) {
+        expect(await load(77), isEmpty);
+        expect(await load(77), hasLength(1));
+        expect(await load(77), hasLength(1));
+      }
+      expect(adapter.requests.values, everyElement(2));
+      now = now.add(const Duration(minutes: 5));
+      await api.getLaps(77);
+      await api.getSessionDrivers(77);
+      expect(adapter.requests.values, everyElement(3));
+      api.clearCache();
+      await api.getLaps(77);
+      await api.getSessionDrivers(77);
+      expect(adapter.requests.values, everyElement(4));
+    },
+  );
+
+  test(
     'reintenta 429, conserva filtros y cachea la lista durante 30 s',
     () async {
       final adapter = _RateLimitedAdapter();

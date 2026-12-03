@@ -2,4 +2,4 @@
 storePassword=CAMBIAR
 keyPassword=CAMBIAR
 keyAlias=upload
-storeFile=app/upload-keystore.jks
+storeFile=../upload-keystore.jks

@@ -13,6 +13,7 @@ import 'package:gp_fantasy_advisor/core/theme.dart';
 import 'package:gp_fantasy_advisor/data/sources/fantasy_auth_service.dart';
 import 'package:gp_fantasy_advisor/domain/models/live_fantasy.dart';
 import 'package:gp_fantasy_advisor/domain/models/my_team.dart';
+import 'package:gp_fantasy_advisor/domain/models/race.dart';
 import 'package:gp_fantasy_advisor/ui/screens/league/league_screen.dart';
 import 'package:gp_fantasy_advisor/ui/widgets/league_team_weekend_details.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -32,9 +33,10 @@ class _NoTeam extends MyTeamNotifier {
 }
 
 void main() {
-  testWidgets(
-    'private numeric type shows completed lineup when next GP is hidden',
-    (tester) async {
+  for (final scenario in ['hidden', 'before-cutoff', 'after-cutoff']) {
+    testWidgets('league points window $scenario selects the correct scored GP', (
+      tester,
+    ) async {
       GoogleFonts.config.allowRuntimeFetching = false;
       SharedPreferences.setMockInitialValues({});
       tester.view.physicalSize = const Size(390, 2600);
@@ -112,9 +114,63 @@ void main() {
             'GamedayPoints': 10,
           },
       ];
+      if (scenario != 'hidden') {
+        (snapshot['leagueCaptureCoverage'] as Map)['l']['currentTeams'] = 1;
+        snapshot['leagueTeamDetails'] = {
+          'l': {
+            'rival:1': {
+              'gameDay': 3,
+              'Data': {
+                'Value': {
+                  'userTeam': [
+                    for (var i = 1; i <= 7; i++) {'playerId': '$i'},
+                  ],
+                  'capPlayerId': '1',
+                },
+              },
+            },
+          },
+        };
+      }
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
+            leaguePointsNowProvider.overrideWith(
+              (ref) => Stream.value(
+                scenario == 'after-cutoff'
+                    ? DateTime(2026, 10, 8)
+                    : DateTime(2026, 10, 7, 23, 59),
+              ),
+            ),
+            leaguePointsCalendarProvider.overrideWith(
+              (ref) async => [
+                Race(
+                  season: 2026,
+                  round: 2,
+                  raceName: 'GP anterior',
+                  circuitId: 'old',
+                  circuitName: 'Old',
+                  country: 'X',
+                  date: DateTime(2026, 9, 27),
+                ),
+                Race(
+                  season: 2026,
+                  round: 3,
+                  raceName: 'GP siguiente',
+                  circuitId: 'next',
+                  circuitName: 'Next',
+                  country: 'X',
+                  date: DateTime(2026, 10, 11),
+                  sessions: [
+                    RaceSession(
+                      'Clasificación',
+                      DateTime(2026, 10, 10),
+                      DateTime(2026, 10, 10, 16),
+                    ),
+                  ],
+                ),
+              ],
+            ),
             fantasyAuthServiceProvider.overrideWithValue(_Auth(snapshot)),
             myTeamProvider.overrideWith(_NoTeam.new),
             leagueCurrentBoardProvider('l').overrideWith(
@@ -122,7 +178,14 @@ void main() {
                 'memRank': [row],
               },
             ),
-            leagueWeekendAssetsProvider(3).overrideWith((ref) async => []),
+            leagueWeekendAssetsProvider(3).overrideWith(
+              (ref) async => scenario == 'hidden'
+                  ? []
+                  : [
+                      for (final asset in assets)
+                        {...asset, 'round': 3, 'GamedayPoints': 20},
+                    ],
+            ),
             leagueWeekendAssetsProvider(2).overrideWith((ref) async => assets),
             liveFantasyProvider.overrideWith(
               (ref) => Stream.value(
@@ -147,12 +210,19 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(
-        find.text('Alineaciones: 0/1 del GP actual · 1/1 del GP 2'),
+        find.text(
+          'Alineaciones: ${scenario == 'hidden' ? 0 : 1}/1 del GP actual · 1/1 del GP 2',
+        ),
         findsOneWidget,
       );
       await tester.tap(find.text('Rival Racing').first);
       await tester.pumpAndSettle();
-      expect(find.text('PUNTOS DEL FIN DE SEMANA · GP 2'), findsOneWidget);
+      expect(
+        find.text(
+          'PUNTOS DEL FIN DE SEMANA · GP ${scenario == 'after-cutoff' ? 3 : 2}',
+        ),
+        findsOneWidget,
+      );
       final lineup = tester
           .widget<LeagueTeamWeekendDetails>(
             find.byType(LeagueTeamWeekendDetails),
@@ -162,9 +232,13 @@ void main() {
       expect(lineup.drivers, hasLength(5));
       expect(lineup.constructors, hasLength(2));
       expect(lineup.drivers.first.name, 'Lewis Hamilton');
-      expect(lineup.drivers.first.boostedPoints, 20);
+      expect(lineup.gameDayId, scenario == 'after-cutoff' ? 3 : 2);
+      expect(
+        lineup.drivers.first.boostedPoints,
+        scenario == 'after-cutoff' ? 40 : 20,
+      );
       expect(find.textContaining('La captura no incluye'), findsNothing);
       expect(tester.takeException(), isNull);
-    },
-  );
+    });
+  }
 }

@@ -10,6 +10,7 @@ import '../../../core/local_diagnostics.dart';
 import '../../../core/theme.dart';
 import '../../../core/app_appearance.dart';
 import '../../widgets/ref_widgets.dart';
+import '../../widgets/telemetry_preferences_card.dart';
 import '../login/fantasy_login_screen.dart';
 
 /// Pantalla «Ajustes»: sincronización manual con informe visible, pesos del
@@ -26,6 +27,9 @@ class SettingsScreen extends ConsumerWidget {
     final live = ref.watch(liveFantasyProvider);
     final diagnosticsEnabled = ref.watch(localDiagnosticsEnabledProvider);
     final diagnosticsRevision = ref.watch(localDiagnosticsRevisionProvider);
+    final deadlineAlertsSupported = ref
+        .read(alertServiceProvider)
+        .canScheduleDeadlineAlerts;
     final languageCode = ref.watch(appLocaleProvider);
     final strings = AppStrings(languageCode);
 
@@ -142,8 +146,12 @@ class SettingsScreen extends ConsumerWidget {
                 ),
                 const SizedBox(height: 7),
                 Text(
-                  'Los avisos usan el cierre oficial del feed de F1 Fantasy y '
-                  'se programan en la hora local de este dispositivo.',
+                  deadlineAlertsSupported
+                      ? 'Los avisos usan el cierre oficial del feed de F1 Fantasy y '
+                            'se programan en la hora local de este dispositivo.'
+                      : 'En Windows, los recordatorios de cierre requieren la '
+                            'versión instalada como MSIX. Windows no permite '
+                            'cancelar avisos programados en la versión portátil.',
                   style: AppText.body(12, color: AppColors.textSecondary),
                 ),
                 const SizedBox(height: 8),
@@ -162,9 +170,12 @@ class SettingsScreen extends ConsumerWidget {
                               .setEnabled(value);
                           if (context.mounted && value && !accepted) {
                             ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(
+                              SnackBar(
                                 content: Text(
-                                  'Android no concedió permiso para avisos.',
+                                  deadlineAlertsSupported
+                                      ? 'No se concedió permiso para avisos.'
+                                      : 'Los recordatorios de cierre requieren '
+                                            'la versión instalada como MSIX.',
                                 ),
                               ),
                             );
@@ -302,7 +313,7 @@ class SettingsScreen extends ConsumerWidget {
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  'Opcional: cuenta las aperturas de pestañas y guarda hasta 20 errores recientes para ayudarte a detectar problemas. Todo queda en este dispositivo; no hay telemetría ni envío a servidores.',
+                  'Opcional: cuenta las aperturas y el tiempo en las pestañas y guarda hasta 20 errores recientes. Este diagnóstico queda en el dispositivo. Los permisos de envío a Google se controlan por separado.',
                   style: AppText.body(12, color: AppColors.textSecondary),
                 ),
                 SwitchListTile.adaptive(
@@ -338,7 +349,8 @@ class SettingsScreen extends ConsumerWidget {
                         'summary': 'Resumen',
                         'analysis': 'Análisis',
                         'fantasy': 'Fantasy',
-                        'circuit': 'Circuito',
+                        'circuit': 'Grandes Premios',
+                        'championship': 'Campeonato',
                         'league': 'Liga',
                         'fantasy.ideal': 'Fantasy · Ideal',
                         'fantasy.my_team': 'Fantasy · Mi equipo',
@@ -464,7 +476,7 @@ class SettingsScreen extends ConsumerWidget {
                               .read(localDiagnosticsRevisionProvider.notifier)
                               .state++;
                         },
-                        child: const Text('Borrar datos locales'),
+                        child: const Text('Borrar diagnóstico local'),
                       ),
                     ],
                   ),
@@ -472,6 +484,8 @@ class SettingsScreen extends ConsumerWidget {
               ],
             ),
           ),
+          const SizedBox(height: 14),
+          const TelemetryPreferencesCard(),
           const SizedBox(height: 14),
           RefCard(
             child: Column(

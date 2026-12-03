@@ -1,0 +1,100 @@
+{
+  "app": "Polewise car",
+  "package": "com.polewisecar.fantasy",
+  "version": "1.6.3",
+  "versionCode": 42,
+  "contactEmail": "mayorprietoarenal@gmail.com",
+  "defaultLanguage": "es-ES",
+  "localizations": {
+    "es-ES": {
+      "name": "Polewise car",
+      "shortDescription": "Planifica tu equipo de Fantasy con estadísticas, calendario y análisis.",
+      "fullDescription": "Sigue la temporada y prepara tu estrategia de Fantasy con Polewise car.\n\nConsulta los puntos del campeonato de pilotos y constructores en su sección dedicada. Revisa la lista de grandes premios con sus nombres y fechas, y despliega los horarios de cada evento.\n\nConecta tu cuenta de Formula1.com para importar tu equipo y consultar las ligas accesibles desde el servicio oficial. Revisa clasificaciones, alineaciones y puntos disponibles. Si una captura queda incompleta, la app conserva la captura anterior e indica qué datos faltan.\n\nConsulta los puntos del último gran premio completado hasta dos días antes de la siguiente clasificación principal. Compara opciones con las herramientas de análisis, equipo ideal y planificación.\n\nGuarda equipos, historial y preferencias en tu dispositivo y configura recordatorios locales. Las predicciones son estimaciones y no garantizan resultados.\n\nPuedes usar las pantallas deportivas públicas sin conectar una cuenta de Fantasy. Las funciones de equipo y liga requieren acceso a Formula1.com y dependen de la disponibilidad de ese servicio.\n\nLas estadísticas de uso y los informes de fallos son opcionales y se activan por separado en Ajustes. También puedes guardar un diagnóstico local y copiarlo para consultar un problema.\n\nPolewise car es una aplicación independiente y no oficial. No está afiliada, patrocinada ni aprobada por Formula 1, la FIA ni los equipos. Formula 1 y las marcas relacionadas pertenecen a sus titulares. La conexión a Fantasy está sujeta a las condiciones y disponibilidad de Formula1.com."
+    },
+    "en-US": {
+      "name": "Polewise car",
+      "shortDescription": "Plan your Fantasy team with standings, a race calendar and analysis.",
+      "fullDescription": "Follow the season and plan your Fantasy strategy with Polewise car.\n\nCheck driver and constructor championship points in a dedicated section. Browse Grand Prix names and dates, then expand each event to see its session schedule.\n\nConnect your Formula1.com account to import your team and view leagues available through the official service. Review available standings, lineups and points. If a capture is incomplete, the app keeps the previous capture and explains which data is missing.\n\nView points from the last completed Grand Prix until two days before the next main qualifying session. Compare options with analysis, ideal-team and planning tools.\n\nSave teams, history and preferences on your device and set local reminders. Predictions are estimates and do not guarantee results.\n\nPublic sports screens can be used without connecting a Fantasy account. Team and league features require access to Formula1.com and depend on that service's availability.\n\nUsage statistics and crash reports are optional and can be enabled separately in Settings. You can also keep a local diagnostic log and copy it when troubleshooting a problem.\n\nPolewise car is an independent, unofficial app. It is not affiliated with, sponsored by or endorsed by Formula 1, the FIA or the teams. Formula 1 and related trademarks belong to their respective owners. Fantasy access is subject to Formula1.com's terms and availability."
+    }
+  },
+  "proposedCategory": "Sports",
+  "appType": "app",
+  "downloadPrice": "free",
+  "countries": null,
+  "targetAudience": null,
+  "listingSavedInConsole": true,
+  "submittedForReview": false,
+  "privacyPublished": false,
+  "artwork": [
+    {
+      "file": "app-icon-512.png",
+      "label": "Icono",
+      "width": 512,
+      "height": 512,
+      "sha256": "A4BDF88D861D3375D333755CFFB3919AC3DEEF2D0C3A2CF867190AD8D5504D4F",
+      "draft": false,
+      "uploadedToConsole": true,
+      "aiGeneratedOrEdited": true
+    },
+    {
+      "file": "feature-graphic-1024x500.png",
+      "label": "Gráfico destacado",
+      "width": 1024,
+      "height": 500,
+      "sha256": "ACCA21572741A5AD413FAF8C179AF8D75BD71B2EFBEE85277985301813F1F228",
+      "draft": false,
+      "uploadedToConsole": true,
+      "aiGeneratedOrEdited": true
+    },
+    {
+      "file": "screenshot-home.png",
+      "label": "Resumen",
+      "width": 450,
+      "height": 900,
+      "sha256": "413E57518CD74FACF0106CD309D9C7B53DFB89A5A77C697AD04B79E8B17D7C1B",
+      "draft": true,
+      "uploadedToConsole": true,
+      "aiGeneratedOrEdited": false
+    },
+    {
+      "file": "screenshot-championship-drivers.png",
+      "label": "Pilotos",
+      "width": 410,
+      "height": 820,
+      "sha256": "CFAE9650F4B5DD1E9ED894EB44E95EF69A7F07BABB2A6F5427D51E87578CFBDB",
+      "draft": true,
+      "uploadedToConsole": true,
+      "aiGeneratedOrEdited": false
+    },
+    {
+      "file": "screenshot-championship-teams.png",
+      "label": "Constructores",
+      "width": 410,
+      "height": 820,
+      "sha256": "4DA35EC4E38B0245D0CEA1F4AE86C758AB0234FAEE87303F857A9DD77E125CFA",
+      "draft": true,
+      "uploadedToConsole": true,
+      "aiGeneratedOrEdited": false
+    },
+    {
+      "file": "screenshot-calendar.png",
+      "label": "Grandes premios",
+      "width": 410,
+      "height": 820,
+      "sha256": "AC2E6B57FC60F6D969EB089568C31CFEB6BD5C7BA15331AFAA26DFFE58C96F60",
+      "draft": true,
+      "uploadedToConsole": true,
+      "aiGeneratedOrEdited": false
+    }
+  ],
+  "reviewedOn": "2026-10-12",
+  "sources": [
+    "https://support.google.com/googleplay/android-developer/answer/9859152",
+    "https://support.google.com/googleplay/android-developer/answer/9866151"
+  ],
+  "consoleAppId": "4975060258662145088",
+  "consoleDeveloperId": "7120131941271076278",
+  "consoleListingUrl": "https://play.google.com/console/u/0/developers/7120131941271076278/app/4975060258662145088/store-listings",
+  "consoleListingStatus": "ready_to_send_for_review",
+  "category": "Sports"
+}

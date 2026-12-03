@@ -144,6 +144,25 @@ void main() {
       expect(live.round, 10);
       expect(live.assets, hasLength(2));
       expect(live.assets.first.assetId, 'antonelli');
+      expect(live.assets.every((asset) => asset.points == null), isTrue);
+    },
+  );
+  test(
+    'live scores preserve a published zero separately from missing points',
+    () async {
+      final api = FantasyApi(
+        Dio()..httpClientAdapter = _FeedAdapter(withPoints: true),
+        publicBaseUrl: 'https://example.test',
+      );
+      final data = await api.getLiveSnapshot(2026);
+      expect(
+        data.assets.singleWhere((asset) => asset.assetId == 'antonelli').points,
+        0,
+      );
+      expect(
+        data.assets.singleWhere((asset) => asset.assetId == 'mercedes').points,
+        32,
+      );
     },
   );
   test(

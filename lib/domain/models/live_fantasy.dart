@@ -1,4 +1,5 @@
 import 'fantasy_price.dart';
+import 'my_team.dart';
 
 class LiveSessionScore {
   const LiveSessionScore({required this.sessionName, required this.points});
@@ -22,7 +23,9 @@ class LiveAssetScore {
   final String assetId;
   final FantasyAssetType assetType;
   final String displayName;
-  final double points;
+
+  /// null means the official feed has not provided a valid score yet.
+  final double? points;
   final double projectedPoints;
   final double selectedPercentage;
   final double captainSelectedPercentage;
@@ -51,4 +54,24 @@ class LiveFantasySnapshot {
   final DateTime updatedAt;
   final DateTime? deadline;
   final List<LiveAssetScore> assets;
+
+  double? pointsForTeam(MyTeam team) {
+    final ids = {...team.driverIds, ...team.constructorIds};
+    if (!team.isComplete || ids.length != 7) return null;
+    final byId = {for (final asset in assets) asset.assetId: asset.points};
+    if (ids.any((id) => byId[id] == null)) return null;
+    var total = ids.fold<double>(0, (sum, id) => sum + byId[id]!);
+    final captain = team.boostedDriverId;
+    if (captain != null && team.driverIds.contains(captain)) {
+      total += byId[captain]!;
+    }
+    return total;
+  }
+}
+
+/// Unpublished scores sort after known scores, including negative scores.
+int compareLiveAssetScores(LiveAssetScore a, LiveAssetScore b) {
+  if (a.points == null) return b.points == null ? 0 : 1;
+  if (b.points == null) return -1;
+  return b.points!.compareTo(a.points!);
 }

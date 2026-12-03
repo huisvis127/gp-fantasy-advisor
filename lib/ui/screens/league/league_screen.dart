@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:math' as math;
+import 'package:intl/intl.dart';
 
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
@@ -14,6 +15,7 @@ import '../../../core/league_current_board_provider.dart';
 import '../../../core/selected_league.dart';
 import '../../../core/league_team_details_provider.dart';
 import '../../../domain/models/league_team_details.dart';
+import '../../../domain/league_points_window.dart';
 import '../../widgets/league_team_weekend_details.dart';
 import '../../../core/theme.dart';
 import '../../../domain/models/league_analytics.dart';
@@ -144,6 +146,7 @@ class _LeagueDashboardState extends ConsumerState<_LeagueDashboard> {
   late Future<Map<String, dynamic>> _request;
   Map<String, dynamic>? _snapshot;
   String? _selectedLeagueId;
+  bool _needsCapture = false;
 
   @override
   void initState() {
@@ -179,13 +182,14 @@ class _LeagueDashboardState extends ConsumerState<_LeagueDashboard> {
 
   void _load() {
     final cachedLeagues = _snapshot?['leagues'];
+    _needsCapture = cachedLeagues is! Map;
     if (cachedLeagues is Map) {
       _request = Future.value(Map<String, dynamic>.from(cachedLeagues));
       return;
     }
-    final api = ref.read(fantasyApiProvider);
-    final season = ref.read(currentSeasonProvider);
-    _request = api.getLeagueEntrants(season: season, bearerToken: widget.token);
+    // The legacy /2026/league_entrants route now serves HTML, not league JSON.
+    // A token alone cannot supply the authenticated Fantasy snapshot.
+    _request = Future.value(const {});
   }
 
   Future<void> _captureHistory() async {
@@ -210,8 +214,24 @@ class _LeagueDashboardState extends ConsumerState<_LeagueDashboard> {
     final current = int.tryParse('${coverage['currentTeams']}') ?? 0;
     final completed = int.tryParse('${coverage['completedTeams']}') ?? 0;
     final day = int.tryParse('${coverage['completedGameDay']}');
+    final incomplete = current < expected && completed < expected;
+    final retainedCurrent =
+        int.tryParse('${coverage['retainedCurrentTeams']}') ?? 0;
+    final retainedCompleted =
+        int.tryParse('${coverage['retainedCompletedTeams']}') ?? 0;
     return 'Alineaciones: $current/$expected del GP actual'
-        '${day == null ? '' : ' · $completed/$expected del GP $day'}';
+        '${day == null ? '' : ' · $completed/$expected del GP $day'}'
+        '${retainedCurrent + retainedCompleted == 0 ? '' : ' · Se conservan alineaciones de capturas anteriores.'}'
+        '${incomplete ? ' · Algunas alineaciones no están disponibles.' : ''}';
+  }
+
+  String? _captureTimeLabel(String leagueId) {
+    final times = _snapshot?['leagueCapturedAt'];
+    final raw = times is Map ? times[leagueId] : _snapshot?['capturedAt'];
+    final date = DateTime.tryParse('$raw');
+    return date == null
+        ? null
+        : 'Captura de la liga: ${DateFormat('dd/MM HH:mm').format(date.toLocal())}';
   }
 
   LeagueAccess _accessFor(Map<String, dynamic> league, String id) {
@@ -256,7 +276,7 @@ class _LeagueDashboardState extends ConsumerState<_LeagueDashboard> {
       const SizedBox(height: 12),
       const StatusBanner(
         message:
-            'Solo se pueden abrir ligas de hasta 20 equipos. '
+            'Solo se pueden abrir ligas de hasta ${LeagueAccess.maxTeams} equipos. '
             'Las ligas más grandes quedan bloqueadas para mantener el móvil fluido.',
       ),
       const SizedBox(height: 12),
@@ -271,7 +291,7 @@ class _LeagueDashboardState extends ConsumerState<_LeagueDashboard> {
           Padding(
             padding: const EdgeInsets.only(top: 12),
             child: Text(
-              '${_leagueName(league)}: supera el límite de 20 equipos.',
+              '${_leagueName(league)}: supera el límite de ${LeagueAccess.maxTeams} equipos.',
               style: AppText.body(12, color: AppColors.textSecondary),
             ),
           ),
@@ -296,6 +316,25 @@ class _LeagueDashboardState extends ConsumerState<_LeagueDashboard> {
                     'No se pudieron cargar tus ligas. Vuelve a conectar la cuenta.',
                 isError: true,
                 onRetry: _captureHistory,
+              ),
+            ],
+          );
+        }
+
+        if (_needsCapture) {
+          return ListView(
+            padding: const EdgeInsets.all(AppSpacing.md),
+            children: [
+              const StatusBanner(
+                message:
+                    'Tu cuenta está conectada, pero falta importar las '
+                    'ligas desde F1 Fantasy. Abre la web y pulsa Capturar.',
+              ),
+              const SizedBox(height: 12),
+              ElevatedButton.icon(
+                onPressed: _captureHistory,
+                icon: const Icon(Icons.sync_rounded),
+                label: const Text('CONECTAR Y CAPTURAR LIGAS'),
               ),
             ],
           );
@@ -335,6 +374,20 @@ class _LeagueDashboardState extends ConsumerState<_LeagueDashboard> {
           _selectedLeagueId = ids.firstOrNull;
         }
         final selectedId = _selectedLeagueId;
+        if (selectedId == null) {
+          return ListView(
+            padding: const EdgeInsets.all(AppSpacing.md),
+            children: [
+              StatusBanner(
+                message:
+                    'La web oficial devolvió ligas sin identificador. '
+                    'Actualiza la captura para volver a intentarlo.',
+                isError: true,
+                onRetry: _captureHistory,
+              ),
+            ],
+          );
+        }
         final selectedLeague = leagues.firstWhere(
           (league) => _leagueId(league) == selectedId,
           orElse: () => eligible.first,
@@ -342,23 +395,22 @@ class _LeagueDashboardState extends ConsumerState<_LeagueDashboard> {
 
         return Consumer(
           builder: (context, colorRef, child) {
-            final boardAsync =
-                selectedId == null || _leagueType(selectedLeague) != 'private'
-                ? null
-                : colorRef.watch(leagueCurrentBoardProvider(selectedId));
-            final liveBoard = boardAsync?.valueOrNull;
+            final boardAsync = colorRef.watch(
+              leagueCurrentBoardProvider(selectedId),
+            );
+            final liveBoard = boardAsync.valueOrNull;
             final access = liveBoard == null
                 ? accessById[selectedId]!
                 : LeagueAccess.inspect(
                     league: selectedLeague,
                     board: liveBoard,
+                    capturedAccess: {
+                      'teamCount': accessById[selectedId]?.teamCount,
+                    },
                   );
-            final shownAccess = {
-              ...accessById,
-              if (selectedId != null) selectedId: access,
-            };
+            final shownAccess = {...accessById, selectedId: access};
             if (access.isBlocked) return _blockedView(leagues, shownAccess);
-            if (boardAsync?.isLoading == true && access.teamCount == null) {
+            if (boardAsync.isLoading && access.teamCount == null) {
               return _checkingView(leagues, shownAccess);
             }
             if (access.teamCount == null) {
@@ -375,9 +427,9 @@ class _LeagueDashboardState extends ConsumerState<_LeagueDashboard> {
                   StatusBanner(
                     message:
                         'No se pudo comprobar el tamaño de la liga. '
-                        'Su historial no se cargará hasta verificar el límite de 20 equipos.',
+                        'Su historial no se cargará hasta verificar el límite de ${LeagueAccess.maxTeams} equipos.',
                     onRetry: () => colorRef.invalidate(
-                      leagueCurrentBoardProvider(selectedId!),
+                      leagueCurrentBoardProvider(selectedId),
                     ),
                   ),
                 ],
@@ -388,13 +440,35 @@ class _LeagueDashboardState extends ConsumerState<_LeagueDashboard> {
                 colorRef.watch(liveFantasyProvider).valueOrNull?.assets ??
                 const [];
             final dashboardSnapshot = {...?_snapshot};
-            if (liveBoard != null && extractLeagueRows(liveBoard).isNotEmpty) {
+            final oldBoardRoot = _snapshot?['leaderboards'];
+            final oldBoard = oldBoardRoot is Map
+                ? oldBoardRoot[selectedId]
+                : null;
+            final liveRows = extractLeagueRows(liveBoard);
+            final previousRows = extractLeagueRows(oldBoard);
+            final coverageRoot = _snapshot?['leagueCaptureCoverage'];
+            final capturedCoverage = coverageRoot is Map
+                ? coverageRoot[selectedId]
+                : null;
+            final explicitCount =
+                LeagueAccess.reportedTeamCount(liveBoard) ??
+                (capturedCoverage is Map
+                    ? int.tryParse('${capturedCoverage['expectedTeams']}')
+                    : null) ??
+                LeagueAccess.reportedTeamCount(selectedLeague);
+            final partialLiveBoard =
+                liveBoard != null &&
+                explicitCount != null &&
+                liveRows.length < explicitCount;
+            if (liveBoard != null &&
+                liveRows.isNotEmpty &&
+                (!partialLiveBoard || liveRows.length >= previousRows.length)) {
               final boards = _snapshot?['leaderboards'];
               final mergedBoards = boards is Map
                   ? Map<String, dynamic>.from(boards)
                   : <String, dynamic>{};
               final previous = mergedBoards[selectedId];
-              mergedBoards[selectedId!] =
+              mergedBoards[selectedId] =
                   previous is Map && previous['rounds'] is Map
                   ? {
                       ...Map<String, dynamic>.from(previous),
@@ -403,13 +477,14 @@ class _LeagueDashboardState extends ConsumerState<_LeagueDashboard> {
                   : liveBoard;
               dashboardSnapshot['leaderboards'] = mergedBoards;
             }
-            final fullAnalytics = selectedId == null
-                ? const LeagueAnalytics(events: [], members: [])
-                : LeagueAnalytics.fromSnapshot(dashboardSnapshot, selectedId);
+            final fullAnalytics = LeagueAnalytics.fromSnapshot(
+              dashboardSnapshot,
+              selectedId,
+            );
             final analytics = fullAnalytics.limitedForDisplay;
 
             final savedColors = colorRef.watch(
-              leagueTeamColorsProvider(selectedId ?? ''),
+              leagueTeamColorsProvider(selectedId),
             );
             final teamColors = {...savedColors};
             for (final alias in analytics.identityAliases.entries) {
@@ -430,36 +505,61 @@ class _LeagueDashboardState extends ConsumerState<_LeagueDashboard> {
                 analytics.events.where((event) => event.isComplete).toList()
                   ..sort((a, b) => b.gameDayId.compareTo(a.gameDayId));
             final completedDay = completedEvents.firstOrNull?.gameDayId;
-            final completedAssets =
-                completedDay != null && completedDay != gameDay
-                ? colorRef
-                          .watch(leagueWeekendAssetsProvider(completedDay))
+            final displayDay =
+                leagueDisplayGameDay(
+                  races:
+                      colorRef
+                          .watch(leaguePointsCalendarProvider)
                           .valueOrNull ??
-                      const <Map<String, dynamic>>[]
-                : weekendAssets;
+                      [],
+                  now:
+                      colorRef.watch(leaguePointsNowProvider).valueOrNull ??
+                      DateTime.now(),
+                  completedGameDays: {
+                    for (final event in completedEvents) event.gameDayId,
+                  },
+                ) ??
+                completedDay ??
+                gameDay;
+            final displayAssets = displayDay == gameDay
+                ? weekendAssets
+                : colorRef
+                          .watch(leagueWeekendAssetsProvider(displayDay))
+                          .valueOrNull ??
+                      const <Map<String, dynamic>>[];
             LeagueTeamDetails detailsFor(LeagueMemberTrend member) {
-              final current = LeagueTeamDetails.fromSnapshot(
+              final eventSnapshot = leagueDetailsSnapshotForEvent(
                 _snapshot ?? const {},
-                selectedId ?? '',
-                member,
-                weekendAssets,
-              );
-              if (current.available || completedDay == null) return current;
-              final completedSnapshot = leagueDetailsSnapshotForEvent(
-                _snapshot ?? const {},
-                selectedId ?? '',
+                selectedId,
                 member.key,
-                completedDay,
+                displayDay,
               );
-              if (completedSnapshot == null) return current;
-              final completed = LeagueTeamDetails.fromSnapshot(
-                completedSnapshot,
-                selectedId ?? '',
+              final effectiveSnapshot =
+                  eventSnapshot ??
+                  {
+                    ...?_snapshot,
+                    'gameDay': displayDay,
+                    if (displayDay != gameDay) ...{
+                      'teams': const {},
+                      'teamDetails': const {},
+                      'leagueTeamDetails': const {},
+                    },
+                  };
+              return LeagueTeamDetails.fromSnapshot(
+                effectiveSnapshot,
+                selectedId,
                 member,
-                completedAssets,
+                displayAssets,
               );
-              return completed.available ? completed : current;
             }
+
+            final shownDetails = {
+              for (final member in analytics.members)
+                member.key: detailsFor(member),
+            };
+            final scoredTeams = shownDetails.values
+                .where((details) => details.weekendPoints != null)
+                .length;
 
             return RefreshIndicator(
               color: AppColors.primary,
@@ -495,15 +595,34 @@ class _LeagueDashboardState extends ConsumerState<_LeagueDashboard> {
                       style: AppText.body(12, color: AppColors.textSecondary),
                     ),
                   ],
+                  if (_captureTimeLabel(selectedId) case final capturedAt?) ...[
+                    const SizedBox(height: 6),
+                    Text(
+                      capturedAt,
+                      style: AppText.body(11, color: AppColors.textTertiary),
+                    ),
+                  ],
+                  if (analytics.members.isNotEmpty) ...[
+                    const SizedBox(height: 8),
+                    Text(
+                      'Puntos del GP $displayDay: $scoredTeams/${analytics.members.length} equipos',
+                      style: AppText.body(12, color: AppColors.textSecondary),
+                    ),
+                  ],
                   const SizedBox(height: 18),
-                  if (boardAsync?.hasError == true)
+                  if (partialLiveBoard)
+                    const StatusBanner(
+                      message:
+                          'La clasificación recibida está incompleta. Se conserva la información disponible; actualiza la captura para recuperar los equipos que faltan.',
+                    ),
+                  if (boardAsync.hasError)
                     Padding(
                       padding: const EdgeInsets.only(bottom: 10),
                       child: StatusBanner(
                         message:
                             'No llegó la clasificación actual. Se muestra la última captura disponible.',
                         onRetry: () => colorRef.invalidate(
-                          leagueCurrentBoardProvider(selectedId!),
+                          leagueCurrentBoardProvider(selectedId),
                         ),
                       ),
                     ),
@@ -521,15 +640,11 @@ class _LeagueDashboardState extends ConsumerState<_LeagueDashboard> {
                     const SizedBox(height: 20),
                     _CurrentStandings(
                       analytics: analytics,
-                      leagueId: selectedId ?? '',
+                      leagueId: selectedId,
                       teamColors: teamColors,
-                      details: {
-                        for (final member in analytics.members)
-                          member.key: detailsFor(member),
-                      },
+                      details: shownDetails,
                       onRefreshDetails: _captureHistory,
                       onColorSelected: (memberKey, colorIndex) async {
-                        if (selectedId == null) return;
                         try {
                           await colorRef
                               .read(
@@ -554,19 +669,19 @@ class _LeagueDashboardState extends ConsumerState<_LeagueDashboard> {
                       analytics: analytics,
                       team: myTeam,
                       liveAssets: liveAssets,
-                      leagueId: selectedId ?? '',
+                      leagueId: selectedId,
                       teamColors: teamColors,
                     ),
                     const SizedBox(height: 22),
                     _TrendSection(
                       analytics: analytics,
-                      leagueId: selectedId ?? '',
+                      leagueId: selectedId,
                       teamColors: teamColors,
                     ),
                     const SizedBox(height: 22),
                     _MedalTable(
                       analytics: analytics,
-                      leagueId: selectedId ?? '',
+                      leagueId: selectedId,
                       teamColors: teamColors,
                     ),
                   ],
@@ -950,7 +1065,7 @@ class _RivalStrategy extends StatelessWidget {
   }
 }
 
-class _TrendSection extends StatelessWidget {
+class _TrendSection extends StatefulWidget {
   const _TrendSection({
     required this.analytics,
     required this.leagueId,
@@ -962,8 +1077,17 @@ class _TrendSection extends StatelessWidget {
   final Map<String, int> teamColors;
 
   @override
+  State<_TrendSection> createState() => _TrendSectionState();
+}
+
+class _TrendSectionState extends State<_TrendSection> {
+  int? _lastRaces;
+  int _rangeRevision = 0;
+
+  @override
   Widget build(BuildContext context) {
     Theme.of(context);
+    final analytics = widget.analytics;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -975,34 +1099,70 @@ class _TrendSection extends StatelessWidget {
               : 'Se necesitan dos GPs capturados para dibujar una tendencia.',
           style: AppText.body(12, color: AppColors.textSecondary),
         ),
-        const SizedBox(height: 12),
-        _LeagueChartCard(
-          title: 'Puntos de Fantasy',
-          analytics: analytics,
-          positions: false,
-          leagueId: leagueId,
-          teamColors: teamColors,
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 6,
+          children: [
+            for (final option in [
+              (null, 'Todo'),
+              (6, 'Últimos 6'),
+              (3, 'Últimos 3'),
+            ])
+              ChoiceChip(
+                label: Text(option.$2),
+                selected: _lastRaces == option.$1,
+                visualDensity: VisualDensity.compact,
+                labelStyle: AppText.body(11),
+                onSelected: (_) => setState(() {
+                  _lastRaces = option.$1;
+                  _rangeRevision++;
+                }),
+              ),
+          ],
+        ),
+        const SizedBox(height: 4),
+        Text(
+          'Pellizca cada gráfica para ampliar los últimos GP. Usa los botones para recuperar el rango.',
+          style: AppText.body(11, color: AppColors.textTertiary),
         ),
         const SizedBox(height: 12),
         _LeagueChartCard(
+          key: ValueKey(
+            'points:${widget.leagueId}:$_lastRaces:$_rangeRevision',
+          ),
+          title: 'Puntos de Fantasy',
+          analytics: analytics,
+          positions: false,
+          leagueId: widget.leagueId,
+          teamColors: widget.teamColors,
+          range: _lastRaces,
+        ),
+        const SizedBox(height: 12),
+        _LeagueChartCard(
+          key: ValueKey(
+            'positions:${widget.leagueId}:$_lastRaces:$_rangeRevision',
+          ),
           title: 'Posición en la liga',
           analytics: analytics,
           positions: true,
-          leagueId: leagueId,
-          teamColors: teamColors,
+          leagueId: widget.leagueId,
+          teamColors: widget.teamColors,
+          range: _lastRaces,
         ),
       ],
     );
   }
 }
 
-class _LeagueChartCard extends StatelessWidget {
+class _LeagueChartCard extends StatefulWidget {
   const _LeagueChartCard({
     required this.title,
     required this.analytics,
     required this.positions,
     required this.leagueId,
     required this.teamColors,
+    required this.range,
+    super.key,
   });
 
   final String title;
@@ -1010,16 +1170,95 @@ class _LeagueChartCard extends StatelessWidget {
   final bool positions;
   final String leagueId;
   final Map<String, int> teamColors;
+  final int? range;
+
+  @override
+  State<_LeagueChartCard> createState() => _LeagueChartCardState();
+}
+
+class _LeagueChartCardState extends State<_LeagueChartCard> {
+  final Map<int, Offset> _pointers = {};
+  double? _pinchDistance;
+  int? _pinchCount;
+  int? _zoomCount;
+
+  int get _rangeCount => math.min(
+    widget.range ?? widget.analytics.events.length,
+    widget.analytics.events.length,
+  );
+  int get _visibleCount => math.min(_zoomCount ?? _rangeCount, _rangeCount);
+
+  void _pointerDown(PointerDownEvent event) {
+    _pointers[event.pointer] = event.localPosition;
+    if (_pointers.length == 2 && _rangeCount > 2) {
+      _pinchDistance =
+          (_pointers.values.first - _pointers.values.last).distance;
+      _pinchCount = _visibleCount;
+    }
+  }
+
+  void _pointerMove(PointerMoveEvent event) {
+    if (!_pointers.containsKey(event.pointer)) return;
+    _pointers[event.pointer] = event.localPosition;
+    if (_pointers.length != 2 ||
+        _pinchDistance == null ||
+        _pinchDistance! < 1) {
+      return;
+    }
+    final distance = (_pointers.values.first - _pointers.values.last).distance;
+    if (distance < 1) return;
+    final count = (_pinchCount! * _pinchDistance! / distance).round().clamp(
+      2,
+      _rangeCount,
+    );
+    if (count != _visibleCount) setState(() => _zoomCount = count);
+  }
+
+  void _pointerEnd(PointerEvent event) {
+    _pointers.remove(event.pointer);
+    _pinchDistance = null;
+    _pinchCount = null;
+  }
+
+  List<FlSpot> _spotsFor(LeagueMemberTrend member, int first, int maxPosition) {
+    final spots = <FlSpot>[];
+    var missingAfterPoint = false;
+    for (var index = first; index < widget.analytics.events.length; index++) {
+      final value = widget.positions
+          ? member.positions[index]?.toDouble()
+          : member.cumulativePoints[index];
+      if (value == null) {
+        if (spots.isNotEmpty) missingAfterPoint = true;
+        continue;
+      }
+      if (missingAfterPoint) spots.add(FlSpot.nullSpot);
+      spots.add(
+        FlSpot(
+          index.toDouble(),
+          widget.positions ? maxPosition + 1 - value : value,
+        ),
+      );
+      missingAfterPoint = false;
+    }
+    return spots;
+  }
 
   @override
   Widget build(BuildContext context) {
     Theme.of(context);
-    final members = analytics.members;
+    final members = widget.analytics.members;
+    final firstEvent = math.max(
+      0,
+      widget.analytics.events.length - _visibleCount,
+    );
+    final hasData = members.any(
+      (member) => _spotsFor(member, firstEvent, 1).isNotEmpty,
+    );
     return RefCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(title, style: AppText.body(14, weight: FontWeight.w800)),
+          Text(widget.title, style: AppText.body(14, weight: FontWeight.w800)),
           const SizedBox(height: 10),
           Wrap(
             spacing: 10,
@@ -1033,7 +1272,11 @@ class _LeagueChartCard extends StatelessWidget {
                       width: 8,
                       height: 8,
                       decoration: BoxDecoration(
-                        color: _memberColor(leagueId, member.key, teamColors),
+                        color: _memberColor(
+                          widget.leagueId,
+                          member.key,
+                          widget.teamColors,
+                        ),
                         shape: BoxShape.circle,
                       ),
                     ),
@@ -1043,9 +1286,9 @@ class _LeagueChartCard extends StatelessWidget {
                       style: AppText.body(
                         10,
                         color: _memberTextColor(
-                          leagueId,
+                          widget.leagueId,
                           member.key,
-                          teamColors,
+                          widget.teamColors,
                         ),
                       ),
                     ),
@@ -1054,13 +1297,36 @@ class _LeagueChartCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 12),
-          SizedBox(height: 230, child: LineChart(_chartData(members))),
+          Text(
+            'Últimos $_visibleCount GP · escala completa en vertical',
+            style: AppText.body(10, color: AppColors.textTertiary),
+          ),
+          const SizedBox(height: 6),
+          if (!hasData)
+            const Text('No hay datos para este rango. Elige otro periodo.'),
+          if (_zoomCount != null && _zoomCount! < _rangeCount)
+            TextButton(
+              onPressed: () => setState(() => _zoomCount = null),
+              child: const Text('Restablecer zoom'),
+            ),
+          Listener(
+            onPointerDown: _pointerDown,
+            onPointerMove: _pointerMove,
+            onPointerUp: _pointerEnd,
+            onPointerCancel: _pointerEnd,
+            child: SizedBox(height: 230, child: LineChart(_chartData(members))),
+          ),
         ],
       ),
     );
   }
 
   LineChartData _chartData(List<LeagueMemberTrend> members) {
+    final analytics = widget.analytics;
+    final positions = widget.positions;
+    final leagueId = widget.leagueId;
+    final teamColors = widget.teamColors;
+    final firstEvent = math.max(0, analytics.events.length - _visibleCount);
     final maxPosition = members
         .expand((member) => member.positions)
         .whereType<int>()
@@ -1072,11 +1338,16 @@ class _LeagueChartCard extends StatelessWidget {
     final pointMax = allPointValues.isEmpty
         ? 1.0
         : allPointValues.reduce(math.max) * 1.08;
+    final pointMin = allPointValues.isEmpty
+        ? 0.0
+        : math.min(0.0, allPointValues.reduce(math.min) * 1.08);
     return LineChartData(
-      minX: 0,
+      minX: firstEvent.toDouble(),
       maxX: math.max(1, analytics.events.length - 1).toDouble(),
-      minY: positions ? 1 : 0,
-      maxY: positions ? maxPosition.toDouble() : math.max(1, pointMax),
+      minY: positions ? 1.0 : pointMin,
+      maxY: positions
+          ? math.max(2, maxPosition).toDouble()
+          : math.max(1, pointMax),
       lineTouchData: LineTouchData(
         touchTooltipData: LineTouchTooltipData(
           getTooltipColor: (_) => AppColors.surface3,
@@ -1118,6 +1389,9 @@ class _LeagueChartCard extends StatelessWidget {
                 ? math.max(1, (maxPosition / 5).ceil()).toDouble()
                 : null,
             getTitlesWidget: (value, meta) {
+              if (positions && value.round() > maxPosition) {
+                return const SizedBox.shrink();
+              }
               final text = positions
                   ? 'P${maxPosition + 1 - value.round()}'
                   : value.round().toString();
@@ -1135,9 +1409,7 @@ class _LeagueChartCard extends StatelessWidget {
           sideTitles: SideTitles(
             showTitles: true,
             reservedSize: 30,
-            interval: math
-                .max(1, (analytics.events.length / 4).ceil())
-                .toDouble(),
+            interval: math.max(1, (_visibleCount / 4).ceil()).toDouble(),
             getTitlesWidget: (value, meta) {
               final index = value.round();
               if (index < 0 || index >= analytics.events.length) {
@@ -1158,25 +1430,11 @@ class _LeagueChartCard extends StatelessWidget {
       lineBarsData: [
         for (var i = 0; i < members.length; i++)
           LineChartBarData(
-            spots: [
-              for (
-                var eventIndex = 0;
-                eventIndex < analytics.events.length;
-                eventIndex++
-              )
-                if ((positions
-                        ? members[i].positions[eventIndex]?.toDouble()
-                        : members[i].cumulativePoints[eventIndex])
-                    case final value?)
-                  FlSpot(
-                    eventIndex.toDouble(),
-                    positions ? maxPosition + 1 - value : value,
-                  ),
-            ],
+            spots: _spotsFor(members[i], firstEvent, maxPosition),
             color: _memberColor(leagueId, members[i].key, teamColors),
             barWidth: 2.4,
-            isCurved: true,
-            dotData: FlDotData(show: analytics.events.length <= 8),
+            isCurved: false,
+            dotData: const FlDotData(show: true),
             belowBarData: BarAreaData(show: false),
           ),
       ],
@@ -1348,7 +1606,13 @@ String _leagueType(Map<String, dynamic> league) {
           .toString()
           .trim()
           .toLowerCase();
-  return const {'0', 'c.private', 'classic private', 'private'}.contains(value)
+  return const {
+        '0',
+        'c.private',
+        'classic private',
+        'classic',
+        'private',
+      }.contains(value)
       ? 'private'
       : value;
 }

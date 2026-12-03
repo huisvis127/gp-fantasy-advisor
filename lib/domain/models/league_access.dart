@@ -2,9 +2,13 @@
 class LeagueAccess {
   const LeagueAccess(this.teamCount);
 
-  static const maxTeams = 20;
+  static const maxTeams = 30;
   final int? teamCount;
   bool get isBlocked => teamCount != null && teamCount! > maxTeams;
+
+  /// Explicit service metadata, without inferring a size from possibly old rows.
+  static int? reportedTeamCount(dynamic data) =>
+      _reportedCount(data is Map ? data : null);
 
   static const _countFields = {
     'teamcount',

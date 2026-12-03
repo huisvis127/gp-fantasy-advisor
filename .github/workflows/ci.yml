@@ -31,6 +31,7 @@ jobs:
       - run: flutter analyze
       - run: flutter test
       - run: node --test test/data/capture_league_limit_test.cjs
+      - run: node --test test/data/capture_mutation_test.cjs
 
   build_apk:
     needs: analyze_and_test
@@ -53,4 +54,28 @@ jobs:
         with:
           name: gp-fantasy-advisor-apk
           path: build/app/outputs/flutter-apk/app-release.apk
+          if-no-files-found: error
+
+  build_windows_release:
+    needs: analyze_and_test
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.44.8"
+          channel: "stable"
+      - run: flutter pub get
+      - run: flutter pub run build_runner build --delete-conflicting-outputs
+      - run: flutter test
+      - shell: pwsh
+        run: .\tools\build-windows-release.ps1 -FlutterExecutable 'flutter'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: polewise-car-windows-x64-release
+          path: dist/windows/PolewiseCar-*-windows-x64-*
           if-no-files-found: error

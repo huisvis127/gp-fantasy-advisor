@@ -2,6 +2,102 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:gp_fantasy_advisor/domain/models/league_analytics.dart';
 
 void main() {
+  test(
+    'identifies own teams by session GUID or social ID without confusing team IDs',
+    () {
+      final analytics = LeagueAnalytics.fromSnapshot({
+        'guid': 'own-guid',
+        'session': {
+          'Data': {
+            'Value': {'SocialId': 'own-social'},
+          },
+        },
+        'leaderboards': {
+          'l': {
+            'memRank': [
+              {'teamid': 'entry-1', 'userGuid': 'own-guid', 'teamNo': 1},
+              {'teamid': 'entry-2', 'social_id': 'own-social', 'teamNo': 2},
+              {
+                'teamid': 'own-guid',
+                'userGuid': 'other-guid',
+                'social_id': 'other-social',
+                'teamNo': 1,
+              },
+            ],
+          },
+        },
+      }, 'l');
+      expect(
+        analytics.members
+            .where((member) => member.isCurrentUser)
+            .map((member) => member.key)
+            .toSet(),
+        {'entry-1:1', 'entry-2:2'},
+      );
+      expect(
+        analytics.members
+            .singleWhere((member) => member.key == 'own-guid:1')
+            .isCurrentUser,
+        isFalse,
+      );
+    },
+  );
+  test(
+    'missing rounds and a first late cumulative total never become GP points',
+    () {
+      final analytics = LeagueAnalytics.fromSnapshot({
+        'leagueHistory': {
+          'l': {
+            '17': {
+              'memRank': [
+                {'userGuid': 'a', 'ovPoints': 1000},
+              ],
+            },
+            '18': {
+              'memRank': [
+                {'userGuid': 'a', 'ovPoints': 1030},
+              ],
+            },
+            '20': {
+              'memRank': [
+                {'userGuid': 'a', 'ovPoints': 1100},
+              ],
+            },
+          },
+        },
+      }, 'l');
+      expect(analytics.members.single.eventPoints, [null, 30, null]);
+      expect(analytics.members.single.cumulativePoints, [1000, 1030, 1100]);
+      expect(analytics.members.single.gold, 1);
+    },
+  );
+
+  test(
+    'incomplete scores do not invent a winner or cumulative season totals',
+    () {
+      final analytics = LeagueAnalytics.fromSnapshot({
+        'leagueHistory': {
+          'l': {
+            '19': {
+              'memRank': [
+                {'userGuid': 'a', 'gdPoints': 80},
+                {'userGuid': 'b'},
+              ],
+            },
+          },
+        },
+      }, 'l');
+      expect(analytics.members.firstWhere((m) => m.key == 'a').eventPoints, [
+        80,
+      ]);
+      expect(
+        analytics.members.every(
+          (m) => m.gold == 0 && m.cumulativePoints.single == null,
+        ),
+        isTrue,
+      );
+    },
+  );
   test('construye puntos, posiciones y medallas por jornada', () {
     final snapshot = <String, dynamic>{
       'gameDay': 2,

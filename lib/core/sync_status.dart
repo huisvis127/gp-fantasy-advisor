@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../data/repositories/data_repository.dart';
 import 'providers.dart';
+import 'local_diagnostics.dart';
 
 /// Estado de la sincronización de datos, visible en la UI (queja directa de
 /// Luis: "no coge ninguna información" — los fallos se tragaban en silencio).
@@ -42,13 +43,23 @@ class SyncController extends Notifier<SyncState> {
 
   /// Lanza la sincronización completa. Devuelve cuando termina; el estado
   /// intermedio (`syncing`) y el informe final quedan en `state`.
-  Future<void> syncNow() async {
+  Future<void> syncNow({bool forceCurrent = true}) async {
     if (state.syncing) return;
     state = state.copyWith(syncing: true, fatalError: null);
     final repo = ref.read(dataRepositoryProvider);
     final season = ref.read(currentSeasonProvider);
     try {
-      final report = await repo.syncAll(currentSeason: season);
+      final report = await repo.syncAll(
+        currentSeason: season,
+        forceCurrent: forceCurrent,
+      );
+      await ref
+          .read(localDiagnosticsProvider)
+          .recordDataStatus('sync', {
+            'season': season,
+            'partial': report.errors.isEmpty ? 0 : 1,
+          })
+          .catchError((Object _) {});
       state = SyncState(
         syncing: false,
         lastSync: DateTime.now(),
@@ -60,5 +71,6 @@ class SyncController extends Notifier<SyncState> {
   }
 }
 
-final syncControllerProvider =
-    NotifierProvider<SyncController, SyncState>(SyncController.new);
+final syncControllerProvider = NotifierProvider<SyncController, SyncState>(
+  SyncController.new,
+);

@@ -1,0 +1,138 @@
+{
+  "generatedAt": "2026-11-02T19:41:41.4411982Z",
+  "season": 2026,
+  "round": 19,
+  "country": "Mexico",
+  "calendarRace": {
+    "name": "Mexico City Grand Prix",
+    "country": "Mexico",
+    "time": "20:00:00Z",
+    "date": "2026-11-01"
+  },
+  "practices": [
+    {
+      "session_key": 11397,
+      "meeting_key": 1298,
+      "session_name": "Practice 1",
+      "date_start": "2026-10-30T18:30:00+00:00",
+      "date_end": "2026-10-30T19:30:00+00:00"
+    },
+    {
+      "session_key": 11398,
+      "meeting_key": 1298,
+      "session_name": "Practice 2",
+      "date_start": "2026-10-30T22:00:00+00:00",
+      "date_end": "2026-10-30T23:00:00+00:00"
+    },
+    {
+      "session_key": 11399,
+      "meeting_key": 1298,
+      "session_name": "Practice 3",
+      "date_start": "2026-10-31T17:30:00+00:00",
+      "date_end": "2026-10-31T18:30:00+00:00"
+    }
+  ],
+  "fantasyCurrent": {
+    "phase": 1,
+    "assets": 36,
+    "meeting": "São Paulo Grand Prix",
+    "gameDay": 20
+  },
+  "checks": [
+    {
+      "url": "https://api.jolpi.ca/ergast/f1/2026.json",
+      "checkedAt": "2026-11-02T19:41:35.9883337Z",
+      "status": 200,
+      "durationMs": 220,
+      "contentType": "application/json",
+      "json": true
+    },
+    {
+      "url": "https://api.openf1.org/v1/sessions?year=2026&country_name=Mexico",
+      "checkedAt": "2026-11-02T19:41:36.6803606Z",
+      "status": 200,
+      "durationMs": 105,
+      "contentType": "application/json",
+      "json": true,
+      "rows": 5,
+      "drivers": 0
+    },
+    {
+      "url": "https://api.openf1.org/v1/drivers?session_key=11397",
+      "checkedAt": "2026-11-02T19:41:37.2809870Z",
+      "status": 200,
+      "durationMs": 67,
+      "contentType": "application/json",
+      "json": true,
+      "rows": 22,
+      "drivers": 22
+    },
+    {
+      "url": "https://api.openf1.org/v1/laps?session_key=11397",
+      "checkedAt": "2026-11-02T19:41:37.8147046Z",
+      "status": 200,
+      "durationMs": 191,
+      "contentType": "application/json",
+      "json": true,
+      "rows": 589,
+      "drivers": 22
+    },
+    {
+      "url": "https://api.openf1.org/v1/drivers?session_key=11398",
+      "checkedAt": "2026-11-02T19:41:38.4663430Z",
+      "status": 200,
+      "durationMs": 81,
+      "contentType": "application/json",
+      "json": true,
+      "rows": 22,
+      "drivers": 22
+    },
+    {
+      "url": "https://api.openf1.org/v1/laps?session_key=11398",
+      "checkedAt": "2026-11-02T19:41:39.0150599Z",
+      "status": 200,
+      "durationMs": 192,
+      "contentType": "application/json",
+      "json": true,
+      "rows": 656,
+      "drivers": 22
+    },
+    {
+      "url": "https://api.openf1.org/v1/drivers?session_key=11399",
+      "checkedAt": "2026-11-02T19:41:39.6632540Z",
+      "status": 200,
+      "durationMs": 44,
+      "contentType": "application/json",
+      "json": true,
+      "rows": 21,
+      "drivers": 21
+    },
+    {
+      "url": "https://api.openf1.org/v1/laps?session_key=11399",
+      "checkedAt": "2026-11-02T19:41:40.1496492Z",
+      "status": 200,
+      "durationMs": 110,
+      "contentType": "application/json",
+      "json": true,
+      "rows": 469,
+      "drivers": 22
+    },
+    {
+      "url": "https://fantasy.formula1.com/feeds/v2/schedule/raceday_en.json",
+      "checkedAt": "2026-11-02T19:41:40.7166635Z",
+      "status": 200,
+      "durationMs": 101,
+      "contentType": "application/json; charset=utf-8",
+      "json": true
+    },
+    {
+      "url": "https://fantasy.formula1.com/feeds/drivers/20_en.json",
+      "checkedAt": "2026-11-02T19:41:41.2829045Z",
+      "status": 200,
+      "durationMs": 156,
+      "contentType": "application/json; charset=utf-8",
+      "json": true
+    }
+  ],
+  "authenticatedLeagueTest": "pending: no real account or device used"
+}

@@ -8,6 +8,7 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:gp_fantasy_advisor/core/advisor_history.dart';
 import 'package:gp_fantasy_advisor/core/alert_settings.dart';
+import 'package:gp_fantasy_advisor/core/alert_service.dart';
 import 'package:gp_fantasy_advisor/core/app_providers.dart';
 import 'package:gp_fantasy_advisor/core/circuit_championship_provider.dart';
 import 'package:gp_fantasy_advisor/core/fantasy_standings_provider.dart';
@@ -20,7 +21,6 @@ import 'package:gp_fantasy_advisor/core/theme.dart';
 import 'package:gp_fantasy_advisor/data/sources/fantasy_auth_service.dart';
 import 'package:gp_fantasy_advisor/domain/models/advisor_capture.dart';
 import 'package:gp_fantasy_advisor/domain/models/circuit_race_summary.dart';
-import 'package:gp_fantasy_advisor/domain/models/championship_round_points.dart';
 import 'package:gp_fantasy_advisor/domain/models/decision_review.dart';
 import 'package:gp_fantasy_advisor/domain/models/fantasy_price.dart';
 import 'package:gp_fantasy_advisor/domain/models/live_fantasy.dart';
@@ -32,7 +32,10 @@ import 'package:gp_fantasy_advisor/domain/models/race.dart';
 import 'package:gp_fantasy_advisor/domain/models/strategy_plan.dart';
 import 'package:gp_fantasy_advisor/domain/engine/team_optimizer.dart';
 import 'package:gp_fantasy_advisor/ui/screens/circuit/circuit_screen.dart';
+import 'package:gp_fantasy_advisor/ui/screens/championship/championship_screen.dart';
+import 'package:gp_fantasy_advisor/ui/screens/fantasy/fantasy_screen.dart';
 import 'package:gp_fantasy_advisor/ui/screens/fantasy/history_screen.dart';
+import 'package:gp_fantasy_advisor/ui/screens/home/home_screen.dart';
 import 'package:gp_fantasy_advisor/ui/screens/ideal/ideal_screen.dart';
 import 'package:gp_fantasy_advisor/ui/screens/login/fantasy_login_screen.dart';
 import 'package:gp_fantasy_advisor/ui/screens/league/league_screen.dart';
@@ -508,7 +511,7 @@ void main() {
     GoogleFonts.config.allowRuntimeFetching = false;
   });
 
-  testWidgets('Circuito: agenda, mapa con cero frente a dato ausente', (
+  testWidgets('Grandes Premios: lista y agenda expandida a 360 px', (
     tester,
   ) async {
     final race = Race(
@@ -530,6 +533,18 @@ void main() {
         circuitName: 'Jeddah Corniche Circuit',
         country: 'Saudi Arabia',
         date: DateTime(2026, 3, 15, 20),
+        sessions: [
+          RaceSession(
+            'Clasificación',
+            DateTime(2026, 3, 14),
+            DateTime(2026, 3, 14, 18),
+          ),
+          RaceSession(
+            'Carrera',
+            DateTime(2026, 3, 15),
+            DateTime(2026, 3, 15, 20),
+          ),
+        ],
       ),
     ];
     final drivers = List.generate(
@@ -564,16 +579,6 @@ void main() {
           planningDriverPredictionsProvider.overrideWith(
             (ref, key) async => [],
           ),
-          championshipPointsProvider.overrideWith(
-            (ref) async => const CircuitCached([
-              ChampionshipRoundPoints(
-                round: 1,
-                drivers: {'driver-1': 0},
-                constructors: {},
-              ),
-              ChampionshipRoundPoints(round: 2, drivers: {}, constructors: {}),
-            ], isStale: false),
-          ),
           circuitWinnersProvider.overrideWith(
             (ref, id) async =>
                 const CircuitCached(<CircuitRaceSummary>[], isStale: false),
@@ -593,28 +598,25 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
-    await captureReviewImage(tester, 'circuit-01-agenda-dark-360.png');
-
-    final scroll = find
-        .descendant(
-          of: find.byType(CircuitScreen),
-          matching: find.byType(Scrollable),
-        )
-        .first;
-    await tester.scrollUntilVisible(
-      find.bySemanticsLabel(RegExp('Driver 22')),
-      260,
-      scrollable: scroll,
+    expect(find.text('Bahrain Grand Prix'), findsOneWidget);
+    expect(find.text('Saudi Arabian Grand Prix'), findsOneWidget);
+    expect(find.textContaining('08 mar'), findsOneWidget);
+    await captureReviewImage(tester, 'circuit-01-grand-prix-list-dark-360.png');
+    final secondGrandPrix = find.ancestor(
+      of: find.text('Saudi Arabian Grand Prix'),
+      matching: find.byType(ExpansionTile),
     );
-    expect(
-      find.byTooltip('Driver 1, GP R1: 0 puntos oficiales'),
-      findsOneWidget,
+    await tester.ensureVisible(secondGrandPrix);
+    await tester.tap(secondGrandPrix);
+    await tester.pumpAndSettle();
+    expect(find.text('Clasificación'), findsOneWidget);
+    expect(find.text('Carrera'), findsOneWidget);
+    await tester.tap(find.text('Ver detalles del GP').last);
+    await tester.pumpAndSettle();
+    await captureReviewImage(
+      tester,
+      'circuit-02-grand-prix-detail-dark-360.png',
     );
-    expect(
-      find.byTooltip('Driver 1, GP R2: sin dato publicado'),
-      findsOneWidget,
-    );
-    await captureReviewImage(tester, 'circuit-02-heatmap-dark-360.png');
     expect(tester.takeException(), isNull);
   });
 
@@ -720,6 +722,9 @@ void main() {
           ),
           syncControllerProvider.overrideWith(_OfflineSync.new),
           alertSettingsProvider.overrideWith(_NoReminders.new),
+          alertServiceProvider.overrideWithValue(
+            AlertService(isWindows: () => false),
+          ),
         ],
         child: MaterialApp(
           theme: buildAppTheme(),
@@ -1052,6 +1057,8 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('BAHRAIN GRAND PRIX'), findsWidgets);
+    expect(find.text('CAMPEONATO'), findsOneWidget);
+    expect(find.text('GRANDES\nPREMIOS'), findsOneWidget);
     await captureReviewImage(tester, 'home-01-populated-light-360.png');
     final homeList = find
         .descendant(
@@ -1077,6 +1084,165 @@ void main() {
           'The x2 advice must show twice the driver forecast, per F1 rules.',
     );
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Shell de Windows: encaja en escritorios y conserva navegación', (
+    tester,
+  ) async {
+    AppColors.brightness = Brightness.dark;
+    const desktopSizes = [Size(1280, 800), Size(1024, 768), Size(800, 600)];
+    final desktopOverrides = [
+      ..._populatedOverrides(),
+      pricesAreEstimatedProvider.overrideWith((ref) async => false),
+      homeInsightsProvider.overrideWith((ref) async => const HomeInsights()),
+      optimalTeamProvider(
+        TeamPriority.balanced,
+      ).overrideWith((ref) async => _demoCombo),
+      chipAdviceProvider.overrideWith((ref) async => const []),
+      circuitCalendarProvider.overrideWith(
+        (ref) async => CircuitCached(_demoRaces, isStale: false),
+      ),
+      circuitWinnersProvider.overrideWith(
+        (ref, id) async =>
+            const CircuitCached(<CircuitRaceSummary>[], isStale: false),
+      ),
+      officialRaceResultsProvider.overrideWith(
+        (ref, key) async => const CircuitCached([], isStale: false),
+      ),
+      planningDriverPredictionsProvider.overrideWith((ref, key) async => []),
+      leagueCurrentBoardProvider('review-league').overrideWith(
+        (ref) async => {
+          'memRank': [
+            {
+              'userGuid': 'review-user',
+              'teamno': 1,
+              'teamName': 'Equipo local',
+              'ovRank': 2,
+              'ovPoints': 70,
+              'gdPoints': 40,
+            },
+            {
+              'userGuid': 'rival-user',
+              'teamno': 1,
+              'teamName': 'Equipo rival',
+              'ovRank': 1,
+              'ovPoints': 75,
+              'gdPoints': 30,
+            },
+          ],
+        },
+      ),
+      fantasyAuthServiceProvider.overrideWithValue(_LeagueAuth()),
+      leagueWeekendAssetsProvider(
+        2,
+      ).overrideWith((ref) async => _leagueDemoAssets),
+      championshipPointsProvider.overrideWith(
+        (ref) async => const CircuitCached([], isStale: false),
+      ),
+    ];
+    final desktopTabs = [
+      ('RESUMEN', HomeScreen),
+      ('ANÁLISIS', PredictionsScreen),
+      ('FANTASY', FantasyScreen),
+      ('GRANDES\nPREMIOS', CircuitScreen),
+      ('LIGA', LeagueScreen),
+      ('CAMPEONATO', ChampionshipScreen),
+    ];
+
+    for (var index = 0; index < desktopSizes.length; index++) {
+      setGalleryViewport(tester, size: desktopSizes[index]);
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: desktopOverrides,
+          child: MaterialApp(
+            theme: buildAppTheme().copyWith(platform: TargetPlatform.windows),
+            home: RepaintBoundary(
+              key: const Key('review-capture'),
+              child: RootShell(key: ValueKey('desktop-$index')),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('RESUMEN'), findsWidgets);
+      expect(find.text('ANÁLISIS'), findsWidgets);
+      expect(find.text('FANTASY'), findsWidgets);
+      expect(find.textContaining('PREMIOS'), findsWidgets);
+      expect(find.text('LIGA'), findsWidgets);
+      expect(find.text('CAMPEONATO'), findsWidgets);
+      expect(tester.takeException(), isNull);
+
+      final size = desktopSizes[index];
+      await captureReviewImage(
+        tester,
+        'windows-shell-dark-${size.width.toInt()}x${size.height.toInt()}.png',
+      );
+
+      for (final (label, screenType) in desktopTabs) {
+        final navigationItem = find.ancestor(
+          of: find.text(label),
+          matching: find.byType(InkWell),
+        );
+        expect(navigationItem, findsWidgets, reason: 'Navigation label $label');
+        await tester.tap(navigationItem.last);
+        // Some destinations contain live or progress animations. Pump several
+        // deterministic frames instead of waiting for every ticker to stop.
+        for (var frame = 0; frame < 5; frame++) {
+          await tester.pump(const Duration(milliseconds: 100));
+        }
+        expect(
+          find.byType(screenType),
+          findsOneWidget,
+          reason:
+              'Navigation must open the $label screen at ${desktopSizes[index]}',
+        );
+        if (screenType == HomeScreen) {
+          expect(find.text('BAHRAIN GRAND PRIX'), findsWidgets);
+        } else if (screenType == PredictionsScreen) {
+          expect(find.text('PREDICCIONES'), findsOneWidget);
+        } else if (screenType == FantasyScreen) {
+          expect(find.textContaining('EQUIPO IDEAL'), findsOneWidget);
+        } else if (screenType == CircuitScreen) {
+          expect(find.text('GRANDES PREMIOS'), findsOneWidget);
+        } else if (screenType == LeagueScreen) {
+          expect(find.text('TU LIGA F1'), findsOneWidget);
+        } else if (screenType == ChampionshipScreen) {
+          expect(find.text('CLASIFICACIÓN'), findsOneWidget);
+        }
+        expect(
+          find.ancestor(
+            of: find.text(label),
+            matching: find.byWidgetPredicate(
+              (widget) =>
+                  widget is Semantics && widget.properties.selected == true,
+            ),
+          ),
+          findsOneWidget,
+          reason: '$label must be announced as selected',
+        );
+        expect(tester.takeException(), isNull);
+      }
+    }
+
+    AppColors.brightness = Brightness.light;
+    setGalleryViewport(tester, size: const Size(1280, 800));
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: desktopOverrides,
+        child: MaterialApp(
+          theme: buildAppTheme().copyWith(platform: TargetPlatform.windows),
+          home: const RepaintBoundary(
+            key: Key('review-capture'),
+            child: RootShell(key: ValueKey('desktop-shell-light')),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('RESUMEN'), findsWidgets);
+    expect(tester.takeException(), isNull);
+    await captureReviewImage(tester, 'windows-shell-light-1280x800.png');
   });
 
   testWidgets('Mi equipo: alineación guardada completa 5+2', (tester) async {

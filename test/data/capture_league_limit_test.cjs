@@ -4,12 +4,12 @@ const path = require('node:path');
 const test = require('node:test');
 const vm = require('node:vm');
 
-const dartPath = path.resolve(
+const dartPath = process.env.F1_CAPTURE_TEST_SOURCE || path.resolve(
   __dirname,
   '../../lib/ui/screens/login/fantasy_login_webview_screen.dart',
 );
 const dartSource = fs.readFileSync(dartPath, 'utf8');
-const invocation = "await _controller.runJavaScript(r'''";
+const invocation = "await _webView.runJavaScript(r'''";
 const captureMethodIndex = dartSource.indexOf('Future<void> _captureOfficialSnapshot(');
 assert.notEqual(captureMethodIndex, -1, 'capture method exists');
 const invocationIndex = dartSource.indexOf(invocation, captureMethodIndex);
@@ -53,6 +53,11 @@ async function capture({
   boardReportedSizes = {},
   boardRows: customBoardRows,
   historyRows = [],
+  serviceMemberRows,
+  serviceMemberPages,
+  serviceMemberTotal,
+  ownTeamsFail = false,
+  rosterResponses,
   malformedBoards = [],
   boardDelayMs = 0,
   hangJsonAt,
@@ -68,6 +73,7 @@ async function capture({
   let maxHistoryInFlight = 0;
   let posted;
   const messages = [];
+  const unexpectedRequests = [];
   const context = {
     AbortController,
     setTimeout,
@@ -83,6 +89,7 @@ async function capture({
     setTimeout: (callback, delay) => setTimeout(callback, fastTimeout ? Math.min(delay, 5) : delay),
     fetch: async (url, options = {}) => {
       const pathname = String(url);
+      const route = pathname.split('?')[0];
       calls.push(pathname);
       requests.push({ url: pathname, options });
       if (hangJsonAt && pathname.includes(hangJsonAt)) {
@@ -131,6 +138,7 @@ async function capture({
         return jsonResponse({ Data: { fixtures: scheduleFixtures } });
       }
       if (pathname.includes('/getusergamedaysv1/')) {
+        if (ownTeamsFail) return { ok: false, status: 503 };
         return jsonResponse({
           Data: {
             Value: [
@@ -142,7 +150,27 @@ async function capture({
       if (pathname.includes('/leaguelandingv1')) {
         return jsonResponse({ Data: { Value: leagues } });
       }
+      if (/^\/services\/user\/league\/self\/getuserleaguemembers\/1\/[^/]+\/\d+\/\d+\/\d+\/100\/$/.test(route)) {
+        if (serviceMemberPages) {
+          const page = Number(route.split('/').at(-3));
+          return jsonResponse({ Data: { Value: { memRank: serviceMemberPages[page - 1] ?? [], total_records: serviceMemberTotal } } });
+        }
+        return serviceMemberRows !== undefined
+          ? jsonResponse({ Data: { Value: { memRank: serviceMemberRows } } })
+          : { ok: false, status: 503 };
+      }
       if (pathname.includes('/getteam/') || pathname.includes('/opponentteam/')) {
+        if (rosterResponses) {
+          if (!Object.hasOwn(rosterResponses, route)) {
+            unexpectedRequests.push(route);
+            return { ok: false, status: 404 };
+          }
+          return jsonResponse(rosterResponses[route]);
+        }
+        if (!/^\/services\/user\/(gameplay\/self\/getteam|opponentteam\/opponentgamedayplayerteamget)\/1\/[^/]+\/\d+\/\d+(?:\/\d+)?$/.test(route)) {
+          unexpectedRequests.push(route);
+          return { ok: false, status: 404 };
+        }
         const segments = pathname.split('/');
         const day = Number(segments.at(-2));
         const roster = rostersByGameDay[day] ?? (emptyRosters ? [] : fullRoster());
@@ -151,12 +179,15 @@ async function capture({
       if (pathname.includes('/list_2_')) {
         return jsonResponse({ Data: { Value: { userRank: historyRows } } });
       }
-      throw new Error(`Unexpected fetch: ${pathname}`);
+      unexpectedRequests.push(route);
+      return { ok: false, status: 404 };
     },
   };
 
   await vm.runInNewContext(captureScript, context, { timeout: 5000 });
   assert.ok(posted, 'capture script posts its snapshot');
+  assert.deepEqual(unexpectedRequests, [], 'unexpected API routes must fail the test, even when production catches HTTP errors');
+  assert.ok(requests.every(({ options }) => options.credentials === 'include'), 'requests must use the authenticated WebView session');
   return { posted, calls, requests, messages, maxHistoryInFlight };
 }
 
@@ -174,16 +205,50 @@ function fullRoster() {
   return Array.from({ length: 7 }, (_, index) => ({ playerId: `driver-${index + 1}` }));
 }
 
+module.exports = { capture };
+
+if (require.main === module) {
+
+test('recovers every team from a truncated ranking using paged membership', async () => {
+  const rows = memberRows(30);
+  const { posted, calls } = await capture({
+    requestedId: 'paged-small',
+    leagues: [{ LeagueId: 'paged-small', LeagueType: 0, TeamCount: 30 }],
+    boardRows: rows.slice(0, 20),
+    serviceMemberPages: [rows.slice(0, 20), rows.slice(20)],
+    serviceMemberTotal: 30,
+  });
+  assert.equal(posted.error, undefined);
+  assert.equal(posted.leagueCaptureCoverage['paged-small'].expectedTeams, 30);
+  assert.equal(posted.leagueCaptureCoverage['paged-small'].currentTeams, 30);
+  assert.equal(posted.leagueCaptureCoverage['paged-small'].standingsTeams, 30);
+  assert.equal(Object.keys(posted.leagueTeamDetails['paged-small']).length, 30);
+  assert.ok(calls.some(url => /\/2\/100\//.test(url)));
+});
+
+test('captures standings and rivals even when the own-team service fails', async () => {
+  const { posted } = await capture({
+    requestedId: 'independent',
+    leagues: [{ LeagueId: 'independent', LeagueType: 0, TeamCount: 1 }],
+    boardRows: [{ userGuid: 'rival', teamNo: 1 }],
+    ownTeamsFail: true,
+  });
+  assert.equal(posted.error, undefined);
+  assert.ok(posted.leaderboards.independent);
+  assert.equal(posted.leagueCaptureCoverage.independent.currentTeams, 1);
+  assert.deepEqual(posted.teamDetails, {});
+});
+
 test('known oversized requested league is marked blocked before board/history/team requests', async () => {
   const { posted, calls } = await capture({
     requestedId: 'large',
     leagues: [
-      { LeagueId: 'large', LeagueType: 'private', TeamCount: 21, MaxTeams: 50 },
+      { LeagueId: 'large', LeagueType: 'private', TeamCount: 31, MaxTeams: 50 },
       { LeagueId: 'small', LeagueType: 'private', TeamCount: 2 },
     ],
   });
 
-  assert.deepEqual(posted.leagueAccess.large, { teamCount: 21, blocked: true });
+  assert.deepEqual(posted.leagueAccess.large, { teamCount: 31, blocked: true });
   assert.deepEqual(posted.leaderboards, {});
   assert.deepEqual(posted.leagueHistory, {});
   assert.deepEqual(posted.leagueTeamDetails, {});
@@ -197,11 +262,11 @@ test('unknown size is checked from one board and oversized league data is not ca
   const { posted, calls } = await capture({
     requestedId: 'unknown',
     boardSizes: { unknown: 20 },
-    boardReportedSizes: { unknown: 21 },
+    boardReportedSizes: { unknown: 31 },
     leagues: [{ LeagueId: 'unknown', LeagueType: 'private', MaxTeams: 100 }],
   });
 
-  assert.deepEqual(posted.leagueAccess.unknown, { teamCount: 21, blocked: true });
+  assert.deepEqual(posted.leagueAccess.unknown, { teamCount: 31, blocked: true });
   assert.deepEqual(posted.leaderboards, {});
   assert.deepEqual(posted.leagueHistory, {});
   assert.deepEqual(posted.leagueTeamDetails, {});
@@ -322,8 +387,8 @@ test('resolves an absent opponent GUID only from an exact historical team id and
   assert.equal(calls.some((url) => url.includes('/opponentteam/') && url.includes('/entry-id/')), false);
 });
 
-test('blocks leagues with more than twenty expanded teams before history or opponent roster requests', async () => {
-  const expandedRows = Array.from({ length: 11 }, (_, index) => ({
+test('blocks leagues with more than thirty expanded teams before history or opponent roster requests', async () => {
+  const expandedRows = Array.from({ length: 16 }, (_, index) => ({
     teamid: `manager-${index + 1}`,
     socialId: `social-${index + 1}`,
     userTeamNo: [1, 2],
@@ -331,11 +396,11 @@ test('blocks leagues with more than twenty expanded teams before history or oppo
   const { posted, calls } = await capture({
     requestedId: 'expanded-too-large',
     boardRows: expandedRows,
-    leagues: [{ LeagueId: 'expanded-too-large', LeagueType: 0, TeamCount: 11 }],
+    leagues: [{ LeagueId: 'expanded-too-large', LeagueType: 0, TeamCount: 16 }],
   });
 
   assert.deepEqual(posted.leagueAccess['expanded-too-large'], {
-    teamCount: 22,
+    teamCount: 32,
     blocked: true,
   });
   assert.equal(posted.leaderboards['expanded-too-large'], undefined);
@@ -343,7 +408,7 @@ test('blocks leagues with more than twenty expanded teams before history or oppo
   assert.equal(calls.some((url) => url.includes('/opponentteam/')), false);
 });
 
-test('rejects a recognizable league board when no manager roster was returned', async () => {
+test('keeps league standings when no manager roster was returned', async () => {
   const { posted } = await capture({
     requestedId: 'no-rosters',
     emptyRosters: true,
@@ -351,10 +416,12 @@ test('rejects a recognizable league board when no manager roster was returned', 
     leagues: [{ LeagueId: 'no-rosters', LeagueType: 'C.Private', TeamCount: 1 }],
   });
 
-  assert.equal(posted.errorStage, 'league');
-  assert.match(posted.error, /faltan alineaciones completas/);
+  assert.equal(posted.error, undefined);
+  assert.ok(posted.leaderboards['no-rosters']);
   assert.deepEqual(posted.leagueCaptureCoverage['no-rosters'], {
     expectedTeams: 1,
+    standingsTeams: 1,
+    currentGameDay: 2,
     currentTeams: 0,
     completedTeams: 0,
     completedGameDay: 2,
@@ -364,7 +431,7 @@ test('rejects a recognizable league board when no manager roster was returned', 
       completed: { request_failed: 0, empty_roster: 1, partial_roster: 0 },
     },
   });
-  assert.equal(posted.leagueTeamDetails, undefined);
+  assert.deepEqual(posted.leagueTeamDetails['no-rosters'], {});
 });
 
 test('rejects seven roster rows when they contain fewer than seven unique player ids', async () => {
@@ -379,7 +446,7 @@ test('rejects seven roster rows when they contain fewer than seven unique player
     leagues: [{ LeagueId: 'partial', LeagueType: 0, TeamCount: 1 }],
   });
 
-  assert.equal(posted.errorStage, 'league');
+  assert.equal(posted.error, undefined);
   assert.equal(posted.leagueCaptureCoverage.partial.currentTeams, 0);
   assert.equal(posted.leagueCaptureCoverage.partial.completedTeams, 0);
 });
@@ -399,7 +466,7 @@ test('rejects rosters with metadata IDs or more than seven active IDs', async ()
       leagues: [{ LeagueId: leagueId, LeagueType: 0, TeamCount: 1 }],
     });
 
-    assert.equal(posted.errorStage, 'league', `${leagueId} must fail visible coverage`);
+    assert.equal(posted.error, undefined);
     assert.equal(posted.leagueCaptureCoverage[leagueId].currentTeams, 0);
     assert.equal(posted.leagueCaptureCoverage[leagueId].completedTeams, 0);
   }
@@ -412,11 +479,136 @@ test('reports a team-id-only manager as missing lineup data without using that i
     leagues: [{ LeagueId: 'missing-guid', LeagueType: 0, TeamCount: 1 }],
   });
 
-  assert.equal(posted.errorStage, 'league');
-  assert.match(posted.error, /faltan alineaciones completas/);
+  assert.equal(posted.error, undefined);
+  assert.ok(posted.leaderboards['missing-guid']);
   assert.equal(posted.leagueCaptureCoverage['missing-guid'].expectedTeams, 1);
   assert.equal(posted.leagueCaptureCoverage['missing-guid'].currentTeams, 0);
   assert.equal(posted.leagueCaptureCoverage['missing-guid'].completedTeams, 0);
+  assert.equal(calls.some((url) => url.includes('/opponentteam/')), false);
+});
+
+test('resolves rival GUIDs from the member service when successful ranking feeds omit them', async () => {
+  const { posted, calls } = await capture({
+    requestedId: 'member-guids',
+    boardRows: [{ teamid: 'entry-id', socialId: 'social-id', teamNo: 2 }],
+    serviceMemberRows: [{ socialId: 'social-id', user_guid: 'real-guid', userTeamNo: [1, 2] }],
+    leagues: [{ LeagueId: 'member-guids', LeagueType: 0, TeamCount: 1 }],
+  });
+
+  assert.equal(posted.error, undefined);
+  assert.equal(posted.leagueCaptureCoverage['member-guids'].currentTeams, 1);
+  assert.equal(calls.filter((url) => url.includes('/getuserleaguemembers/')).length, 1);
+  assert.ok(calls.some((url) => url.includes('/opponentgamedayplayerteamget/1/real-guid/2/')));
+  assert.equal(calls.some((url) => /opponentgamedayplayerteamget\/1\/(entry-id|social-id)\//.test(url)), false);
+});
+
+test('four-team league preserves every manager roster and its completed GP with strict API routes', async () => {
+  const scenario = require('./fixtures/four_team_league.cjs');
+  const { posted, calls } = await capture(scenario);
+  assert.equal(posted.error, undefined);
+  const completed = posted.leagueCompletedTeamDetails['four-teams'];
+  const expected = {
+    'own-entry:1': '/services/user/gameplay/self/getteam/1/1/1/9',
+    'entry-a:1': '/services/user/opponentteam/opponentgamedayplayerteamget/1/guid-a/1/1/9',
+    'entry-b:2': '/services/user/opponentteam/opponentgamedayplayerteamget/1/guid-b/2/1/9',
+    'entry-c:3': '/services/user/opponentteam/opponentgamedayplayerteamget/1/guid-c/3/1/9',
+  };
+  assert.deepEqual(Object.keys(completed).sort(), Object.keys(expected).sort());
+  for (const [key, route] of Object.entries(expected)) {
+    assert.equal(completed[key].gameDay, 1);
+    assert.deepEqual(completed[key].Data.Value.userTeam, scenario.rosterResponses[route].Data.Value.userTeam);
+  }
+  const coverage = posted.leagueCaptureCoverage['four-teams'];
+  assert.equal(coverage.expectedTeams, 4);
+  assert.equal(coverage.completedTeams, 4);
+  assert.equal(coverage.currentTeams, 1);
+  assert.equal(coverage.failures.current.empty_roster, 3);
+  assert.equal(coverage.unrecognizedTeams, 0);
+  assert.deepEqual(Object.keys(posted.leagueTeamDetails['four-teams']), ['own-entry:1']);
+  assert.equal(posted.leagueTeamDetails['four-teams']['own-entry:1'].gameDay, 2);
+  assert.equal(calls.filter((url) => url.includes('/getuserleaguemembers/')).length, 1);
+});
+
+test('accepts official team rows with playerid arrays of id objects for all four managers', async () => {
+  const scenario = require('./fixtures/four_team_league.cjs');
+  const rosterResponses = {};
+  for (const [route, response] of Object.entries(scenario.rosterResponses)) {
+    const own = route.includes('/gameplay/');
+    const teamno = own ? 1 : route.includes('/guid-b/') ? 2 : route.includes('/guid-c/') ? 3 : 1;
+    rosterResponses[route] = { Data: { Value: { userTeam: [{
+      teamno, capplayerid: response.Data.Value.userTeam[0]?.playerId,
+      playerid: response.Data.Value.userTeam.map((player, index) => ({ id: player.playerId, playerpostion: index + 1 })),
+    }] } } };
+  }
+  // getteam can return other teams; they must not count as this manager's picks.
+  rosterResponses['/services/user/gameplay/self/getteam/1/1/2/1'].Data.Value.userTeam.push({
+    teamno: 2, playerid: [301, 302, 303, 304, 305, 401, 402].map(id => ({ id })),
+  });
+  rosterResponses['/services/user/gameplay/self/getteam/1/1/2/11'] = rosterResponses['/services/user/gameplay/self/getteam/1/1/2/1'];
+  const { posted } = await capture({ ...scenario, rosterResponses });
+  assert.equal(posted.error, undefined);
+  assert.equal(posted.leagueCaptureCoverage['four-teams'].completedTeams, 4);
+  assert.equal(posted.leagueCaptureCoverage['four-teams'].currentTeams, 1);
+  assert.deepEqual(Object.keys(posted.leagueCompletedTeamDetails['four-teams']).sort(),
+    ['own-entry:1', 'entry-a:1', 'entry-b:2', 'entry-c:3'].sort());
+});
+
+test('keeps Final Fix and session swaps, but rejects unexplained extra picks', async () => {
+  const scenario = require('./fixtures/with_roster_swaps.cjs')(require('./fixtures/four_team_league.cjs'));
+  const { posted } = await capture(scenario);
+  assert.equal(posted.leagueCaptureCoverage['four-teams'].completedTeams, 4);
+  const completed = posted.leagueCompletedTeamDetails['four-teams'];
+  assert.equal(completed['entry-a:1'].Data.Value.userTeam[0].playerid.length, 8);
+  assert.equal(completed['entry-b:2'].Data.Value.userTeam[0].playerid.length, 8);
+  const route = '/services/user/opponentteam/opponentgamedayplayerteamget/1/guid-a/1/1/9';
+  delete scenario.rosterResponses[route].Data.Value.userTeam[0].finalfxnewplayerid;
+  const invalid = await capture(scenario);
+  assert.equal(invalid.posted.leagueCaptureCoverage['four-teams'].completedTeams, 3);
+  assert.equal(invalid.posted.leagueTeamAvailability['four-teams']['entry-a:1'].completed, 'partial_roster');
+});
+
+test('does not choose an ambiguous member GUID or a different team number', async () => {
+  for (const serviceMemberRows of [
+    [{ teamid: 'entry-id', user_guid: 'wrong-team-guid', userTeamNo: [3] }],
+    [
+      { teamid: 'entry-id', user_guid: 'guid-a', userTeamNo: [2] },
+      { teamid: 'entry-id', user_guid: 'guid-b', userTeamNo: [2] },
+    ],
+  ]) {
+    const { posted, calls } = await capture({
+      requestedId: 'ambiguous',
+      boardRows: [{ teamid: 'entry-id', teamNo: 2 }],
+      serviceMemberRows,
+      leagues: [{ LeagueId: 'ambiguous', LeagueType: 0, TeamCount: 1 }],
+    });
+    assert.equal(posted.error, undefined);
+    assert.equal(posted.leagueCaptureCoverage.ambiguous.currentTeams, 0);
+    assert.equal(calls.some((url) => url.includes('/opponentteam/')), false);
+  }
+});
+
+test('recovers an HTTP-success malformed ranking through the member service', async () => {
+  const { posted, calls } = await capture({
+    requestedId: 'service-board',
+    malformedBoards: ['service-board'],
+    serviceMemberRows: [{ teamid: 'entry-id', user_guid: 'real-guid', teamNo: 1 }],
+    leagues: [{ LeagueId: 'service-board', LeagueType: 0, TeamCount: 1 }],
+  });
+  assert.equal(posted.error, undefined);
+  assert.equal(posted.leagueCaptureCoverage['service-board'].currentTeams, 1);
+  assert.equal(calls.filter((url) => url.includes('/getuserleaguemembers/')).length, 1);
+});
+
+test('member enrichment revealing an oversized league keeps the previous snapshot', async () => {
+  const { posted, calls } = await capture({
+    requestedId: 'oversized-members',
+    boardRows: [{ teamid: 'entry-id', teamNo: 1 }],
+    serviceMemberRows: memberRows(31),
+    leagues: [{ LeagueId: 'oversized-members', LeagueType: 0, TeamCount: 1 }],
+  });
+  assert.equal(posted.errorStage, 'league');
+  assert.match(posted.error, /más de 30 equipos/);
+  assert.equal(posted.teams, undefined);
   assert.equal(calls.some((url) => url.includes('/opponentteam/')), false);
 });
 
@@ -451,6 +643,8 @@ test('accepts a complete last-round roster when current-round rosters are hidden
   assert.ok(posted.leagueTeamDetails['completed-only']);
   assert.deepEqual(posted.leagueCaptureCoverage['completed-only'], {
     expectedTeams: 1,
+    standingsTeams: 1,
+    currentGameDay: 2,
     currentTeams: 0,
     completedTeams: 1,
     completedGameDay: 1,
@@ -474,21 +668,23 @@ test('records full current-roster coverage from seven unique player ids', async 
   assert.equal(posted.leagueCaptureCoverage['full-current'].currentTeams, 1);
   assert.equal(posted.leagueCaptureCoverage['full-current'].completedTeams, 1);
   assert.equal(Object.keys(posted.leagueTeamDetails['full-current']).length, 1);
-  assert.equal(fullRoster().length, 7);
-  assert.equal(new Set(fullRoster().map((row) => row.playerId)).size, 7);
+  const capturedRoster = posted.leagueTeamDetails['full-current']['manager-id:1'].Data.Value.userTeam;
+  assert.deepEqual(capturedRoster, fullRoster());
+  assert.equal(capturedRoster.length, 7);
+  assert.equal(new Set(capturedRoster.map((row) => row.playerId)).size, 7);
 });
 
 test('blocked selected league does not fall back to another allowed league', async () => {
   const { posted, calls } = await capture({
     requestedId: 'large',
     leagues: [
-      { LeagueId: 'large', LeagueType: 'private', MemberCount: 30 },
+      { LeagueId: 'large', LeagueType: 'private', MemberCount: 31 },
       { LeagueId: 'allowed', LeagueType: 'private', MemberCount: 2 },
     ],
   });
 
   assert.equal(posted.error, undefined);
-  assert.deepEqual(posted.leagueAccess.large, { teamCount: 30, blocked: true });
+  assert.deepEqual(posted.leagueAccess.large, { teamCount: 31, blocked: true });
   assert.equal(calls.some((url) => url.includes('list_1_allowed_')), false);
   assert.equal(calls.some((url) => url.includes('list_2_allowed_')), false);
   assert.deepEqual(posted.leaderboards, {});
@@ -510,7 +706,7 @@ test('unverifiable board fails visibly without requesting history or opponent te
   assert.equal(calls.some((url) => url.includes('/opponentteam/')), false);
 });
 
-test('captures last-completed GP lineups using that fixture phase without exceeding twenty', async () => {
+test('captures last-completed GP lineups using that fixture phase without exceeding thirty', async () => {
   const scheduleFixtures = [
     {
       GamedayId: 2,
@@ -535,15 +731,17 @@ test('captures last-completed GP lineups using that fixture phase without exceed
   const { posted, calls } = await capture({
     requestedId: 'selected',
     scheduleFixtures,
-    boardSizes: { selected: 20 },
-    leagues: [{ LeagueId: 'selected', LeagueType: 'private', TeamCount: 20 }],
+    boardSizes: { selected: 30 },
+    leagues: [{ LeagueId: 'selected', LeagueType: 'private', TeamCount: 30 }],
   });
 
   assert.equal(posted.leagueCompletedTeamDetails.selected['self:1'].gameDay, 2);
   const completedDetailCalls = calls.filter((url) =>
     url.includes('/getteam/1/') || url.includes('/opponentteam/'),
   ).filter((url) => /\/2\/9(?:\?|$)/.test(url));
-  assert.ok(completedDetailCalls.length <= 20);
+  assert.equal(completedDetailCalls.length, 29); // Self uses its own captured phase.
+  assert.equal(Object.keys(posted.leagueCompletedTeamDetails.selected).length, 30);
+  assert.deepEqual(posted.leagueAccess.selected, { teamCount: 30, blocked: false });
   assert.ok(completedDetailCalls.length > 0);
   assert.equal(calls.some((url) => /\/3\/11(?:\?|$)/.test(url)), true);
   assert.deepEqual(posted.leagueEvents.filter((event) => event.isComplete).map((event) => event.gameDayId), [2]);
@@ -552,11 +750,11 @@ test('captures last-completed GP lineups using that fixture phase without exceed
 test('fails safely when the official API returns Meta.Success=false', async () => {
   const { posted, calls } = await capture({
     requestedId: 'selected',
-    metaFalseAt: '/getusergamedaysv1/',
+    metaFalseAt: '/services/session/login',
     leagues: [],
   });
 
-  assert.equal(posted.errorStage, 'teams');
+  assert.equal(posted.errorStage, 'session');
   assert.match(posted.error, /Meta\.Success=false/);
   assert.equal(calls.some((url) => url.includes('/leaguelandingv1')), false);
 });
@@ -586,6 +784,8 @@ test('aborts and rejects a stale request when a newer capture starts', async () 
   assert.equal(requests[0].options.signal.aborted, true);
 });
 
-test('Dart bridge rejects callbacks from an obsolete capture id', () => {
+test('Dart source contains a request-id guard (structural check, not a bridge execution)', () => {
   assert.match(dartSource, /decoded\['captureRequestId'\] != _captureRequestId/);
 });
+
+}

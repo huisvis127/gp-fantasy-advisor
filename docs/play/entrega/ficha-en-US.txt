@@ -1,0 +1,25 @@
+APP NAME
+Polewise car
+
+SHORT DESCRIPTION
+Plan your Fantasy team with standings, a race calendar and analysis.
+
+FULL DESCRIPTION
+Follow the season and plan your Fantasy strategy with Polewise car.
+
+Check driver and constructor championship points in a dedicated section. Browse Grand Prix names and dates, then expand each event to see its session schedule.
+
+Connect your Formula1.com account to import your team and view leagues available through the official service. Review available standings, lineups and points. If a capture is incomplete, the app keeps the previous capture and explains which data is missing.
+
+View points from the last completed Grand Prix until two days before the next main qualifying session. Compare options with analysis, ideal-team and planning tools.
+
+Save teams, history and preferences on your device and set local reminders. Predictions are estimates and do not guarantee results.
+
+Public sports screens can be used without connecting a Fantasy account. Team and league features require access to Formula1.com and depend on that service's availability.
+
+Usage statistics and crash reports are optional and can be enabled separately in Settings. You can also keep a local diagnostic log and copy it when troubleshooting a problem.
+
+Polewise car is an independent, unofficial app. It is not affiliated with, sponsored by or endorsed by Formula 1, the FIA or the teams. Formula 1 and related trademarks belong to their respective owners. Fantasy access is subject to Formula1.com's terms and availability.
+
+CONTACT EMAIL
+mayorprietoarenal@gmail.com

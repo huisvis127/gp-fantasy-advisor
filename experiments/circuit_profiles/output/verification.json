@@ -1,0 +1,3403 @@
+{
+  "tests": 17,
+  "simulations": 10000,
+  "refitting": false,
+  "selection_changed": false,
+  "stages": {
+    "preweekend": {
+      "summary": {
+        "actual": {
+          "races": 24,
+          "spearman": 0.5831777410563451,
+          "mae": 11.863863210988407,
+          "top5_overlap": 0.7166666666666668,
+          "top5_points": 102.0,
+          "top5_regret": 27.791666666666668,
+          "lineup_proxy_points": 219.58333333333334
+        },
+        "global_recalibrado": {
+          "races": 24,
+          "spearman": 0.583689664519971,
+          "mae": 11.833993796420737,
+          "top5_overlap": 0.7000000000000002,
+          "top5_points": 101.20833333333333,
+          "top5_regret": 28.583333333333332,
+          "lineup_proxy_points": 219.375
+        },
+        "familias": {
+          "races": 24,
+          "spearman": 0.5830874002758955,
+          "mae": 11.841820501636905,
+          "top5_overlap": 0.7000000000000002,
+          "top5_points": 101.08333333333333,
+          "top5_regret": 28.708333333333332,
+          "lineup_proxy_points": 219.25
+        },
+        "circuitos": {
+          "races": 24,
+          "spearman": 0.5828307092181079,
+          "mae": 11.832787425736214,
+          "top5_overlap": 0.7000000000000002,
+          "top5_points": 101.08333333333333,
+          "top5_regret": 28.708333333333332,
+          "lineup_proxy_points": 219.25
+        },
+        "confianza": {
+          "races": 24,
+          "spearman": 0.5831777410563451,
+          "mae": 11.863863210988407,
+          "top5_overlap": 0.7166666666666668,
+          "top5_points": 102.0,
+          "top5_regret": 27.791666666666668,
+          "lineup_proxy_points": 219.58333333333334
+        },
+        "familias_confianza": {
+          "races": 24,
+          "spearman": 0.5830874002758955,
+          "mae": 11.841820501636905,
+          "top5_overlap": 0.7000000000000002,
+          "top5_points": 101.08333333333333,
+          "top5_regret": 28.708333333333332,
+          "lineup_proxy_points": 219.25
+        },
+        "familias_confianza_recencia": {
+          "races": 24,
+          "spearman": 0.5827045778367997,
+          "mae": 11.886246238753131,
+          "top5_overlap": 0.7000000000000002,
+          "top5_points": 100.375,
+          "top5_regret": 29.416666666666668,
+          "lineup_proxy_points": 217.70833333333334
+        }
+      },
+      "comparisons": {
+        "global_recalibrado": {
+          "races": 24,
+          "lineup_delta_mean": -0.20833333333333334,
+          "lineup_delta_total": -5.0,
+          "lineup_ci95": [
+            -5.042708333333333,
+            4.333333333333333
+          ],
+          "wins": 3,
+          "ties": 17,
+          "losses": 4,
+          "spearman_delta": 0.000511923463625801,
+          "top5_points_delta": -0.7916666666666666,
+          "different_driver_picks": 12,
+          "per_race": [
+            {
+              "season": 2025,
+              "round": 1,
+              "race": "Australian Grand Prix",
+              "circuit": "albert_park",
+              "lineup_delta": 0.0,
+              "spearman_delta": 0.0015163529593715253
+            },
+            {
+              "season": 2025,
+              "round": 2,
+              "race": "Chinese Grand Prix",
+              "circuit": "shanghai",
+              "lineup_delta": 0.0,
+              "spearman_delta": 0.014345159542372199
+            },
+            {
+              "season": 2025,
+              "round": 3,
+              "race": "Japanese Grand Prix",
+              "circuit": "suzuka",
+              "lineup_delta": 0.0,
+              "spearman_delta": 0.0
+            },
+            {
+              "season": 2025,
+              "round": 4,
+              "race": "Bahrain Grand Prix",
+              "circuit": "bahrain",
+              "lineup_delta": 0.0,
+              "spearman_delta": 0.013538925365125243
+            },
+            {
+              "season": 2025,
+              "round": 5,
+              "race": "Saudi Arabian Grand Prix",
+              "circuit": "jeddah",
+              "lineup_delta": 0.0,
+              "spearman_delta": -0.00981883194058697
+            },
+            {
+              "season": 2025,
+              "round": 6,
+              "race": "Miami Grand Prix",
+              "circuit": "miami",
+              "lineup_delta": 0.0,
+              "spearman_delta": -0.013828082776660366
+            },
+            {
+              "season": 2025,
+              "round": 7,
+              "race": "Emilia Romagna Grand Prix",
+              "circuit": "imola",
+              "lineup_delta": 33.0,
+              "spearman_delta": 0.009032749453603883
+            },
+            {
+              "season": 2025,
+              "round": 8,
+              "race": "Monaco Grand Prix",
+              "circuit": "monaco",
+              "lineup_delta": 0.0,
+              "spearman_delta": 0.028921027445784064
+            },
+            {
+              "season": 2025,
+              "round": 9,
+              "race": "Spanish Grand Prix",
+              "circuit": "catalunya",
+              "lineup_delta": -6.0,
+              "spearman_delta": -0.030742231337472226
+            },
+            {
+              "season": 2025,
+              "round": 10,
+              "race": "Canadian Grand Prix",
+              "circuit": "villeneuve",
+              "lineup_delta": 0.0,
+              "spearman_delta": 0.006306254323811822
+            },
+            {
+              "season": 2025,
+              "round": 11,
+              "race": "Austrian Grand Prix",
+              "circuit": "red_bull_ring",
+              "lineup_delta": 3.0,
+              "spearman_delta": 0.025707579951808168
+            },
+            {
+              "season": 2025,
+              "round": 12,
+              "race": "British Grand Prix",
+              "circuit": "silverstone",
+              "lineup_delta": 0.0,
+              "spearman_delta": 0.02275399406363593
+            },
+            {
+              "season": 2025,
+              "round": 13,
+              "race": "Belgian Grand Prix",
+              "circuit": "spa",
+              "lineup_delta": 0.0,
+              "spearman_delta": 0.01581327094516627
+            },
+            {
+              "season": 2025,
+              "round": 14,
+              "race": "Hungarian Grand Prix",
+              "circuit": "hungaroring",
+              "lineup_delta": -39.0,
+              "spearman_delta": -0.03695464618072419
+            },
+            {
+              "season": 2025,
+              "round": 15,
+              "race": "Dutch Grand Prix",
+              "circuit": "zandvoort",
+              "lineup_delta": 0.0,
+              "spearman_delta": -0.03987962001777381
+            },
+            {
+              "season": 2025,
+              "round": 16,
+              "race": "Italian Grand Prix",
+              "circuit": "monza",
+              "lineup_delta": 0.0,
+              "spearman_delta": 0.004545584987666662
+            },
+            {
+              "season": 2025,
+              "round": 17,
+              "race": "Azerbaijan Grand Prix",
+              "circuit": "baku",
+              "lineup_delta": 0.0,
+              "spearman_delta": -0.015054582422673213
+            },
+            {
+              "season": 2025,
+              "round": 18,
+              "race": "Singapore Grand Prix",
+              "circuit": "marina_bay",
+              "lineup_delta": -8.0,
+              "spearman_delta": -0.0016067237469881146
+            },
+            {
+              "season": 2025,
+              "round": 19,
+              "race": "United States Grand Prix",
+              "circuit": "americas",
+              "lineup_delta": 22.0,
+              "spearman_delta": 0.011320835321293132
+            },
+            {
+              "season": 2025,
+              "round": 20,
+              "race": "Mexico City Grand Prix",
+              "circuit": "rodriguez",
+              "lineup_delta": 0.0,
+              "spearman_delta": 0.012296456006833156
+            },
+            {
+              "season": 2025,
+              "round": 21,
+              "race": "São Paulo Grand Prix",
+              "circuit": "interlagos",
+              "lineup_delta": 0.0,
+              "spearman_delta": -0.031602717749934006
+            },
+            {
+              "season": 2025,
+              "round": 22,
+              "race": "Las Vegas Grand Prix",
+              "circuit": "vegas",
+              "lineup_delta": -10.0,
+              "spearman_delta": 0.04528334128517275
+            },
+            {
+              "season": 2025,
+              "round": 23,
+              "race": "Qatar Grand Prix",
+              "circuit": "losail",
+              "lineup_delta": 0.0,
+              "spearman_delta": 0.0
+            },
+            {
+              "season": 2025,
+              "round": 24,
+              "race": "Abu Dhabi Grand Prix",
+              "circuit": "yas_marina",
+              "lineup_delta": 0.0,
+              "spearman_delta": -0.019607932351812685
+            }
+          ]
+        },
+        "familias": {
+          "races": 24,
+          "lineup_delta_mean": -0.3333333333333333,
+          "lineup_delta_total": -8.0,
+          "lineup_ci95": [
+            -5.166666666666667,
+            4.166666666666667
+          ],
+          "wins": 2,
+          "ties": 18,
+          "losses": 4,
+          "spearman_delta": -9.034078044965841e-05,
+          "top5_points_delta": -0.9166666666666666,
+          "different_driver_picks": 12,
+          "per_race": [
+            {
+              "season": 2025,
+              "round": 1,
+              "race": "Australian Grand Prix",
+              "circuit": "albert_park",
+              "lineup_delta": 0.0,
+              "spearman_delta": 0.0015163529593715253
+            },
+            {
+              "season": 2025,
+              "round": 2,
+              "race": "Chinese Grand Prix",
+              "circuit": "shanghai",
+              "lineup_delta": 0.0,
+              "spearman_delta": 0.014345159542372199
+            },
+            {
+              "season": 2025,
+              "round": 3,
+              "race": "Japanese Grand Prix",
+              "circuit": "suzuka",
+              "lineup_delta": 0.0,
+              "spearman_delta": -0.0030143257135767376
+            },
+            {
+              "season": 2025,
+              "round": 4,
+              "race": "Bahrain Grand Prix",
+              "circuit": "bahrain",
+              "lineup_delta": 0.0,
+              "spearman_delta": 0.0
+            },
+            {
+              "season": 2025,
+              "round": 5,
+              "race": "Saudi Arabian Grand Prix",
+              "circuit": "jeddah",
+              "lineup_delta": 0.0,
+              "spearman_delta": 0.003021179058642076
+            },
+            {
+              "season": 2025,
+              "round": 6,
+              "race": "Miami Grand Prix",
+              "circuit": "miami",
+              "lineup_delta": 0.0,
+              "spearman_delta": -0.012291629134809301
+            },
+            {
+              "season": 2025,
+              "round": 7,
+              "race": "Emilia Romagna Grand Prix",
+              "circuit": "imola",
+              "lineup_delta": 33.0,
+              "spearman_delta": 0.009032749453603883
+            },
+            {
+              "season": 2025,
+              "round": 8,
+              "race": "Monaco Grand Prix",
+              "circuit": "monaco",
+              "lineup_delta": 0.0,
+              "spearman_delta": 0.003213447493976007
+            },
+            {
+              "season": 2025,
+              "round": 9,
+              "race": "Spanish Grand Prix",
+              "circuit": "catalunya",
+              "lineup_delta": -6.0,
+              "spearman_delta": -0.028985532403902392
+            },
+            {
+              "season": 2025,
+              "round": 10,
+              "race": "Canadian Grand Prix",
+              "circuit": "villeneuve",
+              "lineup_delta": 0.0,
+              "spearman_delta": 0.006306254323811822
+            },
+            {
+              "season": 2025,
+              "round": 11,
+              "race": "Austrian Grand Prix",
+              "circuit": "red_bull_ring",
+              "lineup_delta": 0.0,
+              "spearman_delta": 0.024100856204820165
+            },
+            {
+              "season": 2025,
+              "round": 12,
+              "race": "British Grand Prix",
+              "circuit": "silverstone",
+              "lineup_delta": 0.0,
+              "spearman_delta": 0.016686262313332978
+            },
+            {
+              "season": 2025,
+              "round": 13,
+              "race": "Belgian Grand Prix",
+              "circuit": "spa",
+              "lineup_delta": 0.0,
+              "spearman_delta": 0.0015060258043018138
+            },
+            {
+              "season": 2025,
+              "round": 14,
+              "race": "Hungarian Grand Prix",
+              "circuit": "hungaroring",
+              "lineup_delta": -39.0,
+              "spearman_delta": -0.04016809367470009
+            },
+            {
+              "season": 2025,
+              "round": 15,
+              "race": "Dutch Grand Prix",
+              "circuit": "zandvoort",
+              "lineup_delta": 0.0,
+              "spearman_delta": -0.024078261142806832
+            },
+            {
+              "season": 2025,
+              "round": 16,
+              "race": "Italian Grand Prix",
+              "circuit": "monza",
+              "lineup_delta": 0.0,
+              "spearman_delta": 0.0
+            },
+            {
+              "season": 2025,
+              "round": 17,
+              "race": "Azerbaijan Grand Prix",
+              "circuit": "baku",
+              "lineup_delta": 0.0,
+              "spearman_delta": 0.0
+            },
+            {
+              "season": 2025,
+              "round": 18,
+              "race": "Singapore Grand Prix",
+              "circuit": "marina_bay",
+              "lineup_delta": -8.0,
+              "spearman_delta": -0.0016067237469881146
+            },
+            {
+              "season": 2025,
+              "round": 19,
+              "race": "United States Grand Prix",
+              "circuit": "americas",
+              "lineup_delta": 22.0,
+              "spearman_delta": 0.011320835321293132
+            },
+            {
+              "season": 2025,
+              "round": 20,
+              "race": "Mexico City Grand Prix",
+              "circuit": "rodriguez",
+              "lineup_delta": 0.0,
+              "spearman_delta": 0.012296456006833156
+            },
+            {
+              "season": 2025,
+              "round": 21,
+              "race": "São Paulo Grand Prix",
+              "circuit": "interlagos",
+              "lineup_delta": 0.0,
+              "spearman_delta": -0.031602717749934006
+            },
+            {
+              "season": 2025,
+              "round": 22,
+              "race": "Las Vegas Grand Prix",
+              "circuit": "vegas",
+              "lineup_delta": -10.0,
+              "spearman_delta": 0.04528334128517275
+            },
+            {
+              "season": 2025,
+              "round": 23,
+              "race": "Qatar Grand Prix",
+              "circuit": "losail",
+              "lineup_delta": 0.0,
+              "spearman_delta": 0.0
+            },
+            {
+              "season": 2025,
+              "round": 24,
+              "race": "Abu Dhabi Grand Prix",
+              "circuit": "yas_marina",
+              "lineup_delta": 0.0,
+              "spearman_delta": -0.009049814931605837
+            }
+          ]
+        },
+        "circuitos": {
+          "races": 24,
+          "lineup_delta_mean": -0.3333333333333333,
+          "lineup_delta_total": -8.0,
+          "lineup_ci95": [
+            -5.166666666666667,
+            4.166666666666667
+          ],
+          "wins": 2,
+          "ties": 18,
+          "losses": 4,
+          "spearman_delta": -0.00034703183823730707,
+          "top5_points_delta": -0.9166666666666666,
+          "different_driver_picks": 12,
+          "per_race": [
+            {
+              "season": 2025,
+              "round": 1,
+              "race": "Australian Grand Prix",
+              "circuit": "albert_park",
+              "lineup_delta": 0.0,
+              "spearman_delta": 0.004549058878114631
+            },
+            {
+              "season": 2025,
+              "round": 2,
+              "race": "Chinese Grand Prix",
+              "circuit": "shanghai",
+              "lineup_delta": 0.0,
+              "spearman_delta": 0.014345159542372199
+            },
+            {
+              "season": 2025,
+              "round": 3,
+              "race": "Japanese Grand Prix",
+              "circuit": "suzuka",
+              "lineup_delta": 0.0,
+              "spearman_delta": 0.0
+            },
+            {
+              "season": 2025,
+              "round": 4,
+              "race": "Bahrain Grand Prix",
+              "circuit": "bahrain",
+              "lineup_delta": 0.0,
+              "spearman_delta": 0.013538925365125243
+            },
+            {
+              "season": 2025,
+              "round": 5,
+              "race": "Saudi Arabian Grand Prix",
+              "circuit": "jeddah",
+              "lineup_delta": 0.0,
+              "spearman_delta": -0.008308242411265931
+            },
+            {
+              "season": 2025,
+              "round": 6,
+              "race": "Miami Grand Prix",
+              "circuit": "miami",
+              "lineup_delta": 0.0,
+              "spearman_delta": -0.012291629134809301
+            },
+            {
+              "season": 2025,
+              "round": 7,
+              "race": "Emilia Romagna Grand Prix",
+              "circuit": "imola",
+              "lineup_delta": 33.0,
+              "spearman_delta": 0.009032749453603883
+            },
+            {
+              "season": 2025,
+              "round": 8,
+              "race": "Monaco Grand Prix",
+              "circuit": "monaco",
+              "lineup_delta": 0.0,
+              "spearman_delta": 0.028921027445784064
+            },
+            {
+              "season": 2025,
+              "round": 9,
+              "race": "Spanish Grand Prix",
+              "circuit": "catalunya",
+              "lineup_delta": -6.0,
+              "spearman_delta": -0.030742231337472226
+            },
+            {
+              "season": 2025,
+              "round": 10,
+              "race": "Canadian Grand Prix",
+              "circuit": "villeneuve",
+              "lineup_delta": 0.0,
+              "spearman_delta": 0.0
+            },
+            {
+              "season": 2025,
+              "round": 11,
+              "race": "Austrian Grand Prix",
+              "circuit": "red_bull_ring",
+              "lineup_delta": 0.0,
+              "spearman_delta": 0.024100856204820165
+            },
+            {
+              "season": 2025,
+              "round": 12,
+              "race": "British Grand Prix",
+              "circuit": "silverstone",
+              "lineup_delta": 0.0,
+              "spearman_delta": 0.02275399406363593
+            },
+            {
+              "season": 2025,
+              "round": 13,
+              "race": "Belgian Grand Prix",
+              "circuit": "spa",
+              "lineup_delta": 0.0,
+              "spearman_delta": 0.0015060258043018138
+            },
+            {
+              "season": 2025,
+              "round": 14,
+              "race": "Hungarian Grand Prix",
+              "circuit": "hungaroring",
+              "lineup_delta": -39.0,
+              "spearman_delta": -0.04900507428313422
+            },
+            {
+              "season": 2025,
+              "round": 15,
+              "race": "Dutch Grand Prix",
+              "circuit": "zandvoort",
+              "lineup_delta": 0.0,
+              "spearman_delta": -0.03987962001777381
+            },
+            {
+              "season": 2025,
+              "round": 16,
+              "race": "Italian Grand Prix",
+              "circuit": "monza",
+              "lineup_delta": 0.0,
+              "spearman_delta": 0.012121559967111173
+            },
+            {
+              "season": 2025,
+              "round": 17,
+              "race": "Azerbaijan Grand Prix",
+              "circuit": "baku",
+              "lineup_delta": 0.0,
+              "spearman_delta": -0.015054582422673213
+            },
+            {
+              "season": 2025,
+              "round": 18,
+              "race": "Singapore Grand Prix",
+              "circuit": "marina_bay",
+              "lineup_delta": -8.0,
+              "spearman_delta": -0.0016067237469881146
+            },
+            {
+              "season": 2025,
+              "round": 19,
+              "race": "United States Grand Prix",
+              "circuit": "americas",
+              "lineup_delta": 22.0,
+              "spearman_delta": 0.011320835321293132
+            },
+            {
+              "season": 2025,
+              "round": 20,
+              "race": "Mexico City Grand Prix",
+              "circuit": "rodriguez",
+              "lineup_delta": 0.0,
+              "spearman_delta": 0.012296456006833156
+            },
+            {
+              "season": 2025,
+              "round": 21,
+              "race": "São Paulo Grand Prix",
+              "circuit": "interlagos",
+              "lineup_delta": 0.0,
+              "spearman_delta": -0.031602717749934006
+            },
+            {
+              "season": 2025,
+              "round": 22,
+              "race": "Las Vegas Grand Prix",
+              "circuit": "vegas",
+              "lineup_delta": -10.0,
+              "spearman_delta": 0.04528334128517275
+            },
+            {
+              "season": 2025,
+              "round": 23,
+              "race": "Qatar Grand Prix",
+              "circuit": "losail",
+              "lineup_delta": 0.0,
+              "spearman_delta": 0.0
+            },
+            {
+              "season": 2025,
+              "round": 24,
+              "race": "Abu Dhabi Grand Prix",
+              "circuit": "yas_marina",
+              "lineup_delta": 0.0,
+              "spearman_delta": -0.019607932351812685
+            }
+          ]
+        },
+        "confianza": {
+          "races": 24,
+          "lineup_delta_mean": 0.0,
+          "lineup_delta_total": 0.0,
+          "lineup_ci95": [
+            0.0,
+            0.0
+          ],
+          "wins": 0,
+          "ties": 24,
+          "losses": 0,
+          "spearman_delta": 0.0,
+          "top5_points_delta": 0.0,
+          "different_driver_picks": 0,
+          "per_race": [
+            {
+              "season": 2025,
+              "round": 1,
+              "race": "Australian Grand Prix",
+              "circuit": "albert_park",
+              "lineup_delta": 0.0,
+              "spearman_delta": 0.0
+            },
+            {
+              "season": 2025,
+              "round": 2,
+              "race": "Chinese Grand Prix",
+              "circuit": "shanghai",
+              "lineup_delta": 0.0,
+              "spearman_delta": 0.0
+            },
+            {
+              "season": 2025,
+              "round": 3,
+              "race": "Japanese Grand Prix",
+              "circuit": "suzuka",
+              "lineup_delta": 0.0,
+              "spearman_delta": 0.0
+            },
+            {
+              "season": 2025,
+              "round": 4,
+              "race": "Bahrain Grand Prix",
+              "circuit": "bahrain",
+              "lineup_delta": 0.0,
+              "spearman_delta": 0.0
+            },
+            {
+              "season": 2025,
+              "round": 5,
+              "race": "Saudi Arabian Grand Prix",
+              "circuit": "jeddah",
+              "lineup_delta": 0.0,
+              "spearman_delta": 0.0
+            },
+            {
+              "season": 2025,
+              "round": 6,
+              "race": "Miami Grand Prix",
+              "circuit": "miami",
+              "lineup_delta": 0.0,
+              "spearman_delta": 0.0
+            },
+            {
+              "season": 2025,
+              "round": 7,
+              "race": "Emilia Romagna Grand Prix",
+              "circuit": "imola",
+              "lineup_delta": 0.0,
+              "spearman_delta": 0.0
+            },
+            {
+              "season": 2025,
+              "round": 8,
+              "race": "Monaco Grand Prix",
+              "circuit": "monaco",
+              "lineup_delta": 0.0,
+              "spearman_delta": 0.0
+            },
+            {
+              "season": 2025,
+              "round": 9,
+              "race": "Spanish Grand Prix",
+              "circuit": "catalunya",
+              "lineup_delta": 0.0,
+              "spearman_delta": 0.0
+            },
+            {
+              "season": 2025,
+              "round": 10,
+              "race": "Canadian Grand Prix",
+              "circuit": "villeneuve",
+              "lineup_delta": 0.0,
+              "spearman_delta": 0.0
+            },
+            {
+              "season": 2025,
+              "round": 11,
+              "race": "Austrian Grand Prix",
+              "circuit": "red_bull_ring",
+              "lineup_delta": 0.0,
+              "spearman_delta": 0.0
+            },
+            {
+              "season": 2025,
+              "round": 12,
+              "race": "British Grand Prix",
+              "circuit": "silverstone",
+              "lineup_delta": 0.0,
+              "spearman_delta": 0.0
+            },
+            {
+              "season": 2025,
+              "round": 13,
+              "race": "Belgian Grand Prix",
+              "circuit": "spa",
+              "lineup_delta": 0.0,
+              "spearman_delta": 0.0
+            },
+            {
+              "season": 2025,
+              "round": 14,
+              "race": "Hungarian Grand Prix",
+              "circuit": "hungaroring",
+              "lineup_delta": 0.0,
+              "spearman_delta": 0.0
+            },
+            {
+              "season": 2025,
+              "round": 15,
+              "race": "Dutch Grand Prix",
+              "circuit": "zandvoort",
+              "lineup_delta": 0.0,
+              "spearman_delta": 0.0
+            },
+            {
+              "season": 2025,
+              "round": 16,
+              "race": "Italian Grand Prix",
+              "circuit": "monza",
+              "lineup_delta": 0.0,
+              "spearman_delta": 0.0
+            },
+            {
+              "season": 2025,
+              "round": 17,
+              "race": "Azerbaijan Grand Prix",
+              "circuit": "baku",
+              "lineup_delta": 0.0,
+              "spearman_delta": 0.0
+            },
+            {
+              "season": 2025,
+              "round": 18,
+              "race": "Singapore Grand Prix",
+              "circuit": "marina_bay",
+              "lineup_delta": 0.0,
+              "spearman_delta": 0.0
+            },
+            {
+              "season": 2025,
+              "round": 19,
+              "race": "United States Grand Prix",
+              "circuit": "americas",
+              "lineup_delta": 0.0,
+              "spearman_delta": 0.0
+            },
+            {
+              "season": 2025,
+              "round": 20,
+              "race": "Mexico City Grand Prix",
+              "circuit": "rodriguez",
+              "lineup_delta": 0.0,
+              "spearman_delta": 0.0
+            },
+            {
+              "season": 2025,
+              "round": 21,
+              "race": "São Paulo Grand Prix",
+              "circuit": "interlagos",
+              "lineup_delta": 0.0,
+              "spearman_delta": 0.0
+            },
+            {
+              "season": 2025,
+              "round": 22,
+              "race": "Las Vegas Grand Prix",
+              "circuit": "vegas",
+              "lineup_delta": 0.0,
+              "spearman_delta": 0.0
+            },
+            {
+              "season": 2025,
+              "round": 23,
+              "race": "Qatar Grand Prix",
+              "circuit": "losail",
+              "lineup_delta": 0.0,
+              "spearman_delta": 0.0
+            },
+            {
+              "season": 2025,
+              "round": 24,
+              "race": "Abu Dhabi Grand Prix",
+              "circuit": "yas_marina",
+              "lineup_delta": 0.0,
+              "spearman_delta": 0.0
+            }
+          ]
+        },
+        "familias_confianza": {
+          "races": 24,
+          "lineup_delta_mean": -0.3333333333333333,
+          "lineup_delta_total": -8.0,
+          "lineup_ci95": [
+            -5.166666666666667,
+            4.166666666666667
+          ],
+          "wins": 2,
+          "ties": 18,
+          "losses": 4,
+          "spearman_delta": -9.034078044965841e-05,
+          "top5_points_delta": -0.9166666666666666,
+          "different_driver_picks": 12,
+          "per_race": [
+            {
+              "season": 2025,
+              "round": 1,
+              "race": "Australian Grand Prix",
+              "circuit": "albert_park",
+              "lineup_delta": 0.0,
+              "spearman_delta": 0.0015163529593715253
+            },
+            {
+              "season": 2025,
+              "round": 2,
+              "race": "Chinese Grand Prix",
+              "circuit": "shanghai",
+              "lineup_delta": 0.0,
+              "spearman_delta": 0.014345159542372199
+            },
+            {
+              "season": 2025,
+              "round": 3,
+              "race": "Japanese Grand Prix",
+              "circuit": "suzuka",
+              "lineup_delta": 0.0,
+              "spearman_delta": -0.0030143257135767376
+            },
+            {
+              "season": 2025,
+              "round": 4,
+              "race": "Bahrain Grand Prix",
+              "circuit": "bahrain",
+              "lineup_delta": 0.0,
+              "spearman_delta": 0.0
+            },
+            {
+              "season": 2025,
+              "round": 5,
+              "race": "Saudi Arabian Grand Prix",
+              "circuit": "jeddah",
+              "lineup_delta": 0.0,
+              "spearman_delta": 0.003021179058642076
+            },
+            {
+              "season": 2025,
+              "round": 6,
+              "race": "Miami Grand Prix",
+              "circuit": "miami",
+              "lineup_delta": 0.0,
+              "spearman_delta": -0.012291629134809301
+            },
+            {
+              "season": 2025,
+              "round": 7,
+              "race": "Emilia Romagna Grand Prix",
+              "circuit": "imola",
+              "lineup_delta": 33.0,
+              "spearman_delta": 0.009032749453603883
+            },
+            {
+              "season": 2025,
+              "round": 8,
+              "race": "Monaco Grand Prix",
+              "circuit": "monaco",
+              "lineup_delta": 0.0,
+              "spearman_delta": 0.003213447493976007
+            },
+            {
+              "season": 2025,
+              "round": 9,
+              "race": "Spanish Grand Prix",
+              "circuit": "catalunya",
+              "lineup_delta": -6.0,
+              "spearman_delta": -0.028985532403902392
+            },
+            {
+              "season": 2025,
+              "round": 10,
+              "race": "Canadian Grand Prix",
+              "circuit": "villeneuve",
+              "lineup_delta": 0.0,
+              "spearman_delta": 0.006306254323811822
+            },
+            {
+              "season": 2025,
+              "round": 11,
+              "race": "Austrian Grand Prix",
+              "circuit": "red_bull_ring",
+              "lineup_delta": 0.0,
+              "spearman_delta": 0.024100856204820165
+            },
+            {
+              "season": 2025,
+              "round": 12,
+              "race": "British Grand Prix",
+              "circuit": "silverstone",
+              "lineup_delta": 0.0,
+              "spearman_delta": 0.016686262313332978
+            },
+            {
+              "season": 2025,
+              "round": 13,
+              "race": "Belgian Grand Prix",
+              "circuit": "spa",
+              "lineup_delta": 0.0,
+              "spearman_delta": 0.0015060258043018138
+            },
+            {
+              "season": 2025,
+              "round": 14,
+              "race": "Hungarian Grand Prix",
+              "circuit": "hungaroring",
+              "lineup_delta": -39.0,
+              "spearman_delta": -0.04016809367470009
+            },
+            {
+              "season": 2025,
+              "round": 15,
+              "race": "Dutch Grand Prix",
+              "circuit": "zandvoort",
+              "lineup_delta": 0.0,
+              "spearman_delta": -0.024078261142806832
+            },
+            {
+              "season": 2025,
+              "round": 16,
+              "race": "Italian Grand Prix",
+              "circuit": "monza",
+              "lineup_delta": 0.0,
+              "spearman_delta": 0.0
+            },
+            {
+              "season": 2025,
+              "round": 17,
+              "race": "Azerbaijan Grand Prix",
+              "circuit": "baku",
+              "lineup_delta": 0.0,
+              "spearman_delta": 0.0
+            },
+            {
+              "season": 2025,
+              "round": 18,
+              "race": "Singapore Grand Prix",
+              "circuit": "marina_bay",
+              "lineup_delta": -8.0,
+              "spearman_delta": -0.0016067237469881146
+            },
+            {
+              "season": 2025,
+              "round": 19,
+              "race": "United States Grand Prix",
+              "circuit": "americas",
+              "lineup_delta": 22.0,
+              "spearman_delta": 0.011320835321293132
+            },
+            {
+              "season": 2025,
+              "round": 20,
+              "race": "Mexico City Grand Prix",
+              "circuit": "rodriguez",
+              "lineup_delta": 0.0,
+              "spearman_delta": 0.012296456006833156
+            },
+            {
+              "season": 2025,
+              "round": 21,
+              "race": "São Paulo Grand Prix",
+              "circuit": "interlagos",
+              "lineup_delta": 0.0,
+              "spearman_delta": -0.031602717749934006
+            },
+            {
+              "season": 2025,
+              "round": 22,
+              "race": "Las Vegas Grand Prix",
+              "circuit": "vegas",
+              "lineup_delta": -10.0,
+              "spearman_delta": 0.04528334128517275
+            },
+            {
+              "season": 2025,
+              "round": 23,
+              "race": "Qatar Grand Prix",
+              "circuit": "losail",
+              "lineup_delta": 0.0,
+              "spearman_delta": 0.0
+            },
+            {
+              "season": 2025,
+              "round": 24,
+              "race": "Abu Dhabi Grand Prix",
+              "circuit": "yas_marina",
+              "lineup_delta": 0.0,
+              "spearman_delta": -0.009049814931605837
+            }
+          ]
+        },
+        "familias_confianza_recencia": {
+          "races": 24,
+          "lineup_delta_mean": -1.875,
+          "lineup_delta_total": -45.0,
+          "lineup_ci95": [
+            -5.916666666666667,
+            1.6666666666666667
+          ],
+          "wins": 2,
+          "ties": 17,
+          "losses": 5,
+          "spearman_delta": -0.0004731632195453898,
+          "top5_points_delta": -1.625,
+          "different_driver_picks": 19,
+          "per_race": [
+            {
+              "season": 2025,
+              "round": 1,
+              "race": "Australian Grand Prix",
+              "circuit": "albert_park",
+              "lineup_delta": 0.0,
+              "spearman_delta": 0.03032705918743106
+            },
+            {
+              "season": 2025,
+              "round": 2,
+              "race": "Chinese Grand Prix",
+              "circuit": "shanghai",
+              "lineup_delta": 0.0,
+              "spearman_delta": -0.014345159542372199
+            },
+            {
+              "season": 2025,
+              "round": 3,
+              "race": "Japanese Grand Prix",
+              "circuit": "suzuka",
+              "lineup_delta": 0.0,
+              "spearman_delta": 0.03089683856416192
+            },
+            {
+              "season": 2025,
+              "round": 4,
+              "race": "Bahrain Grand Prix",
+              "circuit": "bahrain",
+              "lineup_delta": 0.0,
+              "spearman_delta": 0.014291087885410003
+            },
+            {
+              "season": 2025,
+              "round": 5,
+              "race": "Saudi Arabian Grand Prix",
+              "circuit": "jeddah",
+              "lineup_delta": 0.0,
+              "spearman_delta": -0.00981883194058697
+            },
+            {
+              "season": 2025,
+              "round": 6,
+              "race": "Miami Grand Prix",
+              "circuit": "miami",
+              "lineup_delta": -2.0,
+              "spearman_delta": -0.01997389734406496
+            },
+            {
+              "season": 2025,
+              "round": 7,
+              "race": "Emilia Romagna Grand Prix",
+              "circuit": "imola",
+              "lineup_delta": 0.0,
+              "spearman_delta": 0.010538207695871327
+            },
+            {
+              "season": 2025,
+              "round": 8,
+              "race": "Monaco Grand Prix",
+              "circuit": "monaco",
+              "lineup_delta": 0.0,
+              "spearman_delta": 0.004016809367469953
+            },
+            {
+              "season": 2025,
+              "round": 9,
+              "race": "Spanish Grand Prix",
+              "circuit": "catalunya",
+              "lineup_delta": -6.0,
+              "spearman_delta": -0.038647376538536504
+            },
+            {
+              "season": 2025,
+              "round": 10,
+              "race": "Canadian Grand Prix",
+              "circuit": "villeneuve",
+              "lineup_delta": 0.0,
+              "spearman_delta": 0.0
+            },
+            {
+              "season": 2025,
+              "round": 11,
+              "race": "Austrian Grand Prix",
+              "circuit": "red_bull_ring",
+              "lineup_delta": 3.0,
+              "spearman_delta": 0.012050428102410082
+            },
+            {
+              "season": 2025,
+              "round": 12,
+              "race": "British Grand Prix",
+              "circuit": "silverstone",
+              "lineup_delta": 0.0,
+              "spearman_delta": 0.05460958575272623
+            },
+            {
+              "season": 2025,
+              "round": 13,
+              "race": "Belgian Grand Prix",
+              "circuit": "spa",
+              "lineup_delta": 0.0,
+              "spearman_delta": 0.01882532255376923
+            },
+            {
+              "season": 2025,
+              "round": 14,
+              "race": "Hungarian Grand Prix",
+              "circuit": "hungaroring",
+              "lineup_delta": 0.0,
+              "spearman_delta": -0.044184903042170154
+            },
+            {
+              "season": 2025,
+              "round": 15,
+              "race": "Dutch Grand Prix",
+              "circuit": "zandvoort",
+              "lineup_delta": 0.0,
+              "spearman_delta": 0.06245298983915521
+            },
+            {
+              "season": 2025,
+              "round": 16,
+              "race": "Italian Grand Prix",
+              "circuit": "monza",
+              "lineup_delta": 0.0,
+              "spearman_delta": -0.03939506989311159
+            },
+            {
+              "season": 2025,
+              "round": 17,
+              "race": "Azerbaijan Grand Prix",
+              "circuit": "baku",
+              "lineup_delta": 0.0,
+              "spearman_delta": 0.0677456209020294
+            },
+            {
+              "season": 2025,
+              "round": 18,
+              "race": "Singapore Grand Prix",
+              "circuit": "marina_bay",
+              "lineup_delta": -8.0,
+              "spearman_delta": -0.03936473180120614
+            },
+            {
+              "season": 2025,
+              "round": 19,
+              "race": "United States Grand Prix",
+              "circuit": "americas",
+              "lineup_delta": 22.0,
+              "spearman_delta": 0.005283056483270099
+            },
+            {
+              "season": 2025,
+              "round": 20,
+              "race": "Mexico City Grand Prix",
+              "circuit": "rodriguez",
+              "lineup_delta": 0.0,
+              "spearman_delta": 0.003842642502135507
+            },
+            {
+              "season": 2025,
+              "round": 21,
+              "race": "São Paulo Grand Prix",
+              "circuit": "interlagos",
+              "lineup_delta": -36.0,
+              "spearman_delta": -0.05342364191060267
+            },
+            {
+              "season": 2025,
+              "round": 22,
+              "race": "Las Vegas Grand Prix",
+              "circuit": "vegas",
+              "lineup_delta": -18.0,
+              "spearman_delta": -0.024905837706844902
+            },
+            {
+              "season": 2025,
+              "round": 23,
+              "race": "Qatar Grand Prix",
+              "circuit": "losail",
+              "lineup_delta": 0.0,
+              "spearman_delta": 0.010614470715600843
+            },
+            {
+              "season": 2025,
+              "round": 24,
+              "race": "Abu Dhabi Grand Prix",
+              "circuit": "yas_marina",
+              "lineup_delta": 0.0,
+              "spearman_delta": -0.052790587101034125
+            }
+          ]
+        }
+      }
+    },
+    "fp2": {
+      "summary": {
+        "actual": {
+          "races": 18,
+          "spearman": 0.5869077966511079,
+          "mae": 12.260640336147487,
+          "top5_overlap": 0.7222222222222223,
+          "top5_points": 101.66666666666667,
+          "top5_regret": 29.22222222222222,
+          "lineup_proxy_points": 211.22222222222223
+        },
+        "global_recalibrado": {
+          "races": 18,
+          "spearman": 0.5829228491941135,
+          "mae": 12.227164065834117,
+          "top5_overlap": 0.7222222222222223,
+          "top5_points": 102.66666666666667,
+          "top5_regret": 28.22222222222222,
+          "lineup_proxy_points": 214.38888888888889
+        },
+        "familias": {
+          "races": 18,
+          "spearman": 0.5896406785618677,
+          "mae": 12.254501231523328,
+          "top5_overlap": 0.7333333333333335,
+          "top5_points": 103.94444444444444,
+          "top5_regret": 26.944444444444443,
+          "lineup_proxy_points": 216.61111111111111
+        },
+        "circuitos": {
+          "races": 18,
+          "spearman": 0.5857300973487425,
+          "mae": 12.22593399405049,
+          "top5_overlap": 0.7222222222222223,
+          "top5_points": 102.66666666666667,
+          "top5_regret": 28.22222222222222,
+          "lineup_proxy_points": 214.66666666666666
+        },
+        "confianza": {
+          "races": 18,
+          "spearman": 0.5716380040956733,
+          "mae": 12.26397981053809,
+          "top5_overlap": 0.7,
+          "top5_points": 100.88888888888889,
+          "top5_regret": 30.0,
+          "lineup_proxy_points": 213.22222222222223
+        },
+        "familias_confianza": {
+          "races": 18,
+          "spearman": 0.5731735355116021,
+          "mae": 12.228852120189266,
+          "top5_overlap": 0.7,
+          "top5_points": 102.72222222222223,
+          "top5_regret": 28.166666666666668,
+          "lineup_proxy_points": 217.44444444444446
+        },
+        "familias_confianza_recencia": {
+          "races": 18,
+          "spearman": 0.5738110644139085,
+          "mae": 12.25215118559481,
+          "top5_overlap": 0.6777777777777778,
+          "top5_points": 102.0,
+          "top5_regret": 28.88888888888889,
+          "lineup_proxy_points": 209.44444444444446
+        }
+      },
+      "comparisons": {
+        "global_recalibrado": {
+          "races": 18,
+          "lineup_delta_mean": 3.1666666666666665,
+          "lineup_delta_total": 57.0,
+          "lineup_ci95": [
+            -0.5,
+            8.944444444444445
+          ],
+          "wins": 3,
+          "ties": 14,
+          "losses": 1,
+          "spearman_delta": -0.003984947456994442,
+          "top5_points_delta": 1.0,
+          "different_driver_picks": 10,
+          "per_race": [
+            {
+              "season": 2025,
+              "round": 1,
+              "race": "Australian Grand Prix",
+              "circuit": "albert_park",
+              "lineup_delta": 0.0,
+              "spearman_delta": -0.010614470715600843
+            },
+            {
+              "season": 2025,
+              "round": 3,
+              "race": "Japanese Grand Prix",
+              "circuit": "suzuka",
+              "lineup_delta": 0.0,
+              "spearman_delta": -0.014318047139489587
+            },
+            {
+              "season": 2025,
+              "round": 4,
+              "race": "Bahrain Grand Prix",
+              "circuit": "bahrain",
+              "lineup_delta": -5.0,
+              "spearman_delta": 0.006769462682562621
+            },
+            {
+              "season": 2025,
+              "round": 5,
+              "race": "Saudi Arabian Grand Prix",
+              "circuit": "jeddah",
+              "lineup_delta": 0.0,
+              "spearman_delta": 0.003021179058642076
+            },
+            {
+              "season": 2025,
+              "round": 7,
+              "race": "Emilia Romagna Grand Prix",
+              "circuit": "imola",
+              "lineup_delta": 0.0,
+              "spearman_delta": 0.0
+            },
+            {
+              "season": 2025,
+              "round": 8,
+              "race": "Monaco Grand Prix",
+              "circuit": "monaco",
+              "lineup_delta": 0.0,
+              "spearman_delta": -0.01526387559638609
+            },
+            {
+              "season": 2025,
+              "round": 9,
+              "race": "Spanish Grand Prix",
+              "circuit": "catalunya",
+              "lineup_delta": 0.0,
+              "spearman_delta": -0.004391747333924667
+            },
+            {
+              "season": 2025,
+              "round": 10,
+              "race": "Canadian Grand Prix",
+              "circuit": "villeneuve",
+              "lineup_delta": 43.0,
+              "spearman_delta": 0.004729690742858894
+            },
+            {
+              "season": 2025,
+              "round": 11,
+              "race": "Austrian Grand Prix",
+              "circuit": "red_bull_ring",
+              "lineup_delta": 0.0,
+              "spearman_delta": -0.008033618734940018
+            },
+            {
+              "season": 2025,
+              "round": 12,
+              "race": "British Grand Prix",
+              "circuit": "silverstone",
+              "lineup_delta": 0.0,
+              "spearman_delta": 0.011376997031817937
+            },
+            {
+              "season": 2025,
+              "round": 14,
+              "race": "Hungarian Grand Prix",
+              "circuit": "hungaroring",
+              "lineup_delta": 0.0,
+              "spearman_delta": -0.021690770584338104
+            },
+            {
+              "season": 2025,
+              "round": 15,
+              "race": "Dutch Grand Prix",
+              "circuit": "zandvoort",
+              "lineup_delta": 0.0,
+              "spearman_delta": -0.04364184832133737
+            },
+            {
+              "season": 2025,
+              "round": 16,
+              "race": "Italian Grand Prix",
+              "circuit": "monza",
+              "lineup_delta": 0.0,
+              "spearman_delta": 0.01060636497122236
+            },
+            {
+              "season": 2025,
+              "round": 17,
+              "race": "Azerbaijan Grand Prix",
+              "circuit": "baku",
+              "lineup_delta": 0.0,
+              "spearman_delta": 0.0
+            },
+            {
+              "season": 2025,
+              "round": 18,
+              "race": "Singapore Grand Prix",
+              "circuit": "marina_bay",
+              "lineup_delta": 18.0,
+              "spearman_delta": 0.023297494331326107
+            },
+            {
+              "season": 2025,
+              "round": 20,
+              "race": "Mexico City Grand Prix",
+              "circuit": "rodriguez",
+              "lineup_delta": 1.0,
+              "spearman_delta": 0.0
+            },
+            {
+              "season": 2025,
+              "round": 22,
+              "race": "Las Vegas Grand Prix",
+              "circuit": "vegas",
+              "lineup_delta": 0.0,
+              "spearman_delta": -0.0015094447095056474
+            },
+            {
+              "season": 2025,
+              "round": 24,
+              "race": "Abu Dhabi Grand Prix",
+              "circuit": "yas_marina",
+              "lineup_delta": 0.0,
+              "spearman_delta": -0.012066419908807635
+            }
+          ]
+        },
+        "familias": {
+          "races": 18,
+          "lineup_delta_mean": 5.388888888888889,
+          "lineup_delta_total": 97.0,
+          "lineup_ci95": [
+            -0.5013888888888877,
+            12.722222222222221
+          ],
+          "wins": 4,
+          "ties": 12,
+          "losses": 2,
+          "spearman_delta": 0.002732881910759735,
+          "top5_points_delta": 2.2777777777777777,
+          "different_driver_picks": 13,
+          "per_race": [
+            {
+              "season": 2025,
+              "round": 1,
+              "race": "Australian Grand Prix",
+              "circuit": "albert_park",
+              "lineup_delta": 0.0,
+              "spearman_delta": -0.010614470715600843
+            },
+            {
+              "season": 2025,
+              "round": 3,
+              "race": "Japanese Grand Prix",
+              "circuit": "suzuka",
+              "lineup_delta": 0.0,
+              "spearman_delta": -0.014318047139489587
+            },
+            {
+              "season": 2025,
+              "round": 4,
+              "race": "Bahrain Grand Prix",
+              "circuit": "bahrain",
+              "lineup_delta": -10.0,
+              "spearman_delta": 0.009025950243416792
+            },
+            {
+              "season": 2025,
+              "round": 5,
+              "race": "Saudi Arabian Grand Prix",
+              "circuit": "jeddah",
+              "lineup_delta": 0.0,
+              "spearman_delta": 0.016616484822531752
+            },
+            {
+              "season": 2025,
+              "round": 7,
+              "race": "Emilia Romagna Grand Prix",
+              "circuit": "imola",
+              "lineup_delta": 0.0,
+              "spearman_delta": -0.0015054582422672214
+            },
+            {
+              "season": 2025,
+              "round": 8,
+              "race": "Monaco Grand Prix",
+              "circuit": "monaco",
+              "lineup_delta": 0.0,
+              "spearman_delta": 0.051415159903616114
+            },
+            {
+              "season": 2025,
+              "round": 9,
+              "race": "Spanish Grand Prix",
+              "circuit": "catalunya",
+              "lineup_delta": 0.0,
+              "spearman_delta": -0.004391747333924667
+            },
+            {
+              "season": 2025,
+              "round": 10,
+              "race": "Canadian Grand Prix",
+              "circuit": "villeneuve",
+              "lineup_delta": 43.0,
+              "spearman_delta": 0.011035945066670605
+            },
+            {
+              "season": 2025,
+              "round": 11,
+              "race": "Austrian Grand Prix",
+              "circuit": "red_bull_ring",
+              "lineup_delta": 0.0,
+              "spearman_delta": -0.008033618734940018
+            },
+            {
+              "season": 2025,
+              "round": 12,
+              "race": "British Grand Prix",
+              "circuit": "silverstone",
+              "lineup_delta": 0.0,
+              "spearman_delta": 0.011376997031817937
+            },
+            {
+              "season": 2025,
+              "round": 14,
+              "race": "Hungarian Grand Prix",
+              "circuit": "hungaroring",
+              "lineup_delta": 0.0,
+              "spearman_delta": 0.0
+            },
+            {
+              "season": 2025,
+              "round": 15,
+              "race": "Dutch Grand Prix",
+              "circuit": "zandvoort",
+              "lineup_delta": 0.0,
+              "spearman_delta": -0.018058695857105123
+            },
+            {
+              "season": 2025,
+              "round": 16,
+              "race": "Italian Grand Prix",
+              "circuit": "monza",
+              "lineup_delta": 0.0,
+              "spearman_delta": 0.01060636497122236
+            },
+            {
+              "season": 2025,
+              "round": 17,
+              "race": "Azerbaijan Grand Prix",
+              "circuit": "baku",
+              "lineup_delta": 22.0,
+              "spearman_delta": 0.042905559904618695
+            },
+            {
+              "season": 2025,
+              "round": 18,
+              "race": "Singapore Grand Prix",
+              "circuit": "marina_bay",
+              "lineup_delta": 0.0,
+              "spearman_delta": -0.0634655880060262
+            },
+            {
+              "season": 2025,
+              "round": 20,
+              "race": "Mexico City Grand Prix",
+              "circuit": "rodriguez",
+              "lineup_delta": 1.0,
+              "spearman_delta": 0.0
+            },
+            {
+              "season": 2025,
+              "round": 22,
+              "race": "Las Vegas Grand Prix",
+              "circuit": "vegas",
+              "lineup_delta": 43.0,
+              "spearman_delta": 0.007547223547528792
+            },
+            {
+              "season": 2025,
+              "round": 24,
+              "race": "Abu Dhabi Grand Prix",
+              "circuit": "yas_marina",
+              "lineup_delta": -2.0,
+              "spearman_delta": 0.009049814931605837
+            }
+          ]
+        },
+        "circuitos": {
+          "races": 18,
+          "lineup_delta_mean": 3.4444444444444446,
+          "lineup_delta_total": 62.0,
+          "lineup_ci95": [
+            0.0,
+            9.166666666666666
+          ],
+          "wins": 3,
+          "ties": 15,
+          "losses": 0,
+          "spearman_delta": -0.0011776993023655752,
+          "top5_points_delta": 1.0,
+          "different_driver_picks": 10,
+          "per_race": [
+            {
+              "season": 2025,
+              "round": 1,
+              "race": "Australian Grand Prix",
+              "circuit": "albert_park",
+              "lineup_delta": 0.0,
+              "spearman_delta": -0.008339941276543472
+            },
+            {
+              "season": 2025,
+              "round": 3,
+              "race": "Japanese Grand Prix",
+              "circuit": "suzuka",
+              "lineup_delta": 0.0,
+              "spearman_delta": -0.014318047139489587
+            },
+            {
+              "season": 2025,
+              "round": 4,
+              "race": "Bahrain Grand Prix",
+              "circuit": "bahrain",
+              "lineup_delta": 0.0,
+              "spearman_delta": 0.006769462682562621
+            },
+            {
+              "season": 2025,
+              "round": 5,
+              "race": "Saudi Arabian Grand Prix",
+              "circuit": "jeddah",
+              "lineup_delta": 0.0,
+              "spearman_delta": 0.003021179058642076
+            },
+            {
+              "season": 2025,
+              "round": 7,
+              "race": "Emilia Romagna Grand Prix",
+              "circuit": "imola",
+              "lineup_delta": 0.0,
+              "spearman_delta": 0.0
+            },
+            {
+              "season": 2025,
+              "round": 8,
+              "race": "Monaco Grand Prix",
+              "circuit": "monaco",
+              "lineup_delta": 0.0,
+              "spearman_delta": -0.01526387559638609
+            },
+            {
+              "season": 2025,
+              "round": 9,
+              "race": "Spanish Grand Prix",
+              "circuit": "catalunya",
+              "lineup_delta": 0.0,
+              "spearman_delta": -0.004391747333924667
+            },
+            {
+              "season": 2025,
+              "round": 10,
+              "race": "Canadian Grand Prix",
+              "circuit": "villeneuve",
+              "lineup_delta": 43.0,
+              "spearman_delta": 0.004729690742858894
+            },
+            {
+              "season": 2025,
+              "round": 11,
+              "race": "Austrian Grand Prix",
+              "circuit": "red_bull_ring",
+              "lineup_delta": 0.0,
+              "spearman_delta": -0.008033618734940018
+            },
+            {
+              "season": 2025,
+              "round": 12,
+              "race": "British Grand Prix",
+              "circuit": "silverstone",
+              "lineup_delta": 0.0,
+              "spearman_delta": 0.011376997031817937
+            },
+            {
+              "season": 2025,
+              "round": 14,
+              "race": "Hungarian Grand Prix",
+              "circuit": "hungaroring",
+              "lineup_delta": 0.0,
+              "spearman_delta": -0.021690770584338104
+            },
+            {
+              "season": 2025,
+              "round": 15,
+              "race": "Dutch Grand Prix",
+              "circuit": "zandvoort",
+              "lineup_delta": 0.0,
+              "spearman_delta": -0.018058695857105123
+            },
+            {
+              "season": 2025,
+              "round": 16,
+              "race": "Italian Grand Prix",
+              "circuit": "monza",
+              "lineup_delta": 0.0,
+              "spearman_delta": 0.02121272994244472
+            },
+            {
+              "season": 2025,
+              "round": 17,
+              "race": "Azerbaijan Grand Prix",
+              "circuit": "baku",
+              "lineup_delta": 0.0,
+              "spearman_delta": 0.0
+            },
+            {
+              "season": 2025,
+              "round": 18,
+              "race": "Singapore Grand Prix",
+              "circuit": "marina_bay",
+              "lineup_delta": 18.0,
+              "spearman_delta": 0.023297494331326107
+            },
+            {
+              "season": 2025,
+              "round": 20,
+              "race": "Mexico City Grand Prix",
+              "circuit": "rodriguez",
+              "lineup_delta": 1.0,
+              "spearman_delta": 0.0
+            },
+            {
+              "season": 2025,
+              "round": 22,
+              "race": "Las Vegas Grand Prix",
+              "circuit": "vegas",
+              "lineup_delta": 0.0,
+              "spearman_delta": -0.0015094447095056474
+            },
+            {
+              "season": 2025,
+              "round": 24,
+              "race": "Abu Dhabi Grand Prix",
+              "circuit": "yas_marina",
+              "lineup_delta": 0.0,
+              "spearman_delta": 0.0
+            }
+          ]
+        },
+        "confianza": {
+          "races": 18,
+          "lineup_delta_mean": 2.0,
+          "lineup_delta_total": 36.0,
+          "lineup_ci95": [
+            -4.111111111111111,
+            9.722222222222221
+          ],
+          "wins": 2,
+          "ties": 13,
+          "losses": 3,
+          "spearman_delta": -0.015269792555434659,
+          "top5_points_delta": -0.7777777777777778,
+          "different_driver_picks": 9,
+          "per_race": [
+            {
+              "season": 2025,
+              "round": 1,
+              "race": "Australian Grand Prix",
+              "circuit": "albert_park",
+              "lineup_delta": 0.0,
+              "spearman_delta": 0.023503470870259058
+            },
+            {
+              "season": 2025,
+              "round": 3,
+              "race": "Japanese Grand Prix",
+              "circuit": "suzuka",
+              "lineup_delta": 0.0,
+              "spearman_delta": -0.008289395712336223
+            },
+            {
+              "season": 2025,
+              "round": 4,
+              "race": "Bahrain Grand Prix",
+              "circuit": "bahrain",
+              "lineup_delta": -5.0,
+              "spearman_delta": -0.023317038128826684
+            },
+            {
+              "season": 2025,
+              "round": 5,
+              "race": "Saudi Arabian Grand Prix",
+              "circuit": "jeddah",
+              "lineup_delta": 0.0,
+              "spearman_delta": -0.016616484822531974
+            },
+            {
+              "season": 2025,
+              "round": 7,
+              "race": "Emilia Romagna Grand Prix",
+              "circuit": "imola",
+              "lineup_delta": 0.0,
+              "spearman_delta": -0.01731276978607421
+            },
+            {
+              "season": 2025,
+              "round": 8,
+              "race": "Monaco Grand Prix",
+              "circuit": "monaco",
+              "lineup_delta": 0.0,
+              "spearman_delta": 0.0
+            },
+            {
+              "season": 2025,
+              "round": 9,
+              "race": "Spanish Grand Prix",
+              "circuit": "catalunya",
+              "lineup_delta": 0.0,
+              "spearman_delta": -0.06236281214172951
+            },
+            {
+              "season": 2025,
+              "round": 10,
+              "race": "Canadian Grand Prix",
+              "circuit": "villeneuve",
+              "lineup_delta": -3.0,
+              "spearman_delta": -0.0015765635809529277
+            },
+            {
+              "season": 2025,
+              "round": 11,
+              "race": "Austrian Grand Prix",
+              "circuit": "red_bull_ring",
+              "lineup_delta": 0.0,
+              "spearman_delta": -0.009640342481928021
+            },
+            {
+              "season": 2025,
+              "round": 12,
+              "race": "British Grand Prix",
+              "circuit": "silverstone",
+              "lineup_delta": 0.0,
+              "spearman_delta": 0.04019872284575676
+            },
+            {
+              "season": 2025,
+              "round": 14,
+              "race": "Hungarian Grand Prix",
+              "circuit": "hungaroring",
+              "lineup_delta": -29.0,
+              "spearman_delta": -0.060252140512050245
+            },
+            {
+              "season": 2025,
+              "round": 15,
+              "race": "Dutch Grand Prix",
+              "circuit": "zandvoort",
+              "lineup_delta": 0.0,
+              "spearman_delta": -0.07975924003554762
+            },
+            {
+              "season": 2025,
+              "round": 16,
+              "race": "Italian Grand Prix",
+              "circuit": "monza",
+              "lineup_delta": 0.0,
+              "spearman_delta": -0.0060607799835555864
+            },
+            {
+              "season": 2025,
+              "round": 17,
+              "race": "Azerbaijan Grand Prix",
+              "circuit": "baku",
+              "lineup_delta": 0.0,
+              "spearman_delta": 0.005269103847935719
+            },
+            {
+              "season": 2025,
+              "round": 18,
+              "race": "Singapore Grand Prix",
+              "circuit": "marina_bay",
+              "lineup_delta": 18.0,
+              "spearman_delta": 0.028117665572290118
+            },
+            {
+              "season": 2025,
+              "round": 20,
+              "race": "Mexico City Grand Prix",
+              "circuit": "rodriguez",
+              "lineup_delta": 0.0,
+              "spearman_delta": 0.0
+            },
+            {
+              "season": 2025,
+              "round": 22,
+              "race": "Las Vegas Grand Prix",
+              "circuit": "vegas",
+              "lineup_delta": 55.0,
+              "spearman_delta": -0.04000028480190243
+            },
+            {
+              "season": 2025,
+              "round": 24,
+              "race": "Abu Dhabi Grand Prix",
+              "circuit": "yas_marina",
+              "lineup_delta": 0.0,
+              "spearman_delta": -0.046757377146630086
+            }
+          ]
+        },
+        "familias_confianza": {
+          "races": 18,
+          "lineup_delta_mean": 6.222222222222222,
+          "lineup_delta_total": 112.0,
+          "lineup_ci95": [
+            -0.6111111111111112,
+            15.277777777777779
+          ],
+          "wins": 3,
+          "ties": 13,
+          "losses": 2,
+          "spearman_delta": -0.013734261139505766,
+          "top5_points_delta": 1.0555555555555556,
+          "different_driver_picks": 12,
+          "per_race": [
+            {
+              "season": 2025,
+              "round": 1,
+              "race": "Australian Grand Prix",
+              "circuit": "albert_park",
+              "lineup_delta": 0.0,
+              "spearman_delta": 0.0341179415858599
+            },
+            {
+              "season": 2025,
+              "round": 3,
+              "race": "Japanese Grand Prix",
+              "circuit": "suzuka",
+              "lineup_delta": 0.0,
+              "spearman_delta": -0.009042977140730435
+            },
+            {
+              "season": 2025,
+              "round": 4,
+              "race": "Bahrain Grand Prix",
+              "circuit": "bahrain",
+              "lineup_delta": -5.0,
+              "spearman_delta": -0.013538925365125132
+            },
+            {
+              "season": 2025,
+              "round": 5,
+              "race": "Saudi Arabian Grand Prix",
+              "circuit": "jeddah",
+              "lineup_delta": 0.0,
+              "spearman_delta": 0.00906353717592634
+            },
+            {
+              "season": 2025,
+              "round": 7,
+              "race": "Emilia Romagna Grand Prix",
+              "circuit": "imola",
+              "lineup_delta": 0.0,
+              "spearman_delta": -0.01731276978607421
+            },
+            {
+              "season": 2025,
+              "round": 8,
+              "race": "Monaco Grand Prix",
+              "circuit": "monaco",
+              "lineup_delta": 0.0,
+              "spearman_delta": -0.020887408710844158
+            },
+            {
+              "season": 2025,
+              "round": 9,
+              "race": "Spanish Grand Prix",
+              "circuit": "catalunya",
+              "lineup_delta": -6.0,
+              "spearman_delta": -0.05006591960674056
+            },
+            {
+              "season": 2025,
+              "round": 10,
+              "race": "Canadian Grand Prix",
+              "circuit": "villeneuve",
+              "lineup_delta": 40.0,
+              "spearman_delta": 0.0015765635809530387
+            },
+            {
+              "season": 2025,
+              "round": 11,
+              "race": "Austrian Grand Prix",
+              "circuit": "red_bull_ring",
+              "lineup_delta": 0.0,
+              "spearman_delta": -0.003213447493976007
+            },
+            {
+              "season": 2025,
+              "round": 12,
+              "race": "British Grand Prix",
+              "circuit": "silverstone",
+              "lineup_delta": 0.0,
+              "spearman_delta": 0.04323258872090824
+            },
+            {
+              "season": 2025,
+              "round": 14,
+              "race": "Hungarian Grand Prix",
+              "circuit": "hungaroring",
+              "lineup_delta": 0.0,
+              "spearman_delta": -0.04900507428313422
+            },
+            {
+              "season": 2025,
+              "round": 15,
+              "race": "Dutch Grand Prix",
+              "circuit": "zandvoort",
+              "lineup_delta": 0.0,
+              "spearman_delta": -0.08276902267839847
+            },
+            {
+              "season": 2025,
+              "round": 16,
+              "race": "Italian Grand Prix",
+              "circuit": "monza",
+              "lineup_delta": 0.0,
+              "spearman_delta": 0.007575974979444622
+            },
+            {
+              "season": 2025,
+              "round": 17,
+              "race": "Azerbaijan Grand Prix",
+              "circuit": "baku",
+              "lineup_delta": 0.0,
+              "spearman_delta": 0.011290936817004937
+            },
+            {
+              "season": 2025,
+              "round": 18,
+              "race": "Singapore Grand Prix",
+              "circuit": "marina_bay",
+              "lineup_delta": 18.0,
+              "spearman_delta": 0.004820171240964011
+            },
+            {
+              "season": 2025,
+              "round": 20,
+              "race": "Mexico City Grand Prix",
+              "circuit": "rodriguez",
+              "lineup_delta": 0.0,
+              "spearman_delta": 0.00768528500427057
+            },
+            {
+              "season": 2025,
+              "round": 22,
+              "race": "Las Vegas Grand Prix",
+              "circuit": "vegas",
+              "lineup_delta": 65.0,
+              "spearman_delta": -0.1056611296654027
+            },
+            {
+              "season": 2025,
+              "round": 24,
+              "race": "Abu Dhabi Grand Prix",
+              "circuit": "yas_marina",
+              "lineup_delta": 0.0,
+              "spearman_delta": -0.015083024886009544
+            }
+          ]
+        },
+        "familias_confianza_recencia": {
+          "races": 18,
+          "lineup_delta_mean": -1.7777777777777777,
+          "lineup_delta_total": -32.0,
+          "lineup_ci95": [
+            -5.944444444444445,
+            2.7222222222222223
+          ],
+          "wins": 2,
+          "ties": 9,
+          "losses": 7,
+          "spearman_delta": -0.01309673223719953,
+          "top5_points_delta": 0.3333333333333333,
+          "different_driver_picks": 17,
+          "per_race": [
+            {
+              "season": 2025,
+              "round": 1,
+              "race": "Australian Grand Prix",
+              "circuit": "albert_park",
+              "lineup_delta": 0.0,
+              "spearman_delta": 0.019712588471830217
+            },
+            {
+              "season": 2025,
+              "round": 3,
+              "race": "Japanese Grand Prix",
+              "circuit": "suzuka",
+              "lineup_delta": 0.0,
+              "spearman_delta": 0.016578791424672334
+            },
+            {
+              "season": 2025,
+              "round": 4,
+              "race": "Bahrain Grand Prix",
+              "circuit": "bahrain",
+              "lineup_delta": -22.0,
+              "spearman_delta": -0.0030086500811388195
+            },
+            {
+              "season": 2025,
+              "round": 5,
+              "race": "Saudi Arabian Grand Prix",
+              "circuit": "jeddah",
+              "lineup_delta": -10.0,
+              "spearman_delta": -0.0007552947646606301
+            },
+            {
+              "season": 2025,
+              "round": 7,
+              "race": "Emilia Romagna Grand Prix",
+              "circuit": "imola",
+              "lineup_delta": 0.0,
+              "spearman_delta": 0.00376364560566822
+            },
+            {
+              "season": 2025,
+              "round": 8,
+              "race": "Monaco Grand Prix",
+              "circuit": "monaco",
+              "lineup_delta": 0.0,
+              "spearman_delta": 0.01767396121686793
+            },
+            {
+              "season": 2025,
+              "round": 9,
+              "race": "Spanish Grand Prix",
+              "circuit": "catalunya",
+              "lineup_delta": -6.0,
+              "spearman_delta": -0.09310504347920162
+            },
+            {
+              "season": 2025,
+              "round": 10,
+              "race": "Canadian Grand Prix",
+              "circuit": "villeneuve",
+              "lineup_delta": -3.0,
+              "spearman_delta": -0.0157656358095295
+            },
+            {
+              "season": 2025,
+              "round": 11,
+              "race": "Austrian Grand Prix",
+              "circuit": "red_bull_ring",
+              "lineup_delta": 0.0,
+              "spearman_delta": -0.013657151849397975
+            },
+            {
+              "season": 2025,
+              "round": 12,
+              "race": "British Grand Prix",
+              "circuit": "silverstone",
+              "lineup_delta": 0.0,
+              "spearman_delta": 0.08191437862908929
+            },
+            {
+              "season": 2025,
+              "round": 14,
+              "race": "Hungarian Grand Prix",
+              "circuit": "hungaroring",
+              "lineup_delta": 24.0,
+              "spearman_delta": 0.010443704355421968
+            },
+            {
+              "season": 2025,
+              "round": 15,
+              "race": "Dutch Grand Prix",
+              "circuit": "zandvoort",
+              "lineup_delta": 0.0,
+              "spearman_delta": -0.11060951212476886
+            },
+            {
+              "season": 2025,
+              "round": 16,
+              "race": "Italian Grand Prix",
+              "circuit": "monza",
+              "lineup_delta": 0.0,
+              "spearman_delta": -0.0030303899917777377
+            },
+            {
+              "season": 2025,
+              "round": 17,
+              "race": "Azerbaijan Grand Prix",
+              "circuit": "baku",
+              "lineup_delta": 0.0,
+              "spearman_delta": 0.019570957149475265
+            },
+            {
+              "season": 2025,
+              "round": 18,
+              "race": "Singapore Grand Prix",
+              "circuit": "marina_bay",
+              "lineup_delta": -15.0,
+              "spearman_delta": -0.02329749433132622
+            },
+            {
+              "season": 2025,
+              "round": 20,
+              "race": "Mexico City Grand Prix",
+              "circuit": "rodriguez",
+              "lineup_delta": -8.0,
+              "spearman_delta": -0.018444684010249568
+            },
+            {
+              "season": 2025,
+              "round": 22,
+              "race": "Las Vegas Grand Prix",
+              "circuit": "vegas",
+              "lineup_delta": 10.0,
+              "spearman_delta": -0.0588683436707243
+            },
+            {
+              "season": 2025,
+              "round": 24,
+              "race": "Abu Dhabi Grand Prix",
+              "circuit": "yas_marina",
+              "lineup_delta": -2.0,
+              "spearman_delta": -0.06485700700984154
+            }
+          ]
+        }
+      }
+    },
+    "fp3": {
+      "summary": {
+        "actual": {
+          "races": 18,
+          "spearman": 0.5896299046253903,
+          "mae": 12.05346633944055,
+          "top5_overlap": 0.7333333333333335,
+          "top5_points": 105.05555555555556,
+          "top5_regret": 25.833333333333332,
+          "lineup_proxy_points": 217.83333333333334
+        },
+        "global_recalibrado": {
+          "races": 18,
+          "spearman": 0.5873010438234421,
+          "mae": 12.06782480941754,
+          "top5_overlap": 0.7444444444444446,
+          "top5_points": 105.83333333333333,
+          "top5_regret": 25.055555555555557,
+          "lineup_proxy_points": 217.0
+        },
+        "familias": {
+          "races": 18,
+          "spearman": 0.5890065444299215,
+          "mae": 12.0416401043224,
+          "top5_overlap": 0.7444444444444446,
+          "top5_points": 105.83333333333333,
+          "top5_regret": 25.055555555555557,
+          "lineup_proxy_points": 219.16666666666666
+        },
+        "circuitos": {
+          "races": 18,
+          "spearman": 0.5844614604299353,
+          "mae": 12.076972122794736,
+          "top5_overlap": 0.7444444444444446,
+          "top5_points": 105.83333333333333,
+          "top5_regret": 25.055555555555557,
+          "lineup_proxy_points": 214.61111111111111
+        },
+        "confianza": {
+          "races": 18,
+          "spearman": 0.5804172196689412,
+          "mae": 12.188289258324751,
+          "top5_overlap": 0.7222222222222223,
+          "top5_points": 102.66666666666667,
+          "top5_regret": 28.22222222222222,
+          "lineup_proxy_points": 218.61111111111111
+        },
+        "familias_confianza": {
+          "races": 18,
+          "spearman": 0.585602873305387,
+          "mae": 12.156456657353509,
+          "top5_overlap": 0.7111111111111111,
+          "top5_points": 101.33333333333333,
+          "top5_regret": 29.555555555555557,
+          "lineup_proxy_points": 217.5
+        },
+        "familias_confianza_recencia": {
+          "races": 18,
+          "spearman": 0.5792592330832252,
+          "mae": 12.17346681506134,
+          "top5_overlap": 0.7000000000000001,
+          "top5_points": 101.61111111111111,
+          "top5_regret": 29.27777777777778,
+          "lineup_proxy_points": 214.16666666666666
+        }
+      },
+      "comparisons": {
+        "global_recalibrado": {
+          "races": 18,
+          "lineup_delta_mean": -0.8333333333333334,
+          "lineup_delta_total": -15.0,
+          "lineup_ci95": [
+            -8.277777777777779,
+            6.777777777777778
+          ],
+          "wins": 4,
+          "ties": 8,
+          "losses": 6,
+          "spearman_delta": -0.0023288608019483552,
+          "top5_points_delta": 0.7777777777777778,
+          "different_driver_picks": 12,
+          "per_race": [
+            {
+              "season": 2025,
+              "round": 1,
+              "race": "Australian Grand Prix",
+              "circuit": "albert_park",
+              "lineup_delta": -3.0,
+              "spearman_delta": -0.046248765260832325
+            },
+            {
+              "season": 2025,
+              "round": 3,
+              "race": "Japanese Grand Prix",
+              "circuit": "suzuka",
+              "lineup_delta": 0.0,
+              "spearman_delta": -0.014318047139489698
+            },
+            {
+              "season": 2025,
+              "round": 4,
+              "race": "Bahrain Grand Prix",
+              "circuit": "bahrain",
+              "lineup_delta": -5.0,
+              "spearman_delta": -0.013538925365125132
+            },
+            {
+              "season": 2025,
+              "round": 5,
+              "race": "Saudi Arabian Grand Prix",
+              "circuit": "jeddah",
+              "lineup_delta": -6.0,
+              "spearman_delta": 0.025680021998458202
+            },
+            {
+              "season": 2025,
+              "round": 7,
+              "race": "Emilia Romagna Grand Prix",
+              "circuit": "imola",
+              "lineup_delta": 0.0,
+              "spearman_delta": 0.024087331876277096
+            },
+            {
+              "season": 2025,
+              "round": 8,
+              "race": "Monaco Grand Prix",
+              "circuit": "monaco",
+              "lineup_delta": 5.0,
+              "spearman_delta": 0.009640342481928021
+            },
+            {
+              "season": 2025,
+              "round": 9,
+              "race": "Spanish Grand Prix",
+              "circuit": "catalunya",
+              "lineup_delta": -43.0,
+              "spearman_delta": -0.007905145201064334
+            },
+            {
+              "season": 2025,
+              "round": 10,
+              "race": "Canadian Grand Prix",
+              "circuit": "villeneuve",
+              "lineup_delta": 43.0,
+              "spearman_delta": 0.017342199390482316
+            },
+            {
+              "season": 2025,
+              "round": 11,
+              "race": "Austrian Grand Prix",
+              "circuit": "red_bull_ring",
+              "lineup_delta": -2.0,
+              "spearman_delta": -0.0016067237469880036
+            },
+            {
+              "season": 2025,
+              "round": 12,
+              "race": "British Grand Prix",
+              "circuit": "silverstone",
+              "lineup_delta": 14.0,
+              "spearman_delta": -0.008343131156666572
+            },
+            {
+              "season": 2025,
+              "round": 14,
+              "race": "Hungarian Grand Prix",
+              "circuit": "hungaroring",
+              "lineup_delta": 0.0,
+              "spearman_delta": -0.01606723746988009
+            },
+            {
+              "season": 2025,
+              "round": 15,
+              "race": "Dutch Grand Prix",
+              "circuit": "zandvoort",
+              "lineup_delta": 0.0,
+              "spearman_delta": -0.03987962001777381
+            },
+            {
+              "season": 2025,
+              "round": 16,
+              "race": "Italian Grand Prix",
+              "circuit": "monza",
+              "lineup_delta": 0.0,
+              "spearman_delta": 0.01060636497122236
+            },
+            {
+              "season": 2025,
+              "round": 17,
+              "race": "Azerbaijan Grand Prix",
+              "circuit": "baku",
+              "lineup_delta": 0.0,
+              "spearman_delta": 0.003763645605668331
+            },
+            {
+              "season": 2025,
+              "round": 18,
+              "race": "Singapore Grand Prix",
+              "circuit": "marina_bay",
+              "lineup_delta": -21.0,
+              "spearman_delta": -0.04579162678915827
+            },
+            {
+              "season": 2025,
+              "round": 20,
+              "race": "Mexico City Grand Prix",
+              "circuit": "rodriguez",
+              "lineup_delta": 3.0,
+              "spearman_delta": 0.01690762700939552
+            },
+            {
+              "season": 2025,
+              "round": 22,
+              "race": "Las Vegas Grand Prix",
+              "circuit": "vegas",
+              "lineup_delta": 0.0,
+              "spearman_delta": 0.015094447095057584
+            },
+            {
+              "season": 2025,
+              "round": 24,
+              "race": "Abu Dhabi Grand Prix",
+              "circuit": "yas_marina",
+              "lineup_delta": 0.0,
+              "spearman_delta": 0.02865774728341841
+            }
+          ]
+        },
+        "familias": {
+          "races": 18,
+          "lineup_delta_mean": 1.3333333333333333,
+          "lineup_delta_total": 24.0,
+          "lineup_ci95": [
+            -7.390277777777777,
+            10.944444444444445
+          ],
+          "wins": 4,
+          "ties": 9,
+          "losses": 5,
+          "spearman_delta": -0.0006233601954688142,
+          "top5_points_delta": 0.7777777777777778,
+          "different_driver_picks": 9,
+          "per_race": [
+            {
+              "season": 2025,
+              "round": 1,
+              "race": "Australian Grand Prix",
+              "circuit": "albert_park",
+              "lineup_delta": -3.0,
+              "spearman_delta": -0.046248765260832325
+            },
+            {
+              "season": 2025,
+              "round": 3,
+              "race": "Japanese Grand Prix",
+              "circuit": "suzuka",
+              "lineup_delta": 0.0,
+              "spearman_delta": -0.014318047139489698
+            },
+            {
+              "season": 2025,
+              "round": 4,
+              "race": "Bahrain Grand Prix",
+              "circuit": "bahrain",
+              "lineup_delta": -15.0,
+              "spearman_delta": -0.018051900486833583
+            },
+            {
+              "season": 2025,
+              "round": 5,
+              "race": "Saudi Arabian Grand Prix",
+              "circuit": "jeddah",
+              "lineup_delta": 0.0,
+              "spearman_delta": 0.006797652881944782
+            },
+            {
+              "season": 2025,
+              "round": 7,
+              "race": "Emilia Romagna Grand Prix",
+              "circuit": "imola",
+              "lineup_delta": 0.0,
+              "spearman_delta": 0.024087331876277096
+            },
+            {
+              "season": 2025,
+              "round": 8,
+              "race": "Monaco Grand Prix",
+              "circuit": "monaco",
+              "lineup_delta": 0.0,
+              "spearman_delta": 0.0
+            },
+            {
+              "season": 2025,
+              "round": 9,
+              "race": "Spanish Grand Prix",
+              "circuit": "catalunya",
+              "lineup_delta": -43.0,
+              "spearman_delta": -0.007905145201064334
+            },
+            {
+              "season": 2025,
+              "round": 10,
+              "race": "Canadian Grand Prix",
+              "circuit": "villeneuve",
+              "lineup_delta": 43.0,
+              "spearman_delta": 0.017342199390482316
+            },
+            {
+              "season": 2025,
+              "round": 11,
+              "race": "Austrian Grand Prix",
+              "circuit": "red_bull_ring",
+              "lineup_delta": -2.0,
+              "spearman_delta": -0.0016067237469880036
+            },
+            {
+              "season": 2025,
+              "round": 12,
+              "race": "British Grand Prix",
+              "circuit": "silverstone",
+              "lineup_delta": 14.0,
+              "spearman_delta": -0.008343131156666572
+            },
+            {
+              "season": 2025,
+              "round": 14,
+              "race": "Hungarian Grand Prix",
+              "circuit": "hungaroring",
+              "lineup_delta": 0.0,
+              "spearman_delta": 0.0056235331144580125
+            },
+            {
+              "season": 2025,
+              "round": 15,
+              "race": "Dutch Grand Prix",
+              "circuit": "zandvoort",
+              "lineup_delta": 0.0,
+              "spearman_delta": -0.03987962001777381
+            },
+            {
+              "season": 2025,
+              "round": 16,
+              "race": "Italian Grand Prix",
+              "circuit": "monza",
+              "lineup_delta": 0.0,
+              "spearman_delta": 0.01060636497122236
+            },
+            {
+              "season": 2025,
+              "round": 17,
+              "race": "Azerbaijan Grand Prix",
+              "circuit": "baku",
+              "lineup_delta": 0.0,
+              "spearman_delta": -0.0060218329690693295
+            },
+            {
+              "season": 2025,
+              "round": 18,
+              "race": "Singapore Grand Prix",
+              "circuit": "marina_bay",
+              "lineup_delta": -21.0,
+              "spearman_delta": 0.0
+            },
+            {
+              "season": 2025,
+              "round": 20,
+              "race": "Mexico City Grand Prix",
+              "circuit": "rodriguez",
+              "lineup_delta": 3.0,
+              "spearman_delta": 0.01690762700939552
+            },
+            {
+              "season": 2025,
+              "round": 22,
+              "race": "Las Vegas Grand Prix",
+              "circuit": "vegas",
+              "lineup_delta": 48.0,
+              "spearman_delta": 0.021132225933080506
+            },
+            {
+              "season": 2025,
+              "round": 24,
+              "race": "Abu Dhabi Grand Prix",
+              "circuit": "yas_marina",
+              "lineup_delta": 0.0,
+              "spearman_delta": 0.02865774728341841
+            }
+          ]
+        },
+        "circuitos": {
+          "races": 18,
+          "lineup_delta_mean": -3.2222222222222223,
+          "lineup_delta_total": -58.0,
+          "lineup_ci95": [
+            -9.222222222222221,
+            1.3333333333333333
+          ],
+          "wins": 3,
+          "ties": 9,
+          "losses": 6,
+          "spearman_delta": -0.005168444195455,
+          "top5_points_delta": 0.7777777777777778,
+          "different_driver_picks": 11,
+          "per_race": [
+            {
+              "season": 2025,
+              "round": 1,
+              "race": "Australian Grand Prix",
+              "circuit": "albert_park",
+              "lineup_delta": -3.0,
+              "spearman_delta": -0.046248765260832325
+            },
+            {
+              "season": 2025,
+              "round": 3,
+              "race": "Japanese Grand Prix",
+              "circuit": "suzuka",
+              "lineup_delta": 0.0,
+              "spearman_delta": -0.014318047139489698
+            },
+            {
+              "season": 2025,
+              "round": 4,
+              "race": "Bahrain Grand Prix",
+              "circuit": "bahrain",
+              "lineup_delta": -5.0,
+              "spearman_delta": -0.013538925365125132
+            },
+            {
+              "season": 2025,
+              "round": 5,
+              "race": "Saudi Arabian Grand Prix",
+              "circuit": "jeddah",
+              "lineup_delta": -6.0,
+              "spearman_delta": 0.025680021998458202
+            },
+            {
+              "season": 2025,
+              "round": 7,
+              "race": "Emilia Romagna Grand Prix",
+              "circuit": "imola",
+              "lineup_delta": 0.0,
+              "spearman_delta": 0.0007527291211335552
+            },
+            {
+              "season": 2025,
+              "round": 8,
+              "race": "Monaco Grand Prix",
+              "circuit": "monaco",
+              "lineup_delta": 5.0,
+              "spearman_delta": 0.009640342481928021
+            },
+            {
+              "season": 2025,
+              "round": 9,
+              "race": "Spanish Grand Prix",
+              "circuit": "catalunya",
+              "lineup_delta": -43.0,
+              "spearman_delta": -0.007905145201064334
+            },
+            {
+              "season": 2025,
+              "round": 10,
+              "race": "Canadian Grand Prix",
+              "circuit": "villeneuve",
+              "lineup_delta": 0.0,
+              "spearman_delta": 0.006306254323811711
+            },
+            {
+              "season": 2025,
+              "round": 11,
+              "race": "Austrian Grand Prix",
+              "circuit": "red_bull_ring",
+              "lineup_delta": -2.0,
+              "spearman_delta": -0.0016067237469880036
+            },
+            {
+              "season": 2025,
+              "round": 12,
+              "race": "British Grand Prix",
+              "circuit": "silverstone",
+              "lineup_delta": 14.0,
+              "spearman_delta": -0.008343131156666572
+            },
+            {
+              "season": 2025,
+              "round": 14,
+              "race": "Hungarian Grand Prix",
+              "circuit": "hungaroring",
+              "lineup_delta": 0.0,
+              "spearman_delta": -0.01606723746988009
+            },
+            {
+              "season": 2025,
+              "round": 15,
+              "race": "Dutch Grand Prix",
+              "circuit": "zandvoort",
+              "lineup_delta": 0.0,
+              "spearman_delta": -0.03987962001777381
+            },
+            {
+              "season": 2025,
+              "round": 16,
+              "race": "Italian Grand Prix",
+              "circuit": "monza",
+              "lineup_delta": 0.0,
+              "spearman_delta": 0.01060636497122236
+            },
+            {
+              "season": 2025,
+              "round": 17,
+              "race": "Azerbaijan Grand Prix",
+              "circuit": "baku",
+              "lineup_delta": 0.0,
+              "spearman_delta": 0.003763645605668331
+            },
+            {
+              "season": 2025,
+              "round": 18,
+              "race": "Singapore Grand Prix",
+              "circuit": "marina_bay",
+              "lineup_delta": -21.0,
+              "spearman_delta": -0.04579162678915827
+            },
+            {
+              "season": 2025,
+              "round": 20,
+              "race": "Mexico City Grand Prix",
+              "circuit": "rodriguez",
+              "lineup_delta": 3.0,
+              "spearman_delta": 0.009222342005124728
+            },
+            {
+              "season": 2025,
+              "round": 22,
+              "race": "Las Vegas Grand Prix",
+              "circuit": "vegas",
+              "lineup_delta": 0.0,
+              "spearman_delta": 0.0060377788380229225
+            },
+            {
+              "season": 2025,
+              "round": 24,
+              "race": "Abu Dhabi Grand Prix",
+              "circuit": "yas_marina",
+              "lineup_delta": 0.0,
+              "spearman_delta": 0.02865774728341841
+            }
+          ]
+        },
+        "confianza": {
+          "races": 18,
+          "lineup_delta_mean": 0.7777777777777778,
+          "lineup_delta_total": 14.0,
+          "lineup_ci95": [
+            -6.112499999999998,
+            9.11111111111111
+          ],
+          "wins": 4,
+          "ties": 9,
+          "losses": 5,
+          "spearman_delta": -0.009212684956449052,
+          "top5_points_delta": -2.388888888888889,
+          "different_driver_picks": 13,
+          "per_race": [
+            {
+              "season": 2025,
+              "round": 1,
+              "race": "Australian Grand Prix",
+              "circuit": "albert_park",
+              "lineup_delta": 38.0,
+              "spearman_delta": 0.04776511822020396
+            },
+            {
+              "season": 2025,
+              "round": 3,
+              "race": "Japanese Grand Prix",
+              "circuit": "suzuka",
+              "lineup_delta": 0.0,
+              "spearman_delta": -0.005275069998759374
+            },
+            {
+              "season": 2025,
+              "round": 4,
+              "race": "Bahrain Grand Prix",
+              "circuit": "bahrain",
+              "lineup_delta": -5.0,
+              "spearman_delta": -0.018051900486833583
+            },
+            {
+              "season": 2025,
+              "round": 5,
+              "race": "Saudi Arabian Grand Prix",
+              "circuit": "jeddah",
+              "lineup_delta": -6.0,
+              "spearman_delta": 0.012084716234568527
+            },
+            {
+              "season": 2025,
+              "round": 7,
+              "race": "Emilia Romagna Grand Prix",
+              "circuit": "imola",
+              "lineup_delta": -22.0,
+              "spearman_delta": 0.0195709571494751
+            },
+            {
+              "season": 2025,
+              "round": 8,
+              "race": "Monaco Grand Prix",
+              "circuit": "monaco",
+              "lineup_delta": 5.0,
+              "spearman_delta": -0.024100856204820054
+            },
+            {
+              "season": 2025,
+              "round": 9,
+              "race": "Spanish Grand Prix",
+              "circuit": "catalunya",
+              "lineup_delta": -18.0,
+              "spearman_delta": -0.06324116160851428
+            },
+            {
+              "season": 2025,
+              "round": 10,
+              "race": "Canadian Grand Prix",
+              "circuit": "villeneuve",
+              "lineup_delta": 0.0,
+              "spearman_delta": -0.0031531271619059664
+            },
+            {
+              "season": 2025,
+              "round": 11,
+              "race": "Austrian Grand Prix",
+              "circuit": "red_bull_ring",
+              "lineup_delta": 0.0,
+              "spearman_delta": -0.018477323090362097
+            },
+            {
+              "season": 2025,
+              "round": 12,
+              "race": "British Grand Prix",
+              "circuit": "silverstone",
+              "lineup_delta": 0.0,
+              "spearman_delta": 0.022753994063635874
+            },
+            {
+              "season": 2025,
+              "round": 14,
+              "race": "Hungarian Grand Prix",
+              "circuit": "hungaroring",
+              "lineup_delta": 0.0,
+              "spearman_delta": -0.008033618734940129
+            },
+            {
+              "season": 2025,
+              "round": 15,
+              "race": "Dutch Grand Prix",
+              "circuit": "zandvoort",
+              "lineup_delta": 0.0,
+              "spearman_delta": 0.009029347928552554
+            },
+            {
+              "season": 2025,
+              "round": 16,
+              "race": "Italian Grand Prix",
+              "circuit": "monza",
+              "lineup_delta": 0.0,
+              "spearman_delta": -0.022727924938333532
+            },
+            {
+              "season": 2025,
+              "round": 17,
+              "race": "Azerbaijan Grand Prix",
+              "circuit": "baku",
+              "lineup_delta": 44.0,
+              "spearman_delta": -0.014301853301539547
+            },
+            {
+              "season": 2025,
+              "round": 18,
+              "race": "Singapore Grand Prix",
+              "circuit": "marina_bay",
+              "lineup_delta": 0.0,
+              "spearman_delta": -0.01767396121686826
+            },
+            {
+              "season": 2025,
+              "round": 20,
+              "race": "Mexico City Grand Prix",
+              "circuit": "rodriguez",
+              "lineup_delta": 3.0,
+              "spearman_delta": 0.013833513007687315
+            },
+            {
+              "season": 2025,
+              "round": 22,
+              "race": "Las Vegas Grand Prix",
+              "circuit": "vegas",
+              "lineup_delta": -25.0,
+              "spearman_delta": -0.06867973428251195
+            },
+            {
+              "season": 2025,
+              "round": 24,
+              "race": "Abu Dhabi Grand Prix",
+              "circuit": "yas_marina",
+              "lineup_delta": 0.0,
+              "spearman_delta": -0.027149444794817512
+            }
+          ]
+        },
+        "familias_confianza": {
+          "races": 18,
+          "lineup_delta_mean": -0.3333333333333333,
+          "lineup_delta_total": -6.0,
+          "lineup_ci95": [
+            -8.38888888888889,
+            8.668055555555535
+          ],
+          "wins": 5,
+          "ties": 7,
+          "losses": 6,
+          "spearman_delta": -0.004027031320003302,
+          "top5_points_delta": -3.7222222222222223,
+          "different_driver_picks": 13,
+          "per_race": [
+            {
+              "season": 2025,
+              "round": 1,
+              "race": "Australian Grand Prix",
+              "circuit": "albert_park",
+              "lineup_delta": 38.0,
+              "spearman_delta": 0.06141229485454791
+            },
+            {
+              "season": 2025,
+              "round": 3,
+              "race": "Japanese Grand Prix",
+              "circuit": "suzuka",
+              "lineup_delta": 0.0,
+              "spearman_delta": -0.028636094278979507
+            },
+            {
+              "season": 2025,
+              "round": 4,
+              "race": "Bahrain Grand Prix",
+              "circuit": "bahrain",
+              "lineup_delta": -5.0,
+              "spearman_delta": -0.016547575446264062
+            },
+            {
+              "season": 2025,
+              "round": 5,
+              "race": "Saudi Arabian Grand Prix",
+              "circuit": "jeddah",
+              "lineup_delta": -6.0,
+              "spearman_delta": 0.012084716234568527
+            },
+            {
+              "season": 2025,
+              "round": 7,
+              "race": "Emilia Romagna Grand Prix",
+              "circuit": "imola",
+              "lineup_delta": -18.0,
+              "spearman_delta": -0.0022581873634011096
+            },
+            {
+              "season": 2025,
+              "round": 8,
+              "race": "Monaco Grand Prix",
+              "circuit": "monaco",
+              "lineup_delta": 5.0,
+              "spearman_delta": -0.018477323090361986
+            },
+            {
+              "season": 2025,
+              "round": 9,
+              "race": "Spanish Grand Prix",
+              "circuit": "catalunya",
+              "lineup_delta": -24.0,
+              "spearman_delta": -0.04743087120638578
+            },
+            {
+              "season": 2025,
+              "round": 10,
+              "race": "Canadian Grand Prix",
+              "circuit": "villeneuve",
+              "lineup_delta": -32.0,
+              "spearman_delta": 0.0031531271619059664
+            },
+            {
+              "season": 2025,
+              "round": 11,
+              "race": "Austrian Grand Prix",
+              "circuit": "red_bull_ring",
+              "lineup_delta": 0.0,
+              "spearman_delta": 0.005623533114457957
+            },
+            {
+              "season": 2025,
+              "round": 12,
+              "race": "British Grand Prix",
+              "circuit": "silverstone",
+              "lineup_delta": 14.0,
+              "spearman_delta": 0.04702492106484757
+            },
+            {
+              "season": 2025,
+              "round": 14,
+              "race": "Hungarian Grand Prix",
+              "circuit": "hungaroring",
+              "lineup_delta": 0.0,
+              "spearman_delta": -0.0056235331144580125
+            },
+            {
+              "season": 2025,
+              "round": 15,
+              "race": "Dutch Grand Prix",
+              "circuit": "zandvoort",
+              "lineup_delta": 0.0,
+              "spearman_delta": -0.04589918530347551
+            },
+            {
+              "season": 2025,
+              "round": 16,
+              "race": "Italian Grand Prix",
+              "circuit": "monza",
+              "lineup_delta": 0.0,
+              "spearman_delta": -0.0060607799835555864
+            },
+            {
+              "season": 2025,
+              "round": 17,
+              "race": "Azerbaijan Grand Prix",
+              "circuit": "baku",
+              "lineup_delta": 44.0,
+              "spearman_delta": -0.01957095714947521
+            },
+            {
+              "season": 2025,
+              "round": 18,
+              "race": "Singapore Grand Prix",
+              "circuit": "marina_bay",
+              "lineup_delta": 0.0,
+              "spearman_delta": -0.01767396121686826
+            },
+            {
+              "season": 2025,
+              "round": 20,
+              "race": "Mexico City Grand Prix",
+              "circuit": "rodriguez",
+              "lineup_delta": 3.0,
+              "spearman_delta": 0.019981741011103837
+            },
+            {
+              "season": 2025,
+              "round": 22,
+              "race": "Las Vegas Grand Prix",
+              "circuit": "vegas",
+              "lineup_delta": -25.0,
+              "spearman_delta": -0.0181133365140691
+            },
+            {
+              "season": 2025,
+              "round": 24,
+              "race": "Abu Dhabi Grand Prix",
+              "circuit": "yas_marina",
+              "lineup_delta": 0.0,
+              "spearman_delta": 0.004524907465802919
+            }
+          ]
+        },
+        "familias_confianza_recencia": {
+          "races": 18,
+          "lineup_delta_mean": -3.6666666666666665,
+          "lineup_delta_total": -66.0,
+          "lineup_ci95": [
+            -10.11111111111111,
+            3.2791666666666464
+          ],
+          "wins": 2,
+          "ties": 10,
+          "losses": 6,
+          "spearman_delta": -0.010370671542165099,
+          "top5_points_delta": -3.4444444444444446,
+          "different_driver_picks": 15,
+          "per_race": [
+            {
+              "season": 2025,
+              "round": 1,
+              "race": "Australian Grand Prix",
+              "circuit": "albert_park",
+              "lineup_delta": 38.0,
+              "spearman_delta": 0.01971258847183016
+            },
+            {
+              "season": 2025,
+              "round": 3,
+              "race": "Japanese Grand Prix",
+              "circuit": "suzuka",
+              "lineup_delta": 0.0,
+              "spearman_delta": 0.016578791424672334
+            },
+            {
+              "season": 2025,
+              "round": 4,
+              "race": "Bahrain Grand Prix",
+              "circuit": "bahrain",
+              "lineup_delta": -22.0,
+              "spearman_delta": -0.0030086500811389305
+            },
+            {
+              "season": 2025,
+              "round": 5,
+              "race": "Saudi Arabian Grand Prix",
+              "circuit": "jeddah",
+              "lineup_delta": 0.0,
+              "spearman_delta": 0.007552947646605412
+            },
+            {
+              "season": 2025,
+              "round": 7,
+              "race": "Emilia Romagna Grand Prix",
+              "circuit": "imola",
+              "lineup_delta": -22.0,
+              "spearman_delta": 0.021076415391742542
+            },
+            {
+              "season": 2025,
+              "round": 8,
+              "race": "Monaco Grand Prix",
+              "circuit": "monaco",
+              "lineup_delta": 0.0,
+              "spearman_delta": -0.031331113066266014
+            },
+            {
+              "season": 2025,
+              "round": 9,
+              "race": "Spanish Grand Prix",
+              "circuit": "catalunya",
+              "lineup_delta": -24.0,
+              "spearman_delta": -0.09837514027991112
+            },
+            {
+              "season": 2025,
+              "round": 10,
+              "race": "Canadian Grand Prix",
+              "circuit": "villeneuve",
+              "lineup_delta": -32.0,
+              "spearman_delta": 0.004729690742858783
+            },
+            {
+              "season": 2025,
+              "round": 11,
+              "race": "Austrian Grand Prix",
+              "circuit": "red_bull_ring",
+              "lineup_delta": 3.0,
+              "spearman_delta": 0.012050428102409971
+            },
+            {
+              "season": 2025,
+              "round": 12,
+              "race": "British Grand Prix",
+              "circuit": "silverstone",
+              "lineup_delta": 0.0,
+              "spearman_delta": 0.059918851034241216
+            },
+            {
+              "season": 2025,
+              "round": 14,
+              "race": "Hungarian Grand Prix",
+              "circuit": "hungaroring",
+              "lineup_delta": 0.0,
+              "spearman_delta": 0.04097145554819415
+            },
+            {
+              "season": 2025,
+              "round": 15,
+              "race": "Dutch Grand Prix",
+              "circuit": "zandvoort",
+              "lineup_delta": 0.0,
+              "spearman_delta": -0.06094809851772978
+            },
+            {
+              "season": 2025,
+              "round": 16,
+              "race": "Italian Grand Prix",
+              "circuit": "monza",
+              "lineup_delta": 0.0,
+              "spearman_delta": -0.04242545988488933
+            },
+            {
+              "season": 2025,
+              "round": 17,
+              "race": "Azerbaijan Grand Prix",
+              "circuit": "baku",
+              "lineup_delta": 0.0,
+              "spearman_delta": 0.0030109164845346648
+            },
+            {
+              "season": 2025,
+              "round": 18,
+              "race": "Singapore Grand Prix",
+              "circuit": "marina_bay",
+              "lineup_delta": 0.0,
+              "spearman_delta": -0.0771227398554245
+            },
+            {
+              "season": 2025,
+              "round": 20,
+              "race": "Mexico City Grand Prix",
+              "circuit": "rodriguez",
+              "lineup_delta": -5.0,
+              "spearman_delta": -0.012296456006833045
+            },
+            {
+              "season": 2025,
+              "round": 22,
+              "race": "Las Vegas Grand Prix",
+              "circuit": "vegas",
+              "lineup_delta": 0.0,
+              "spearman_delta": -0.012075557676046067
+            },
+            {
+              "season": 2025,
+              "round": 24,
+              "race": "Abu Dhabi Grand Prix",
+              "circuit": "yas_marina",
+              "lineup_delta": -2.0,
+              "spearman_delta": -0.03469095723782223
+            }
+          ]
+        }
+      }
+    }
+  },
+  "chronology_and_session_locks_verified": true,
+  "production_hashes_verified": true
+}

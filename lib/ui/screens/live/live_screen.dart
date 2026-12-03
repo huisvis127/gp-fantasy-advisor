@@ -62,16 +62,7 @@ class LiveScreen extends ConsumerWidget {
                     team.constructorIds.contains(asset.assetId),
               )
               .toList();
-    var teamPoints = ownAssets.fold<double>(
-      0,
-      (sum, asset) => sum + asset.points,
-    );
-    final boosted = team?.boostedDriverId;
-    if (boosted != null) {
-      teamPoints += snapshot.assets
-          .where((asset) => asset.assetId == boosted)
-          .fold<double>(0, (sum, asset) => sum + asset.points);
-    }
+    final teamPoints = team == null ? null : snapshot.pointsForTeam(team);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -122,7 +113,7 @@ class LiveScreen extends ConsumerWidget {
               if (team != null && team.isComplete) ...[
                 const SizedBox(height: 14),
                 Text(
-                  teamPoints.toStringAsFixed(0),
+                  teamPoints?.toStringAsFixed(0) ?? '—',
                   style: AppText.syne(36, color: AppColors.lime),
                 ),
                 Text(
@@ -164,7 +155,7 @@ class LiveScreen extends ConsumerWidget {
     for (final asset in [...owned, ...all.take(10)]) {
       if (seen.add(asset.assetId)) result.add(asset);
     }
-    result.sort((a, b) => b.points.compareTo(a.points));
+    result.sort(compareLiveAssetScores);
     return result;
   }
 }
@@ -230,7 +221,10 @@ class _LiveAssetCard extends StatelessWidget {
           Column(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
-              Text(asset.points.toStringAsFixed(0), style: AppText.syne(34)),
+              Text(
+                asset.points?.toStringAsFixed(0) ?? '—',
+                style: AppText.syne(34),
+              ),
               Text(
                 strings.t('points'),
                 style: AppText.mono(8, color: AppColors.textTertiary),

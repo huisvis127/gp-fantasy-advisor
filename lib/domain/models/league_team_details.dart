@@ -17,6 +17,7 @@ class LeagueTeamAssetDetails {
     required this.points,
     required this.boostMultiplier,
     required this.isConstructor,
+    this.isReplaced = false,
     this.sessions = const [],
   });
 
@@ -30,6 +31,7 @@ class LeagueTeamAssetDetails {
   final double? points;
   final double boostMultiplier;
   final bool isConstructor;
+  final bool isReplaced;
   final List<LeagueTeamSessionPoints> sessions;
 
   double? get boostedPoints =>
@@ -54,6 +56,9 @@ class LeagueTeamDetails {
     this.userGuid,
     this.teamName,
     this.weekendPoints,
+    this.retained = false,
+    this.capturedAt,
+    this.unavailableReason,
   });
 
   final int gameDayId;
@@ -67,6 +72,9 @@ class LeagueTeamDetails {
   /// Total explícito de la jornada, o suma ponderada de la alineación si todos
   /// sus activos tienen puntos oficiales. Los puntos de temporada no se usan.
   final double? weekendPoints;
+  final bool retained;
+  final DateTime? capturedAt;
+  final String? unavailableReason;
 
   List<LeagueTeamAssetDetails> get assets => [...drivers, ...constructors];
 
@@ -175,14 +183,50 @@ class LeagueTeamDetails {
           detail is Map ? _value(Map.from(detail), const ['gameDay']) : null,
         ) ??
         gameDayId;
-    final roster = _userTeam(detail);
-    final captainMultipliers = _captainMultipliers(detail);
-    final activeBoosterId = _activeBoosterId(detail);
-    final finalFixHasSwaps =
-        activeBoosterId == 3 && _hasPlayerSwapDetails(detail);
+    final retained = detail is Map && detail['retained'] == true;
+    final capturedAt = detail is Map
+        ? DateTime.tryParse('${detail['capturedAt']}')
+        : null;
+    final coverageRoot = _value(snapshot, const ['leagueCaptureCoverage']);
+    final coverage = coverageRoot is Map ? coverageRoot[leagueId] : null;
+    final availabilityRoot = _value(snapshot, const ['leagueTeamAvailability']);
+    final availability =
+        availabilityRoot is Map && availabilityRoot[leagueId] is Map
+        ? _leagueDetailForMember(
+            snapshot,
+            availabilityRoot[leagueId],
+            leagueId,
+            member,
+          )
+        : null;
+    final bucket =
+        coverage is Map && _int(coverage['completedGameDay']) == capturedDay
+        ? 'completed'
+        : 'current';
+    final unavailableReason = availability != null
+        ? _string(availability[bucket])
+        : null;
+    final roster = _userTeam(detail).where((row) {
+      final declaredTeam = row is Map
+          ? _int(_value(Map.from(row), const ['teamno', 'teamNo', 'team_no']))
+          : null;
+      return declaredTeam == null || declaredTeam == teamNumber;
+    }).toList();
+    final selectedDetail = detail is Map
+        ? _withoutOtherTeams(Map.from(detail), roster)
+        : detail;
+    final captainMultipliers = _captainMultipliers(selectedDetail);
+    final activeBoosterId = _activeBoosterId(selectedDetail);
+    final replacements = _replacements(selectedDetail);
+    final hasSwaps =
+        replacements.isNotEmpty ||
+        (activeBoosterId == 3 && _hasPlayerSwapDetails(selectedDetail));
     if (roster.isEmpty) {
       return LeagueTeamDetails(
         gameDayId: capturedDay,
+        retained: retained,
+        capturedAt: capturedAt,
+        unavailableReason: unavailableReason,
         available: false,
         teamNumber: teamNumber,
         userGuid: userGuid,
@@ -220,8 +264,7 @@ class LeagueTeamDetails {
               true;
       final assetRound = _int(_value(asset, const ['round']));
       final hasNoNegative = activeBoosterId == 5;
-      final points =
-          assetRound == capturedDay && (!finalFixHasSwaps || isConstructor)
+      final points = assetRound == capturedDay && (!hasSwaps || isConstructor)
           ? _double(
               _value(
                 asset,
@@ -234,7 +277,7 @@ class LeagueTeamDetails {
       final multiplier =
           pick.multiplier ?? captainMultipliers[pick.playerId] ?? 1;
       final sessions = _sessions(
-        assetRound == capturedDay
+        assetRound == capturedDay && (!hasSwaps || isConstructor)
             ? _value(asset, const ['SessionWisePoints', 'sessions'])
             : null,
         useNoNegativePoints: hasNoNegative,
@@ -255,6 +298,7 @@ class LeagueTeamDetails {
         points: points,
         boostMultiplier: multiplier,
         isConstructor: isConstructor,
+        isReplaced: replacements.containsKey(pick.playerId),
         sessions: sessions,
       );
       (isConstructor ? constructors : drivers).add(parsed);
@@ -268,14 +312,31 @@ class LeagueTeamDetails {
       member.name,
     );
     final uniquePlayerIds = picks.map((pick) => pick.playerId).toSet();
+    final replacedIds = replacements.entries
+        .where(
+          (pair) =>
+              uniquePlayerIds.contains(pair.key) &&
+              uniquePlayerIds.contains(pair.value),
+        )
+        .map((pair) => pair.key)
+        .toSet();
     final completeRoster =
-        picks.length == requiredDriverCount + requiredConstructorCount &&
+        picks.length - replacedIds.length ==
+            requiredDriverCount + requiredConstructorCount &&
         uniquePlayerIds.length == picks.length &&
-        drivers.length == requiredDriverCount &&
-        constructors.length == requiredConstructorCount;
+        drivers
+                .where((asset) => !replacedIds.contains(asset.playerId))
+                .length ==
+            requiredDriverCount &&
+        constructors.length == requiredConstructorCount &&
+        picks.length == drivers.length + constructors.length &&
+        replacedIds.every((id) => drivers.any((asset) => asset.playerId == id));
     if (!completeRoster) {
       return LeagueTeamDetails(
         gameDayId: capturedDay,
+        retained: retained,
+        capturedAt: capturedAt,
+        unavailableReason: unavailableReason,
         available: false,
         teamNumber: teamNumber,
         userGuid: userGuid,
@@ -286,7 +347,7 @@ class LeagueTeamDetails {
       );
     }
     final lineupPoints =
-        !finalFixHasSwaps &&
+        !hasSwaps &&
             picks.isNotEmpty &&
             picks.length == drivers.length + constructors.length &&
             [...drivers, ...constructors].every((asset) => asset.points != null)
@@ -297,6 +358,8 @@ class LeagueTeamDetails {
         : null;
     return LeagueTeamDetails(
       gameDayId: capturedDay,
+      retained: retained,
+      capturedAt: capturedAt,
       available: true,
       teamNumber: teamNumber,
       userGuid: userGuid,
@@ -306,6 +369,43 @@ class LeagueTeamDetails {
       weekendPoints: boardPoints ?? lineupPoints,
     );
   }
+}
+
+Map<String, String> _replacements(dynamic node) {
+  final pairs = <String, String>{};
+  void visit(dynamic value) {
+    if (value is Map) {
+      void pair(List<String> oldKeys, List<String> newKeys) {
+        final oldId = _string(_directValue(value, oldKeys));
+        final newId = _string(_directValue(value, newKeys));
+        if (oldId != null && newId != null && oldId != newId) {
+          pairs[oldId] = newId;
+        }
+      }
+
+      pair(const ['finalfxoldplayerid'], const ['finalfxnewplayerid']);
+      pair(const ['swappedoutplayer'], const ['swappedinplayer']);
+      for (final entry in value.entries) {
+        final key = entry.key.toString().toLowerCase().replaceAll('_', '');
+        if (const {
+          'data',
+          'value',
+          'details',
+          'userteam',
+          'playerswapdetails',
+        }.contains(key)) {
+          visit(entry.value);
+        }
+      }
+    } else if (value is List) {
+      for (final child in value) {
+        visit(child);
+      }
+    }
+  }
+
+  visit(node);
+  return pairs;
 }
 
 int? _activeBoosterId(dynamic node) {
@@ -459,6 +559,18 @@ List<Map<String, dynamic>> _teamMetadata(dynamic root) {
   return rows;
 }
 
+Map<dynamic, dynamic> _withoutOtherTeams(
+  Map<dynamic, dynamic> node,
+  List<dynamic> roster,
+) => {
+  for (final entry in node.entries)
+    entry.key: entry.key.toString().toLowerCase() == 'userteam'
+        ? roster
+        : entry.value is Map
+        ? _withoutOtherTeams(Map.from(entry.value as Map), roster)
+        : entry.value,
+};
+
 List<dynamic> _userTeam(dynamic node) {
   if (node is Map) {
     for (final entry in node.entries) {
@@ -477,10 +589,18 @@ List<dynamic> _userTeam(dynamic node) {
 
 List<_RosterPick> _rosterPicks(List<dynamic> roster) {
   final result = <_RosterPick>[];
-  void visit(dynamic node, {double? inheritedMultiplier}) {
+  void visit(
+    dynamic node, {
+    double? inheritedMultiplier,
+    bool inPlayerList = false,
+  }) {
     if (node is List) {
       for (final item in node) {
-        visit(item, inheritedMultiplier: inheritedMultiplier);
+        visit(
+          item,
+          inheritedMultiplier: inheritedMultiplier,
+          inPlayerList: inPlayerList,
+        );
       }
     } else if (node is Map) {
       final currentMultiplier = _pickMultiplier(node) ?? inheritedMultiplier;
@@ -489,14 +609,26 @@ List<_RosterPick> _rosterPicks(List<dynamic> roster) {
           '_',
           '',
         );
-        if (normalized == 'playerid') {
+        if (const {
+              'playerid',
+              'driverid',
+              'constructorid',
+              'assetid',
+            }.contains(normalized) ||
+            (inPlayerList && normalized == 'id')) {
           if (entry.value is List || entry.value is Map) {
-            visit(entry.value, inheritedMultiplier: currentMultiplier);
+            visit(
+              entry.value,
+              inheritedMultiplier: currentMultiplier,
+              inPlayerList: true,
+            );
           } else {
             final id = _string(entry.value);
             if (id != null) result.add(_RosterPick(id, currentMultiplier));
           }
-        } else if (entry.value is Map || entry.value is List) {
+        } else if ((entry.value is Map || entry.value is List) &&
+            normalized != 'playerswapdetails' &&
+            normalized != 'gdinitialteam') {
           visit(entry.value, inheritedMultiplier: currentMultiplier);
         }
       }
@@ -626,21 +758,16 @@ double? _eventPoints(
       ? _int(memberKey.split(':').last)
       : null;
   final matchingRows = rows.where((row) {
-    final key = _string(
-      _value(row, const [
-        'yuserGuid',
-        'userguid',
-        'user_guid',
-        'userid',
-        'user_id',
-        'guid',
-        'socialid',
-        'teamid',
-        'entryid',
-      ]),
-    );
-    final rowTeamNo = _int(_value(row, const ['teamno', 'teamNo']));
-    return key == wantedGuid &&
+    // The ranking can identify a team by teamId while also carrying its
+    // owner's GUID. Choosing only the first ID silently loses official points.
+    final aliases = _leagueOwnerAliases(row);
+    final rawTeamNos = _value(row, const ['userteamno']);
+    final rowTeamNo =
+        _int(_value(row, const ['teamno', 'teamnumber'])) ??
+        (rawTeamNos is List && rawTeamNos.length == 1
+            ? _int(rawTeamNos.single)
+            : null);
+    return aliases.contains(wantedGuid) &&
         (wantedTeamNo == null || wantedTeamNo == rowTeamNo);
   }).toList();
   Map<String, dynamic>? selectedRow;

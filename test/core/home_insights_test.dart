@@ -281,10 +281,10 @@ void main() {
     },
   );
 
-  test('league access must be confirmed and no larger than 20 teams', () {
+  test('league access must be confirmed and no larger than 30 teams', () {
     expect(isConfirmedLeagueWithinLimit(const LeagueAccess(null)), isFalse);
-    expect(isConfirmedLeagueWithinLimit(const LeagueAccess(21)), isFalse);
-    expect(isConfirmedLeagueWithinLimit(const LeagueAccess(20)), isTrue);
+    expect(isConfirmedLeagueWithinLimit(const LeagueAccess(31)), isFalse);
+    expect(isConfirmedLeagueWithinLimit(const LeagueAccess(30)), isTrue);
   });
 
   test('only explicit official DSQ/exclusion statuses count as such', () {

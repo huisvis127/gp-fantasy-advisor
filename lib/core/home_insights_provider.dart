@@ -7,6 +7,8 @@ import '../domain/models/league_analytics.dart';
 import '../domain/models/league_team_details.dart';
 import '../domain/models/race.dart';
 import '../domain/models/race_result.dart';
+import '../domain/league_points_window.dart';
+import 'league_team_details_provider.dart';
 import 'app_providers.dart';
 import 'providers.dart';
 import 'selected_league.dart';
@@ -240,7 +242,25 @@ Future<_LeaguePicks> _latestLeaguePicks(Ref ref) async {
     );
   }
   completedEvents.sort((a, b) => b.gameDayId.compareTo(a.gameDayId));
-  final event = completedEvents.first;
+  final displayDay =
+      leagueDisplayGameDay(
+        races: ref.watch(leaguePointsCalendarProvider).valueOrNull ?? [],
+        now: ref.watch(leaguePointsNowProvider).valueOrNull ?? DateTime.now(),
+        completedGameDays: {
+          for (final event in completedEvents) event.gameDayId,
+        },
+      ) ??
+      completedEvents.first.gameDayId;
+  final event = analytics.events
+      .where((event) => event.gameDayId == displayDay)
+      .firstOrNull;
+  if (event == null) {
+    return _LeaguePicks(
+      name: _leagueName(selected.value),
+      leagueTeamCount: analytics.members.length,
+      availabilityMessage: 'Los puntos del próximo GP están pendientes.',
+    );
+  }
   final eventIndex = analytics.events.indexOf(event);
   final rows = leagueRoundRows(
     analytics.members,

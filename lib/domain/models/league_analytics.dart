@@ -152,7 +152,8 @@ class LeagueAnalytics {
           () => _MemberBuilder(identity.key, identity.name, events.length),
         );
         builder.name = identity.name;
-        builder.isCurrentUser = builder.isCurrentUser || _isCurrentUser(row);
+        builder.isCurrentUser =
+            builder.isCurrentUser || _isCurrentUser(row, snapshot);
         builder.eventPoints[eventIndex] = _asDouble(
           _first(row, const [
             'gdpoints',
@@ -199,7 +200,8 @@ class LeagueAnalytics {
         () => _MemberBuilder(identity.key, identity.name, events.length),
       );
       builder.name = identity.name;
-      builder.isCurrentUser = builder.isCurrentUser || _isCurrentUser(row);
+      builder.isCurrentUser =
+          builder.isCurrentUser || _isCurrentUser(row, snapshot);
       builder.currentRank = _asInt(
         _first(row, const [
           'ovrank',
@@ -231,22 +233,35 @@ class LeagueAnalytics {
       builders.removeWhere((key, _) => !currentKeys.contains(key));
     }
     for (final builder in builders.values) {
-      double running = 0;
+      double? running = events.firstOrNull?.gameDayId == 1 ? 0 : null;
       double? previousReportedTotal;
+      int? previousReportedDay;
       for (var i = 0; i < events.length; i++) {
         var points = builder.eventPoints[i];
         final reportedTotal = builder.reportedTotals[i];
         if (points == null && reportedTotal != null) {
-          points = previousReportedTotal == null
-              ? reportedTotal
-              : reportedTotal - previousReportedTotal;
+          if (events[i].gameDayId == 1) {
+            points = reportedTotal;
+          } else if (previousReportedTotal != null &&
+              previousReportedDay == events[i].gameDayId - 1) {
+            points = reportedTotal - previousReportedTotal;
+          }
         }
-        if (reportedTotal != null) previousReportedTotal = reportedTotal;
+        if (reportedTotal != null) {
+          previousReportedTotal = reportedTotal;
+          previousReportedDay = events[i].gameDayId;
+        }
         builder.eventPoints[i] = points;
-        if (points != null) {
+        if (reportedTotal != null) {
+          running = reportedTotal;
+        } else if (points != null &&
+            running != null &&
+            (i == 0 || events[i - 1].gameDayId == events[i].gameDayId - 1)) {
           running += points;
-          builder.cumulativePoints[i] = running;
+        } else {
+          running = null;
         }
+        builder.cumulativePoints[i] = running;
       }
     }
 
@@ -259,8 +274,10 @@ class LeagueAnalytics {
               (a, b) =>
                   b.cumulativePoints[i]!.compareTo(a.cumulativePoints[i]!),
             );
-      for (var rank = 0; rank < cumulativeRanking.length; rank++) {
-        cumulativeRanking[rank].positions[i] = rank + 1;
+      if (cumulativeRanking.length == builders.length) {
+        for (var rank = 0; rank < cumulativeRanking.length; rank++) {
+          cumulativeRanking[rank].positions[i] = rank + 1;
+        }
       }
 
       if (!events[i].isComplete) continue;
@@ -278,6 +295,9 @@ class LeagueAnalytics {
         }
         previousPoints = points;
         final reportedRank = eventRanking[index].eventRanks[i];
+        if (reportedRank == null && eventRanking.length < builders.length) {
+          continue;
+        }
         switch (reportedRank ?? computedRank) {
           case 1:
             eventRanking[index].gold++;
@@ -338,18 +358,45 @@ class _MemberBuilder {
     ..isCurrentUser = isCurrentUser;
 }
 
-bool _isCurrentUser(Map<String, dynamic> row) =>
-    _asBool(
-      _first(row, const [
-        'isloggedinuser',
-        'is_logged_in_user',
-        'iscurrentuser',
-        'is_current_user',
-        'isme',
-        'is_me',
-      ]),
-    ) ??
-    false;
+bool _isCurrentUser(Map<String, dynamic> row, Map<String, dynamic> snapshot) {
+  if (_asBool(
+        _first(row, const [
+          'isloggedinuser',
+          'is_logged_in_user',
+          'iscurrentuser',
+          'is_current_user',
+          'isme',
+          'is_me',
+        ]),
+      ) ==
+      true) {
+    return true;
+  }
+  dynamic session = snapshot['session'];
+  if (session is Map && session['Data'] is Map) session = session['Data'];
+  if (session is Map && session['Value'] is Map) session = session['Value'];
+  final guid = snapshot['guid']?.toString();
+  final socialId = session is Map
+      ? _first(session, const ['socialid', 'social_id'])?.toString()
+      : null;
+  // Manager GUIDs, social IDs and team IDs are separate namespaces. A team ID
+  // must never identify the logged-in manager just because its text coincides.
+  final matchesGuid =
+      guid != null &&
+      const [
+        'yuserguid',
+        'userguid',
+        'user_guid',
+        'guid',
+      ].any((key) => _first(row, [key])?.toString() == guid);
+  final matchesSocial =
+      socialId != null &&
+      const [
+        'socialid',
+        'social_id',
+      ].any((key) => _first(row, [key])?.toString() == socialId);
+  return matchesGuid || matchesSocial;
+}
 
 ({String key, String name, String? owner, String? teamNo}) _identity(
   Map<String, dynamic> row,

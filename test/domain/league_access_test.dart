@@ -34,16 +34,16 @@ void main() {
       hasLength(1),
     );
   });
-  for (final count in [19, 20, 21, 100, 50000]) {
+  for (final count in [20, 21, 29, 30, 31, 100, 50000]) {
     test('checks metadata for $count teams before looking at rows', () {
       final access = LeagueAccess.inspect(league: {'TotalMembers': count});
-      expect(access.isBlocked, count > 20);
+      expect(access.isBlocked, count > 30);
       expect(access.teamCount, count);
     });
   }
   test('counts current teams, ignores capacity and historical rosters', () {
     final rows = [
-      for (var i = 0; i < 20; i++) {'userGuid': 'u$i', 'team_no': 1},
+      for (var i = 0; i < 30; i++) {'userGuid': 'u$i', 'team_no': 1},
     ];
     expect(
       LeagueAccess.inspect(
@@ -61,7 +61,7 @@ void main() {
     );
     expect(
       LeagueAccess.inspect(
-        league: {'teamCount': 20},
+        league: {'teamCount': 30},
         board: {
           'memRank': [
             ...rows,
@@ -90,7 +90,7 @@ void main() {
       expect(
         LeagueAccess.inspect(
           league: {},
-          capturedAccess: {'teamCount': 21, 'blocked': true},
+          capturedAccess: {'teamCount': 31, 'blocked': true},
         ).isBlocked,
         true,
       );

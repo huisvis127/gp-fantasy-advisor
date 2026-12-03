@@ -1,3 +1,6 @@
+import 'dart:async';
+import 'dart:io';
+
 import 'package:dio/dio.dart';
 
 import '../../domain/models/constructor_team.dart';
@@ -12,25 +15,94 @@ import '../../domain/models/race_result.dart';
 /// (~500 req/hora sin key): agrupar peticiones y dejar que
 /// `DataRepository` cachee agresivamente (sección 3 del plan).
 class JolpicaApi {
-  JolpicaApi(this._dio, {required String baseUrl}) : _baseUrl = baseUrl;
+  JolpicaApi(
+    this._dio, {
+    required String baseUrl,
+    Duration minimumRequestGap = const Duration(milliseconds: 500),
+    DateTime Function()? now,
+    Future<void> Function(Duration)? wait,
+  }) : _baseUrl = baseUrl,
+       _minimumRequestGap = minimumRequestGap,
+       _now = now ?? DateTime.now,
+       _wait = wait ?? Future<void>.delayed;
 
   final Dio _dio;
   final String _baseUrl;
+  final Duration _minimumRequestGap;
+  final DateTime Function() _now;
+  final Future<void> Function(Duration) _wait;
+  Future<void> _requestTail = Future.value();
+  DateTime? _lastRequest;
+  DateTime? _cooldownUntil;
+
+  Future<Response<Map<String, dynamic>>> _get(
+    String path, {
+    Map<String, dynamic>? queryParameters,
+  }) async {
+    final previous = _requestTail;
+    final completed = Completer<void>();
+    _requestTail = completed.future;
+    await previous;
+    try {
+      for (var attempt = 0; attempt < 3; attempt++) {
+        final cooldown = _cooldownUntil;
+        if (cooldown != null && _now().isBefore(cooldown)) {
+          throw StateError(
+            'Jolpica: espera del servidor hasta ${cooldown.toUtc().toIso8601String()}',
+          );
+        }
+        final last = _lastRequest;
+        if (last != null) {
+          final gap = _minimumRequestGap - _now().difference(last);
+          if (gap > Duration.zero) await _wait(gap);
+        }
+        _lastRequest = _now();
+        try {
+          return await _dio.get<Map<String, dynamic>>(
+            path,
+            queryParameters: queryParameters,
+          );
+        } on DioException catch (error) {
+          if (error.response?.statusCode != 429) rethrow;
+          final header = error.response?.headers.value('retry-after');
+          final seconds = int.tryParse(header ?? '');
+          var delay = Duration(seconds: 2 * (attempt + 1));
+          if (seconds != null) {
+            delay = Duration(seconds: seconds < 1 ? 1 : seconds);
+          } else if (header != null) {
+            try {
+              final remaining = HttpDate.parse(
+                header,
+              ).difference(_now().toUtc());
+              if (remaining > Duration.zero) delay = remaining;
+            } on FormatException {
+              /* Use the bounded retry delay. */
+            }
+          }
+          if (delay > const Duration(seconds: 30) || attempt == 2) {
+            _cooldownUntil = _now().add(delay);
+            rethrow;
+          }
+          await _wait(delay);
+        }
+      }
+      throw StateError('Jolpica no pudo completar la petición');
+    } finally {
+      completed.complete();
+    }
+  }
 
   Future<List<Race>> getSeasonCalendar(int season) async {
-    final response = await _dio.get<Map<String, dynamic>>(
-      '$_baseUrl/$season.json',
+    final races = await _getRows(
+      '$season.json',
+      table: 'RaceTable',
+      collection: 'Races',
     );
-    final races = _mrData(response)['RaceTable']['Races'] as List<dynamic>;
-    return races
-        .map((r) => Race.fromJolpica(r as Map<String, dynamic>))
-        .toList();
+    return races.map((r) => Race.fromJolpica(r)).toList();
   }
 
   Future<List<RaceResult>> getRaceResults(int season, int round) async {
-    final response = await _dio.get<Map<String, dynamic>>(
-      '$_baseUrl/$season/$round/results.json',
-    );
+    final response = await _get('$_baseUrl/$season/$round/results.json');
     final raceTable = _mrData(response)['RaceTable']['Races'] as List<dynamic>;
     if (raceTable.isEmpty) return [];
     final resultsJson =
@@ -47,14 +119,15 @@ class JolpicaApi {
 
   /// Official race points in every completed sprint of a season.
   Future<List<RaceResult>> getSeasonSprintResults(int season) async {
-    final response = await _dio.get<Map<String, dynamic>>(
-      '$_baseUrl/$season/sprint.json',
-      queryParameters: const {'limit': 1000},
+    final races = await _getRows(
+      '$season/sprint.json',
+      table: 'RaceTable',
+      collection: 'Races',
+      nestedResults: 'SprintResults',
     );
-    final races = _mrData(response)['RaceTable']['Races'] as List<dynamic>;
     final result = <RaceResult>[];
     for (final raceRaw in races) {
-      final race = raceRaw as Map<String, dynamic>;
+      final race = raceRaw;
       final round = int.parse(race['round'].toString());
       final rows = (race['SprintResults'] as List<dynamic>?) ?? const [];
       result.addAll(
@@ -73,14 +146,15 @@ class JolpicaApi {
   /// Winners at the selected circuit, newest first. Jolpica's position-1
   /// filter keeps this response small while retaining the real race record.
   Future<List<CircuitRaceSummary>> getCircuitWinners(String circuitId) async {
-    final response = await _dio.get<Map<String, dynamic>>(
-      '$_baseUrl/circuits/$circuitId/results/1.json',
-      queryParameters: const {'limit': 1000},
+    final races = await _getRows(
+      'circuits/$circuitId/results/1.json',
+      table: 'RaceTable',
+      collection: 'Races',
+      nestedResults: 'Results',
     );
-    final races = _mrData(response)['RaceTable']['Races'] as List<dynamic>;
     final winners = <CircuitRaceSummary>[];
     for (final raceRaw in races) {
-      final race = raceRaw as Map<String, dynamic>;
+      final race = raceRaw;
       final results = (race['Results'] as List<dynamic>?) ?? const [];
       if (results.isEmpty) continue;
       final winner = results.first as Map<String, dynamic>;
@@ -101,16 +175,18 @@ class JolpicaApi {
     return winners;
   }
 
-  /// Descarga todos los resultados de una temporada en una sola petición.
+  /// The API caps each response at 100 results, even when asked for 2000.
+  /// A race can be split across pages; offsets count result rows, not races.
   Future<List<RaceResult>> getSeasonResults(int season) async {
-    final response = await _dio.get<Map<String, dynamic>>(
-      '$_baseUrl/$season/results.json',
-      queryParameters: const {'limit': 2000},
+    final races = await _getRows(
+      '$season/results.json',
+      table: 'RaceTable',
+      collection: 'Races',
+      nestedResults: 'Results',
     );
-    final races = _mrData(response)['RaceTable']['Races'] as List<dynamic>;
     final result = <RaceResult>[];
     for (final raceRaw in races) {
-      final race = raceRaw as Map<String, dynamic>;
+      final race = raceRaw;
       final round = int.parse(race['round'].toString());
       final rows = (race['Results'] as List<dynamic>?) ?? const [];
       result.addAll(
@@ -130,9 +206,7 @@ class JolpicaApi {
     int season,
     int round,
   ) async {
-    final response = await _dio.get<Map<String, dynamic>>(
-      '$_baseUrl/$season/$round/qualifying.json',
-    );
+    final response = await _get('$_baseUrl/$season/$round/qualifying.json');
     final raceTable = _mrData(response)['RaceTable']['Races'] as List<dynamic>;
     if (raceTable.isEmpty) return [];
     final qualiJson =
@@ -149,16 +223,17 @@ class JolpicaApi {
         .toList();
   }
 
-  /// Descarga toda la clasificación de una temporada en una petición.
+  /// Fetch every page of the season's qualifying results.
   Future<List<QualifyingResult>> getSeasonQualifying(int season) async {
-    final response = await _dio.get<Map<String, dynamic>>(
-      '$_baseUrl/$season/qualifying.json',
-      queryParameters: const {'limit': 2000},
+    final races = await _getRows(
+      '$season/qualifying.json',
+      table: 'RaceTable',
+      collection: 'Races',
+      nestedResults: 'QualifyingResults',
     );
-    final races = _mrData(response)['RaceTable']['Races'] as List<dynamic>;
     final result = <QualifyingResult>[];
     for (final raceRaw in races) {
-      final race = raceRaw as Map<String, dynamic>;
+      final race = raceRaw;
       final round = int.parse(race['round'].toString());
       final rows = (race['QualifyingResults'] as List<dynamic>?) ?? const [];
       result.addAll(
@@ -175,27 +250,73 @@ class JolpicaApi {
   }
 
   Future<List<Driver>> getDrivers(int season) async {
-    final response = await _dio.get<Map<String, dynamic>>(
-      '$_baseUrl/$season/drivers.json',
+    final driversJson = await _getRows(
+      '$season/drivers.json',
+      table: 'DriverTable',
+      collection: 'Drivers',
     );
-    final driversJson =
-        _mrData(response)['DriverTable']['Drivers'] as List<dynamic>;
     // Jolpica no da el constructorId en este endpoint: se completa cruzando
     // con los resultados de la última carrera conocida en DataRepository.
-    return driversJson
-        .map((d) => Driver.fromJolpica(d as Map<String, dynamic>, ''))
-        .toList();
+    return driversJson.map((d) => Driver.fromJolpica(d, '')).toList();
   }
 
   Future<List<ConstructorTeam>> getConstructors(int season) async {
-    final response = await _dio.get<Map<String, dynamic>>(
-      '$_baseUrl/$season/constructors.json',
+    final json = await _getRows(
+      '$season/constructors.json',
+      table: 'ConstructorTable',
+      collection: 'Constructors',
     );
-    final json =
-        _mrData(response)['ConstructorTable']['Constructors'] as List<dynamic>;
-    return json
-        .map((c) => ConstructorTeam.fromJolpica(c as Map<String, dynamic>))
-        .toList();
+    return json.map((c) => ConstructorTeam.fromJolpica(c)).toList();
+  }
+
+  Future<List<Map<String, dynamic>>> _getRows(
+    String path, {
+    required String table,
+    required String collection,
+    String? nestedResults,
+  }) async {
+    final all = <Map<String, dynamic>>[];
+    var offset = 0;
+    for (var page = 0; page < 100; page++) {
+      final response = await _get(
+        '$_baseUrl/$path',
+        queryParameters: {'limit': 100, 'offset': offset},
+      );
+      final metadata = _mrData(response);
+      final rows = metadata[table]?[collection];
+      if (rows is! List || rows.any((row) => row is! Map)) {
+        throw FormatException('Jolpica no devolvió $table/$collection válido');
+      }
+      final reportedOffset = int.tryParse('${metadata['offset']}');
+      final total = int.tryParse('${metadata['total']}');
+      if (reportedOffset != null && reportedOffset != offset) {
+        throw const FormatException(
+          'Jolpica devolvió una página distinta de la solicitada',
+        );
+      }
+      final received = nestedResults == null
+          ? rows.length
+          : rows.fold<int>(
+              0,
+              (sum, row) =>
+                  sum +
+                  (row[nestedResults] is List
+                      ? (row[nestedResults] as List).length
+                      : 0),
+            );
+      if (received == 0) {
+        if (total != null && offset < total) {
+          throw const FormatException(
+            'Jolpica devolvió una página vacía antes del final',
+          );
+        }
+        return all;
+      }
+      all.addAll(rows.map((row) => Map<String, dynamic>.from(row as Map)));
+      offset += received;
+      if (total == null || offset >= total) return all;
+    }
+    throw const FormatException('Jolpica no completó la paginación');
   }
 
   Map<String, dynamic> _mrData(Response<Map<String, dynamic>> response) {

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 
 import '../../core/f1_visual_identity.dart';
 import '../../core/theme.dart';
@@ -154,12 +155,27 @@ class LeagueTeamWeekendDetails extends StatelessWidget {
           style: AppText.syne(24, color: AppColors.textPrimary),
         ),
         const SizedBox(height: 10),
-        if (!details.available || details.assets.isEmpty) ...[
+        if (details.retained) ...[
           Text(
-            'La captura no incluye la alineación de este equipo. '
-            'Actualiza la liga para consultar los pilotos y constructores disponibles.',
+            'Alineación conservada de una captura anterior'
+            '${details.capturedAt == null ? '.' : ' (${DateFormat('dd/MM HH:mm').format(details.capturedAt!.toLocal())}).'}',
             style: AppText.body(12, color: AppColors.textSecondary),
           ),
+          const SizedBox(height: 8),
+        ],
+        if (!details.available || details.assets.isEmpty) ...[
+          Text(switch (details.unavailableReason) {
+            'missing_identity' =>
+              'La web oficial no proporcionó una identidad inequívoca para consultar este equipo.',
+            'request_failed' =>
+              'Falló la consulta de la alineación de este equipo. Actualiza la liga para reintentar.',
+            'empty_roster' =>
+              'La web oficial devolvió la alineación vacía para este GP. Vuelve a consultar cuando esté disponible.',
+            'partial_roster' =>
+              'La alineación recibida está incompleta. Actualiza la liga para recuperar todos los pilotos y constructores.',
+            _ =>
+              'La captura no incluye la alineación de este equipo. Actualiza la liga para consultar los pilotos y constructores disponibles.',
+          }, style: AppText.body(12, color: AppColors.textSecondary)),
           TextButton.icon(
             onPressed: onRefresh,
             icon: const Icon(Icons.sync_rounded, size: 16),
@@ -168,6 +184,12 @@ class LeagueTeamWeekendDetails extends StatelessWidget {
         ] else ...[
           Text('Pilotos', style: AppText.body(13, weight: FontWeight.w700)),
           for (final asset in details.drivers) _assetRow(asset),
+          if (details.drivers.any((asset) => asset.isReplaced))
+            Text(
+              'Hay sustituciones durante el GP. Se conserva el total oficial; '
+              'el desglose de pilotos queda pendiente para evitar sumar sesiones de más.',
+              style: AppText.body(12, color: AppColors.textSecondary),
+            ),
           const SizedBox(height: 10),
           Text(
             'Constructores',
@@ -215,6 +237,11 @@ class LeagueTeamWeekendDetails extends StatelessWidget {
               ),
             ],
           ),
+          if (asset.isReplaced)
+            Text(
+              'Sustituido durante el GP',
+              style: AppText.body(12, color: AppColors.textSecondary),
+            ),
           if (asset.sessions.isNotEmpty)
             Padding(
               padding: const EdgeInsets.only(left: 52, top: 5),

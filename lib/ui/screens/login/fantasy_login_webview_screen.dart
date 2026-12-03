@@ -4,10 +4,13 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:webview_flutter/webview_flutter.dart';
 
 import '../../../core/providers.dart';
+import '../../../core/local_diagnostics.dart';
+import '../../../core/usage_telemetry.dart';
 import '../../../core/theme.dart';
+import 'fantasy_webview_adapter.dart';
+import 'fantasy_webview_origin.dart';
 
 /// Login Plan B (sección 3.1 del plan): el usuario se loguea en la web
 /// oficial dentro de un WebView (el anti-bot ve un navegador real) y la app
@@ -25,6 +28,11 @@ class FantasyLoginWebViewScreen extends ConsumerStatefulWidget {
 
   final String? leagueId;
 
+  /// Clear this application's embedded browser data and stored session.
+  static Future<void> clearBrowserSession() async {
+    await FantasyWebViewAdapter.clearBrowserSession();
+  }
+
   @override
   ConsumerState<FantasyLoginWebViewScreen> createState() =>
       _FantasyLoginWebViewScreenState();
@@ -32,7 +40,8 @@ class FantasyLoginWebViewScreen extends ConsumerStatefulWidget {
 
 class _FantasyLoginWebViewScreenState
     extends ConsumerState<FantasyLoginWebViewScreen> {
-  late final WebViewController _controller;
+  late final FantasyWebViewAdapter _webView;
+  bool _webViewReady = false;
   bool _tokenCaptured = false;
   bool _showBridgeErrors = false;
   bool _capturing = false;
@@ -46,33 +55,42 @@ class _FantasyLoginWebViewScreenState
   @override
   void dispose() {
     _captureDeadline?.cancel();
+    unawaited(_webView.dispose());
     super.dispose();
   }
 
   @override
   void initState() {
     super.initState();
-    _controller = WebViewController()
-      ..setJavaScriptMode(JavaScriptMode.unrestricted)
-      ..addJavaScriptChannel('F1Bridge', onMessageReceived: _onBridgeMessage)
-      ..setNavigationDelegate(
-        NavigationDelegate(
-          onPageFinished: (url) async {
-            await _fitPageToPhone();
-            if (!_tokenCaptured && url.contains('formula1.com')) {
-              await _tryCapture(silent: true);
-            }
-          },
-        ),
-      )
-      ..loadRequest(Uri.parse(_loginUrl));
+    _webView = FantasyWebViewAdapter();
+    unawaited(_initializeWebView());
+  }
+
+  Future<void> _initializeWebView() async {
+    try {
+      await _webView.initialize(
+        initialUrl: _loginUrl,
+        onBridgeMessage: _onBridgeMessage,
+        onPageFinished: (url) async {
+          await _fitPageToPhone();
+          if (!_tokenCaptured && isOfficialFantasyOrigin(url)) {
+            await _tryCapture(silent: true);
+          }
+        },
+      );
+      if (mounted) setState(() => _webViewReady = true);
+    } catch (error) {
+      if (mounted) {
+        setState(() => _status = 'No se pudo abrir la web de Fantasy: $error');
+      }
+    }
   }
 
   /// Keeps a mobile viewport without applying CSS scaling: scaling the root
   /// element makes Android WebView hit targets drift away from their visuals.
   Future<void> _fitPageToPhone() async {
     try {
-      await _controller.runJavaScript(r'''
+      await _webView.runJavaScript(r'''
 (function () {
   var viewport = document.querySelector('meta[name="viewport"]');
   if (!viewport) {
@@ -113,13 +131,12 @@ class _FantasyLoginWebViewScreenState
       });
     }
     try {
-      final currentUrl = await _controller.currentUrl();
+      final currentUrl = await _webView.currentUrl();
       if (requestId != _captureRequestId) return;
-      final currentHost = Uri.tryParse(currentUrl ?? '')?.host;
-      if (currentHost != Uri.parse(_loginUrl).host) {
+      if (!isOfficialFantasyOrigin(currentUrl)) {
         if (!silent) {
           _captureDeadline?.cancel();
-          await _controller.loadRequest(Uri.parse(_loginUrl));
+          await _webView.loadUrl(_loginUrl);
           if (mounted) {
             setState(() {
               _capturing = false;
@@ -130,7 +147,7 @@ class _FantasyLoginWebViewScreenState
         }
         return;
       }
-      final raw = await _controller.runJavaScriptReturningResult(r'''
+      final raw = await _webView.runJavaScriptReturningResult(r'''
 (function () {
   var out = { cookie: document.cookie || '', ls: {} };
   try {
@@ -176,7 +193,7 @@ class _FantasyLoginWebViewScreenState
 
   Future<void> _abortCaptureInWebView() async {
     try {
-      await _controller.runJavaScript(r'''
+      await _webView.runJavaScript(r'''
 if (window.f1CaptureAbortControllers) {
   window.f1CaptureAbortControllers.forEach(controller => controller.abort());
   window.f1CaptureAbortControllers.clear();
@@ -190,7 +207,7 @@ window.f1CaptureRequestId = null;
 
   Future<void> _captureOfficialSnapshot(int requestId) async {
     if (requestId != _captureRequestId) return;
-    await _controller.runJavaScript('''
+    await _webView.runJavaScript('''
 if (window.f1CaptureAbortControllers) {
   window.f1CaptureAbortControllers.forEach(controller => controller.abort());
   window.f1CaptureAbortControllers.clear();
@@ -199,13 +216,15 @@ window.f1CaptureAbortControllers = new Set();
 window.f1CaptureRequestId = $requestId;
 ''');
     if (requestId != _captureRequestId) return;
-    await _controller.runJavaScript(
-      'window.f1RequestedLeagueId = ${jsonEncode(widget.leagueId)};',
+    await _webView.runJavaScript(
+      'window.f1RequestedLeagueId = ${jsonEncode(widget.leagueId)}; '
+      'window.f1CaptureSeason = ${ref.read(currentSeasonProvider)};',
     );
     if (requestId != _captureRequestId) return;
-    await _controller.runJavaScript(r'''
+    await _webView.runJavaScript(r'''
 (async function () {
   let stage = 'session';
+  const startedAt = Date.now();
   window.f1LeagueCaptureCoverage = {};
   const requestId = window.f1CaptureRequestId;
   const activeControllers = window.f1CaptureAbortControllers || (window.f1CaptureAbortControllers = new Set());
@@ -276,7 +295,9 @@ window.f1CaptureRequestId = $requestId;
     setStage('schedule');
     const schedule = await readJson('/feeds/v2/schedule/raceday_en.json');
     const fixtures = (schedule.Data && schedule.Data.fixtures) || [];
-    const current = fixtures.find(x => Number(x.GDIsCurrent) === 1) || fixtures[0] || {};
+    const current = fixtures.find(x => Number(x.GDIsCurrent) === 1) ||
+      fixtures.slice().reverse().find(x => Number(x.GDIsLocked) === 1);
+    if (!current) throw new Error('La web oficial no identificó la jornada actual');
     const gameDay = Number(current.GamedayId || current.Gameday || 1);
     const schedulePhaseId = Number(current.PhaseId || current.PhaseID || current.phaseId || 1);
     const isCompletedRace = fixture => {
@@ -298,7 +319,12 @@ window.f1CaptureRequestId = $requestId;
       ? Number(completedFixture.PhaseId || completedFixture.PhaseID || completedFixture.phaseId || 1)
       : null;
     setStage('teams');
-    const teams = await readJson('/services/user/gameplay/' + guid + '/getusergamedaysv1/1');
+    let teams = {};
+    try {
+      teams = await readJson('/services/user/gameplay/' + guid + '/getusergamedaysv1/1');
+    } catch (_) {
+      // League standings can still be captured when the own-team service fails.
+    }
     setStage('leagues');
     let leagues;
     try {
@@ -421,7 +447,7 @@ window.f1CaptureRequestId = $requestId;
       const teamCount = actualTeamCount(league);
       leagueAccess[String(id)] = {
         teamCount: teamCount,
-        blocked: teamCount !== null && teamCount > 20
+        blocked: teamCount !== null && teamCount > 30
       };
     }
     const eventsByDay = new Map();
@@ -460,6 +486,7 @@ window.f1CaptureRequestId = $requestId;
     const activeId = activeLeague && String(leagueIdOf(activeLeague));
     const activeAccess = activeId ? leagueAccess[activeId] : null;
     const leagueTeamDetails = {};
+    const leagueTeamAvailability = {};
     const boardRows = [];
     const recognizedLeagueTeams = new Map();
     let unrecognizedLeagueTeams = 0;
@@ -474,6 +501,42 @@ window.f1CaptureRequestId = $requestId;
     };
     if (activeLeague && isPrivateLeague(activeLeague) && activeAccess && !activeAccess.blocked) {
       const h2h = Number(field(activeLeague, ['isthleague']) || 0);
+      let membersRequest;
+      const memberRowsOf = node => {
+        if (!node || typeof node !== 'object') return [];
+        for (const [name, value] of Object.entries(node)) {
+          if (Array.isArray(value) && ['userrank','memrank','leaderboard','members','entries'].includes(name.toLowerCase().replace(/[_-]/g, ''))) {
+            return value.filter(row => row && typeof row === 'object');
+          }
+        }
+        for (const value of Object.values(node)) {
+          const rows = memberRowsOf(value);
+          if (rows.length) return rows;
+        }
+        return [];
+      };
+      const readMembers = () => membersRequest || (membersRequest = (async () => {
+        const rows = [];
+        const seen = new Set();
+        let total = null;
+        // Stop on repeated/empty pages and never scan an oversized league.
+        for (let page = 1; page <= 3; page++) {
+          const payload = await readJson(
+            '/services/user/league/' + guid + '/getuserleaguemembers/1/' + activeId + '/' + h2h + '/' + gameDay + '/' + page + '/100/'
+          );
+          const reported = nestedTeamCount(payload);
+          if (reported !== null) total = Math.max(total || 0, reported);
+          if (total > 30) return payload;
+          const before = rows.length;
+          for (const row of memberRowsOf(payload)) {
+            const key = JSON.stringify(row);
+            if (!seen.has(key)) { seen.add(key); rows.push(row); }
+          }
+          if (page === 1 && (total === null || rows.length >= total)) return payload;
+          if (rows.length === before || (total !== null && rows.length >= total)) break;
+        }
+        return {Data:{Value:{memRank:rows, total_records:total}}};
+      })());
       let board = null;
       // If metadata omits the current size, fetch one board to inspect its
       // actual entries before deciding whether any history/details are safe.
@@ -483,18 +546,16 @@ window.f1CaptureRequestId = $requestId;
         );
       } catch (_) {
         try {
-          board = await readJson(
-            '/services/user/league/' + guid + '/getuserleaguemembers/1/' + activeId + '/' + h2h + '/' + gameDay + '/1/100/'
-          );
+          board = await readMembers();
         } catch (_) {}
       }
       const seenBoardRows = new Map();
       const collectRows = node => {
         if (!node || typeof node !== 'object' || Array.isArray(node)) return;
         for (const [name, value] of Object.entries(node)) {
-          if (Array.isArray(value) && ['userrank','memrank','leaderboard','members','entries'].includes(name.toLowerCase())) {
+          if (Array.isArray(value) && ['userrank','memrank','leaderboard','members','entries'].includes(name.toLowerCase().replace(/[_-]/g, ''))) {
             for (const row of value) {
-              if (boardRows.length >= 21) break;
+              if (boardRows.length >= 31) break;
               if (!row || typeof row !== 'object') continue;
               const owner = field(row, ['teamid','yuserguid','userguid','userid','guid']);
               const socialId = field(row, ['socialid']);
@@ -520,10 +581,38 @@ window.f1CaptureRequestId = $requestId;
               boardRows.push(row);
             }
           } else if (value && typeof value === 'object') collectRows(value);
-          if (boardRows.length >= 21) return;
+          if (boardRows.length >= 31) return;
         }
       };
       collectRows(board);
+      // Some feeds return HTTP 200 with an empty or incompatible payload.
+      // Try the member service before declaring the board unverifiable.
+      if (boardRows.length === 0 && activeAccess.teamCount !== 0) {
+        try {
+          board = await readMembers();
+          collectRows(board);
+        } catch (_) {}
+      }
+      const expectedBoardTeams = Math.max(activeAccess.teamCount || 0, nestedTeamCount(board) || 0);
+      if (expectedBoardTeams <= 30 && boardRows.length < expectedBoardTeams) {
+        try {
+          const members = await readMembers();
+          if ((nestedTeamCount(members) || 0) > 30) {
+            board = members;
+          } else {
+            // Use the authenticated member listing when the feed is one page.
+            const rows = memberRowsOf(members);
+            if (rows.length > boardRows.length) {
+              boardRows.length = 0;
+              seenBoardRows.clear();
+              board = members;
+              collectRows(board);
+            }
+          }
+        } catch (_) {
+          // Save incomplete coverage and preserve usable prior data on write.
+        }
+      }
       for (const row of boardRows) {
         const teamId = field(row, ['teamid']);
         const requestOwner = field(row, ['userguid','yuserguid','guid']);
@@ -564,7 +653,7 @@ window.f1CaptureRequestId = $requestId;
         activeAccess.teamCount = boardTeamCount;
       }
       // A board can reveal that stale/partial metadata understated the size.
-      if (boardTeamCount > 20 || expandedTeamCount > 20) {
+      if (boardTeamCount > 30 || expandedTeamCount > 30) {
         activeAccess.teamCount = Math.max(activeAccess.teamCount || 0, boardTeamCount, expandedTeamCount);
         activeAccess.blocked = true;
       }
@@ -607,6 +696,32 @@ window.f1CaptureRequestId = $requestId;
         for (const historicalBoard of Object.values(history)) {
           historyMemberRows(historicalBoard, aliasRows);
         }
+        // Ranking feeds can contain only team/social IDs. A successful feed
+        // response does not mean it supplies the user GUID required by the
+        // opponent endpoint. Ask the authenticated member service as well.
+        if ([...recognizedLeagueTeams.values()].some(job => !job.owner && !job.isCurrentUser)) {
+          setStage('league');
+          let members = null;
+          try {
+            members = await readMembers();
+          } catch (_) {
+            // Never infer a GUID from a team or social ID. If this lookup is
+            // unavailable, the coverage check below retains the old snapshot.
+          }
+          if (members) {
+            const memberCount = nestedTeamCount(members);
+            const memberRows = [];
+            historyMemberRows(members, memberRows);
+            const expandedMemberCount = memberRows.reduce((count, row) => {
+              const teamNos = field(row, ['userteamno']);
+              return count + (Array.isArray(teamNos) ? Math.max(1, new Set(teamNos).size) : 1);
+            }, 0);
+            if (Math.max(memberCount || 0, expandedMemberCount) > 30) {
+              throw new Error('El servicio de miembros indica más de 30 equipos; se conserva la captura anterior');
+            }
+            aliasRows.push(...memberRows);
+          }
+        }
         for (const job of recognizedLeagueTeams.values()) {
           if (job.owner) continue;
           const matchingGuids = new Set();
@@ -642,12 +757,13 @@ window.f1CaptureRequestId = $requestId;
       const unrecognizedTeams = unrecognizedLeagueTeams;
       const jobs = Array.from(unique.entries()).sort((a,b) =>
         Number(field(a[1].row, ['ovrank','curank','currank','userrank','rank','position']) || 999) -
-        Number(field(b[1].row, ['ovrank','curank','currank','userrank','rank','position']) || 999)).slice(0,20);
+        Number(field(b[1].row, ['ovrank','curank','currank','userrank','rank','position']) || 999)).slice(0,30);
       const expectedTeams = Math.max(
         unique.size + unrecognizedTeams,
         Number(activeAccess.teamCount || 0)
       );
       leagueTeamDetails[activeId] = {};
+      leagueTeamAvailability[activeId] = {};
       const leagueCompletedDetails = {};
       leagueCompletedTeamDetails[activeId] = leagueCompletedDetails;
       const failures = {
@@ -670,23 +786,57 @@ window.f1CaptureRequestId = $requestId;
         };
         return find(valueOf(detail)) || [];
       };
-      const completeRoster = detail => {
-        const rows = userTeamRows(detail);
+      const completeRoster = (detail, teamNo) => {
+        const rows = userTeamRows(detail).filter(row => {
+          const declaredTeam = field(row, ['teamno','teamnumber']);
+          return declaredTeam === null || Number(declaredTeam) === teamNo;
+        });
         const ids = new Set();
-        for (const row of rows) {
-          if (row === null || row === undefined) continue;
-          if (typeof row !== 'object') {
-            ids.add(String(row));
-            continue;
+        const addPick = (pick, inPlayerList) => {
+          if (pick === null || pick === undefined) return;
+          if (Array.isArray(pick)) {
+            pick.forEach(value => addPick(value, inPlayerList));
+          } else if (typeof pick === 'object') {
+            // `id` is a player identifier only inside the official playerid
+            // collection, never on a team metadata row.
+            const id = field(pick, inPlayerList
+              ? ['id','playerid','driverid','constructorid','assetid']
+              : ['playerid','driverid','constructorid','assetid']);
+            if (id !== null && id !== '') {
+              if (Array.isArray(id) || typeof id === 'object') addPick(id, true);
+              else ids.add(String(id));
+            }
+          } else {
+            ids.add(String(pick));
           }
-          const id = field(row, ['playerid','driverid','constructorid','assetid']);
-          if (id !== null && id !== '') ids.add(String(id));
+        };
+        for (const row of rows) {
+          addPick(row, false);
         }
-        return {rows:rows, ids:ids, complete:ids.size === 7};
+        // The official client also accepts eight players after Final Fix.
+        // Only explicit replacements can explain extra picks; arbitrary
+        // eighth IDs must still fail rather than inventing a valid lineup.
+        const replaced = new Set();
+        const pair = (oldId, newId) => {
+          if (oldId === null || newId === null) return;
+          const oldKey = String(oldId), newKey = String(newId);
+          if (oldKey !== newKey && ids.has(oldKey) && ids.has(newKey)) replaced.add(oldKey);
+        };
+        for (const row of rows) {
+          pair(field(row, ['finalfxoldplayerid']), field(row, ['finalfxnewplayerid']));
+          const swaps = field(row, ['playerswapdetails']);
+          if (Array.isArray(swaps)) {
+            for (const swap of swaps) pair(field(swap, ['swappedoutplayer']), field(swap, ['swappedinplayer']));
+          }
+        }
+        return {rows:rows, ids:ids, complete:ids.size - replaced.size === 7};
       };
       const fetchRoster = async (job, day, phase, bucket) => {
+        const availability = leagueTeamAvailability[activeId][job.memberKey] ||
+          (leagueTeamAvailability[activeId][job.memberKey] = {});
         if (!job.isCurrentUser && !job.owner) {
           failures[bucket].request_failed++;
+          availability[bucket] = 'missing_identity';
           return null;
         }
         const url = job.isCurrentUser
@@ -696,18 +846,22 @@ window.f1CaptureRequestId = $requestId;
             encodeURIComponent(job.owner) + '/' + job.teamNo + '/' + day + '/' + phase;
         try {
           const detail = await readJson(url);
-          const roster = completeRoster(detail);
+          const roster = completeRoster(detail, job.teamNo);
           if (!roster.rows.length) {
             failures[bucket].empty_roster++;
+            availability[bucket] = 'empty_roster';
             return null;
           }
           if (!roster.complete) {
             failures[bucket].partial_roster++;
+            availability[bucket] = 'partial_roster';
             return null;
           }
-          return Object.assign({}, detail, {gameDay:day});
+          availability[bucket] = 'available';
+          return Object.assign({}, detail, {gameDay:day, capturedAt:new Date().toISOString()});
         } catch (_) {
           failures[bucket].request_failed++;
+          availability[bucket] = 'request_failed';
           return null;
         }
       };
@@ -718,7 +872,7 @@ window.f1CaptureRequestId = $requestId;
         await runBounded(jobs, async ([, job]) => {
           const ownDetail = job.isCurrentUser && teamDetails[String(job.teamNo)];
           if (ownDetail && Number(ownDetail.gameDay) === completedGameDay) {
-            if (completeRoster(ownDetail).complete) {
+            if (completeRoster(ownDetail, job.teamNo).complete) {
               leagueCompletedDetails[job.memberKey] = ownDetail;
               return;
             }
@@ -730,7 +884,7 @@ window.f1CaptureRequestId = $requestId;
       setStage('teams');
       await runBounded(jobs, async ([, job]) => {
         const own = job.isCurrentUser && teamDetails[String(job.teamNo)];
-        if (own && Number(own.gameDay) === gameDay && completeRoster(own).complete) {
+        if (own && Number(own.gameDay) === gameDay && completeRoster(own, job.teamNo).complete) {
           leagueTeamDetails[activeId][job.memberKey] = own;
           return;
         }
@@ -746,6 +900,8 @@ window.f1CaptureRequestId = $requestId;
       const completedTeams = Object.keys(leagueCompletedDetails).length;
       const captureCoverage = {
         expectedTeams:expectedTeams,
+        standingsTeams:jobs.length,
+        currentGameDay:gameDay,
         currentTeams:currentTeams,
         completedTeams:completedTeams,
         completedGameDay:completedGameDay,
@@ -754,17 +910,7 @@ window.f1CaptureRequestId = $requestId;
       };
       const leagueCaptureCoverage = {[activeId]:captureCoverage};
       window.f1LeagueCaptureCoverage = leagueCaptureCoverage;
-      const coveredTeams = new Set([
-        ...Object.keys(leagueTeamDetails[activeId]),
-        ...Object.keys(leagueCompletedDetails)
-      ]).size;
-      if (expectedTeams === 0 || coveredTeams < expectedTeams) {
-        setStage('league');
-        throw new Error(expectedTeams === 0
-          ? 'La clasificación llegó, pero no incluye identificadores de manager/equipo reconocibles; no se importó una liga incompleta.'
-          : 'La clasificación llegó, pero faltan alineaciones completas (7 pilotos/constructores únicos) para ' +
-            String(expectedTeams - coveredTeams) + ' equipo(s), incluso contando el último GP completado. No se importó una liga incompleta; vuelve a intentarlo más tarde.');
-      }
+
     }
     if (activeLeague && isPrivateLeague(activeLeague) && activeAccess &&
         !activeAccess.blocked && !leaderboards[activeId]) {
@@ -772,12 +918,15 @@ window.f1CaptureRequestId = $requestId;
       throw new Error('La liga seleccionada no devolvió su clasificación; se conserva la captura anterior');
     }
     F1Bridge.postMessage(JSON.stringify({
-      captureRequestId:requestId, capturedAt:new Date().toISOString(), guid:guid, gameDay:gameDay,
+      captureRequestId:requestId, capturedAt:new Date().toISOString(),
+      season:Number(window.f1CaptureSeason || new Date().getUTCFullYear()), guid:guid, gameDay:gameDay,
       session:session, teams:teams, teamDetails:teamDetails,
       teamDetailErrors:teamDetailErrors,
       leagues:leagues, leagueAccess:leagueAccess, leaderboards:leaderboards,
       leagueEvents:leagueEvents, leagueHistory:leagueHistory, leagueTeamDetails:leagueTeamDetails,
       leagueCompletedTeamDetails:leagueCompletedTeamDetails,
+      leagueTeamAvailability:leagueTeamAvailability,
+      durationMs:Date.now() - startedAt,
       leagueCaptureCoverage:window.f1LeagueCaptureCoverage || {}
     }));
   } catch (error) {
@@ -791,9 +940,13 @@ window.f1CaptureRequestId = $requestId;
 ''');
   }
 
-  Future<void> _onBridgeMessage(JavaScriptMessage message) async {
+  Future<void> _onBridgeMessage(String bridgeMessage) async {
     try {
-      final decoded = jsonDecode(message.message);
+      // Embedded pages outside the Fantasy origin must never import a session.
+      if (!isOfficialFantasyOrigin(await _webView.currentUrl())) {
+        return;
+      }
+      final decoded = jsonDecode(bridgeMessage);
       if (decoded is Map && decoded['captureRequestId'] != _captureRequestId) {
         return;
       }
@@ -824,6 +977,19 @@ window.f1CaptureRequestId = $requestId;
         if (board != null) _logLeagueBoardShape(board);
       }
       if (decoded is Map && decoded['error'] != null) {
+        if (mounted) {
+          unawaited(
+            ref
+                .read(usageTelemetryProvider)
+                .recordAction('league_capture', value: 'failure'),
+          );
+          unawaited(
+            ref
+                .read(localDiagnosticsProvider)
+                .recordFantasyCaptureFailure(decoded)
+                .catchError((Object _) {}),
+          );
+        }
         if (kDebugMode) {
           debugPrint('[F1_CAPTURE_ERROR_STAGE] ${decoded['errorStage']}');
         }
@@ -838,7 +1004,7 @@ window.f1CaptureRequestId = $requestId;
               'teams' =>
                 'No se pudieron leer tus equipos. Abre “Mi equipo” en la web y vuelve a capturar.',
               'league' =>
-                'No se pudo verificar la liga. La captura anterior se conserva; vuelve a intentarlo.',
+                'No se pudo completar la captura de la liga: ${decoded['error']}',
               _ =>
                 'La web oficial no pudo completar la captura: ${decoded['error']}',
             };
@@ -847,7 +1013,9 @@ window.f1CaptureRequestId = $requestId;
         return;
       }
       final details = decoded is Map ? decoded['teamDetails'] : null;
-      if (details is! Map || details.isEmpty) {
+      final boards = decoded is Map ? decoded['leaderboards'] : null;
+      final hasLeague = boards is Map && boards.isNotEmpty;
+      if ((details is! Map || details.isEmpty) && !hasLeague) {
         if (mounted) {
           _captureDeadline?.cancel();
           setState(() {
@@ -859,7 +1027,50 @@ window.f1CaptureRequestId = $requestId;
         return;
       }
       final auth = ref.read(fantasyAuthServiceProvider);
-      await auth.saveSessionSnapshot(message.message);
+      await auth.saveSessionSnapshot(
+        bridgeMessage,
+        isCurrent: () =>
+            mounted &&
+            decoded is Map &&
+            decoded['captureRequestId'] == _captureRequestId,
+      );
+      if (!mounted ||
+          decoded is! Map ||
+          decoded['captureRequestId'] != _captureRequestId) {
+        return;
+      }
+      final coverage = decoded['leagueCaptureCoverage'];
+      if (coverage is Map) {
+        for (final item in coverage.values.whereType<Map>()) {
+          unawaited(
+            ref
+                .read(localDiagnosticsProvider)
+                .recordDataStatus('f1-capture', {
+                  for (final key in [
+                    'expectedTeams',
+                    'currentTeams',
+                    'completedTeams',
+                    'standingsTeams',
+                  ])
+                    if (int.tryParse('${item[key]}') case final count?)
+                      key: count,
+                  'partial':
+                      (int.tryParse('${item['currentTeams']}') ?? 0) <
+                          (int.tryParse('${item['expectedTeams']}') ?? 0)
+                      ? 1
+                      : 0,
+                })
+                .catchError((Object _) {}),
+          );
+        }
+      }
+      if (mounted) {
+        unawaited(
+          ref
+              .read(usageTelemetryProvider)
+              .recordAction('league_capture', value: 'success'),
+        );
+      }
       _captureDeadline?.cancel();
       _tokenCaptured = true;
       _showBridgeErrors = false;
@@ -971,7 +1182,7 @@ window.f1CaptureRequestId = $requestId;
         actions: [
           IconButton(
             tooltip: 'Volver a F1 Fantasy',
-            onPressed: () => _controller.loadRequest(Uri.parse(_loginUrl)),
+            onPressed: () => _webView.loadUrl(_loginUrl),
             icon: const Icon(Icons.home_rounded),
           ),
         ],
@@ -995,7 +1206,7 @@ window.f1CaptureRequestId = $requestId;
                 ),
                 const SizedBox(width: 6),
                 ElevatedButton(
-                  onPressed: _capturing
+                  onPressed: _capturing || !_webViewReady
                       ? null
                       : () => _tryCapture(silent: false),
                   style: ElevatedButton.styleFrom(
@@ -1015,7 +1226,11 @@ window.f1CaptureRequestId = $requestId;
               ],
             ),
           ),
-          Expanded(child: WebViewWidget(controller: _controller)),
+          Expanded(
+            child: _webViewReady
+                ? _webView.buildView()
+                : const Center(child: CircularProgressIndicator()),
+          ),
         ],
       ),
     );

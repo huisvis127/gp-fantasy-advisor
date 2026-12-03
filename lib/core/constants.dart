@@ -42,7 +42,7 @@ class AssetPaths {
 class AppMeta {
   AppMeta._();
 
-  static const String appName = 'GP Fantasy Advisor';
+  static const String appName = 'Polewise car';
   static const String disclaimer =
       'App no oficial. No afiliada a Formula One Licensing B.V.';
 }

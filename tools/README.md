@@ -2,6 +2,12 @@
 
 Ejecuta los scripts desde la raíz del repositorio. Son herramientas de desarrollo; no se incluyen en la aplicación Android.
 
+`check-data-sources.ps1` consulta exclusivamente feeds públicos de Jolpica,
+OpenF1 y Fantasy, con pausas entre peticiones. Comprueba calendario, prácticas,
+vueltas y catálogo actual; no usa sesión privada ni demuestra la captura de ligas.
+Ejemplo: `./tools/check-data-sources.ps1 -Season 2026 -Country Mexico -Round 19`.
+`-OutputPath` guarda el informe JSON. Requiere PowerShell 7.
+
 ```bash
 python -m venv tools/.venv
 ```
@@ -24,3 +30,15 @@ python tools/session_weights_backtest.py --help
 ```
 
 Las calibraciones descargan datos y pueden tardar. El backtest general modifica los pesos del modelo; revisa los informes y el diff antes de incorporar un nuevo resultado. Las cachés locales están excluidas de Git.
+
+## Publicación Android en Google Play
+
+Consulta [`docs/release/GOOGLE-PLAY-ANDROID.md`](../docs/release/GOOGLE-PLAY-ANDROID.md) para el estado y la lista de requisitos. `prepare-play-signing.ps1` crea una clave privada local una vez; `build-play-release.ps1` exige una configuración Firebase para `com.polewisecar.fantasy` y la clave privada para compilar un AAB. `check-android-elf-16k.ps1` comprueba la alineación de segmentos ELF de las bibliotecas nativas dentro de un APK o AAB.
+
+`export-play-upload-certificate.ps1` exporta solo el certificado público y comprueba que la clave/alias pueden abrirse, sin imprimir la contraseña. `check-play-bundle.ps1` comprueba estructura del AAB, firma JAR, coincidencia del certificado de subida y alineación ELF. `prepare-play-package.ps1` reúne una lista explícita de materiales de ficha y revisión en `dist/`; no incluye secretos. Para incorporar el AAB final, pasar `-PlayBundle` con su ruta tras compilarlo y comprobar su identidad en Console. La lista principal está en [`docs/play/LISTA-SUBIDA.md`](../docs/play/LISTA-SUBIDA.md).
+
+`check-android-jni-abi.ps1 -MappingPath build/app/outputs/mapping/release/mapping.txt`
+comprueba que R8 conserva los nombres Kotlin que SharedPreferences usa mediante
+JNI. `build-play-release.ps1` lo ejecuta automáticamente después de comprobar
+el AAB. Esta comprobación detecta el mapa de la compilación que fallaba en el
+Pixel 7; no sustituye a probar lectura y escritura de preferencias en Android.

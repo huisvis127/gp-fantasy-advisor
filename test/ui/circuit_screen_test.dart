@@ -6,7 +6,6 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'package:gp_fantasy_advisor/core/app_providers.dart';
 import 'package:gp_fantasy_advisor/core/circuit_championship_provider.dart';
 import 'package:gp_fantasy_advisor/core/fantasy_standings_provider.dart';
-import 'package:gp_fantasy_advisor/domain/models/championship_round_points.dart';
 import 'package:gp_fantasy_advisor/domain/models/circuit_race_summary.dart';
 import 'package:gp_fantasy_advisor/domain/models/race.dart';
 import 'package:gp_fantasy_advisor/ui/screens/circuit/circuit_screen.dart';
@@ -15,7 +14,7 @@ void main() {
   setUpAll(() => initializeDateFormatting('es'));
 
   testWidgets(
-    'calendar preview fits a narrow screen and heatmap distinguishes missing from zero points',
+    'shows the Grand Prix list and expands the selected race schedule on a narrow screen',
     (tester) async {
       tester.view.physicalSize = const Size(360, 900);
       tester.view.devicePixelRatio = 1;
@@ -41,6 +40,18 @@ void main() {
           circuitName: 'Jeddah Corniche Circuit',
           country: 'Saudi Arabia',
           date: DateTime(2026, 3, 15, 20),
+          sessions: [
+            RaceSession(
+              'Clasificación',
+              DateTime(2026, 3, 14),
+              DateTime(2026, 3, 14, 18),
+            ),
+            RaceSession(
+              'Carrera',
+              DateTime(2026, 3, 15),
+              DateTime(2026, 3, 15, 20),
+            ),
+          ],
         ),
       ];
       final drivers = List.generate(
@@ -73,16 +84,6 @@ void main() {
           planningDriverPredictionsProvider.overrideWith(
             (ref, key) async => const [],
           ),
-          championshipPointsProvider.overrideWith(
-            (ref) async => const CircuitCached([
-              ChampionshipRoundPoints(
-                round: 1,
-                drivers: {'driver-1': 0},
-                constructors: {},
-              ),
-              ChampionshipRoundPoints(round: 2, drivers: {}, constructors: {}),
-            ], isStale: false),
-          ),
           circuitWinnersProvider.overrideWith(
             (ref, circuitId) async =>
                 const CircuitCached(<CircuitRaceSummary>[], isStale: false),
@@ -102,13 +103,10 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
-
-      final selector = find.byType(DropdownButton<int>);
-      await tester.ensureVisible(selector);
-      await tester.tap(selector);
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('02 · Saudi Arabian Grand Prix').last);
-      await tester.pumpAndSettle();
+      expect(
+        tester.getTopLeft(find.text('GANADORES DE ESTE CIRCUITO')).dy,
+        lessThan(tester.getTopLeft(find.text('GRANDES PREMIOS')).dy),
+      );
 
       final mainScroll = find
           .descendant(
@@ -123,21 +121,30 @@ void main() {
       );
       expect(find.text('Saudi Arabian Grand Prix'), findsWidgets);
       expect(container.read(selectedRoundProvider), isNull);
-
-      await tester.scrollUntilVisible(
-        find.text('PILOT22'),
-        250,
-        scrollable: mainScroll,
+      final secondGrandPrix = find.ancestor(
+        of: find.text('Saudi Arabian Grand Prix').first,
+        matching: find.byType(ExpansionTile),
       );
-      expect(find.text('PILOT22'), findsOneWidget);
+      await tester.ensureVisible(secondGrandPrix);
+      await tester.tap(secondGrandPrix);
+      await tester.pumpAndSettle();
       expect(
-        find.byTooltip('Driver Pilot01, GP R1: 0 puntos oficiales'),
+        find.text('Jeddah Corniche Circuit · Saudi Arabia'),
         findsOneWidget,
       );
-      expect(
-        find.byTooltip('Driver Pilot01, GP R2: sin dato publicado'),
-        findsOneWidget,
+      expect(find.text('Clasificación'), findsOneWidget);
+      expect(find.text('Carrera'), findsOneWidget);
+      await tester.ensureVisible(find.text('Ver detalles del GP').last);
+      await tester.tap(find.text('Ver detalles del GP').last);
+      await tester.pumpAndSettle();
+      expect(find.text('DETALLES DEL GP SELECCIONADO'), findsOneWidget);
+      expect(find.text('Saudi Arabian Grand Prix'), findsWidgets);
+      await tester.ensureVisible(
+        find.text('Ver calendario de Grandes Premios'),
       );
+      await tester.tap(find.text('Ver calendario de Grandes Premios'));
+      await tester.pumpAndSettle();
+      expect(find.text('GRANDES PREMIOS'), findsOneWidget);
       expect(tester.takeException(), isNull);
     },
   );

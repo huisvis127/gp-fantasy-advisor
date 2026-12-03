@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -6,6 +8,7 @@ import '../domain/models/race.dart';
 import 'fantasy_standings_provider.dart';
 import 'providers.dart';
 import 'selected_gp.dart';
+import 'local_diagnostics.dart';
 
 /// Datos del fin de semana en curso (o del finde de un GP pasado) desde
 /// OpenF1, agregados por sesión (docs/plans/PLAN_PREDICCION_SESIONES.md).
@@ -16,6 +19,8 @@ class WeekendData {
     this.sessions = const <String>{},
     this.byDriverId = const {},
     this.insights = const {},
+    this.coverage = const {},
+    this.updatedAt,
     this.error,
   });
 
@@ -27,9 +32,10 @@ class WeekendData {
   final Map<String, Map<String, double>> byDriverId;
 
   final Map<String, DriverWeekendInsight> insights;
+  final Map<String, WeekendSessionCoverage> coverage;
+  final DateTime? updatedAt;
 
-  /// Error visible (nunca silencioso); si hay error, sessions queda vacío
-  /// y la predicción sigue en modo pre-finde.
+  /// An unavailable session never invalidates the other usable sessions.
   final String? error;
 
   bool get isEmpty => sessions.isEmpty;
@@ -45,6 +51,81 @@ class WeekendData {
         .toList();
     return 'CON ${present.join('+')}';
   }
+}
+
+class WeekendSessionCoverage {
+  const WeekendSessionCoverage({
+    required this.sessionId,
+    required this.expectedDrivers,
+    required this.mappedDrivers,
+    required this.source,
+    this.retained = false,
+    this.updatedAt,
+  });
+  final int sessionId;
+  final int expectedDrivers;
+  final int mappedDrivers;
+
+  /// laps, session_result, or unavailable.
+  final String source;
+  final bool retained;
+  final DateTime? updatedAt;
+}
+
+final _lastWeekendDataProvider = Provider((ref) => <String, WeekendData>{});
+
+/// Keep a whole session together: gaps from different downloads must not be
+/// mixed because each download can have a different fastest reference driver.
+WeekendData retainUnavailableWeekendSessions(
+  WeekendData? previous,
+  WeekendData current,
+) {
+  if (previous == null) return current;
+  final retained = previous.sessions.difference(current.sessions);
+  if (retained.isEmpty) return current;
+  final byDriver = {
+    for (final entry in current.byDriverId.entries) entry.key: {...entry.value},
+  };
+  for (final driver in previous.byDriverId.entries) {
+    for (final value in driver.value.entries) {
+      if (retained.contains(value.key.split(':').last)) {
+        byDriver.putIfAbsent(driver.key, () => <String, double>{})[value.key] =
+            value.value;
+      }
+    }
+  }
+  final coverage = {...current.coverage};
+  for (final key in retained) {
+    final old = previous.coverage[key];
+    if (old != null) {
+      coverage[key] = WeekendSessionCoverage(
+        sessionId: old.sessionId,
+        expectedDrivers: old.expectedDrivers,
+        mappedDrivers: old.mappedDrivers,
+        source: old.source,
+        updatedAt: old.updatedAt,
+        retained: true,
+      );
+    }
+  }
+  return WeekendData(
+    sessions: {...current.sessions, ...retained},
+    byDriverId: byDriver,
+    coverage: coverage,
+    updatedAt: current.updatedAt,
+    insights: {...previous.insights, ...current.insights},
+    error: [
+      if (current.error != null) current.error!,
+      'Se conservan ${retained.map((key) => key.toUpperCase()).join(', ')} de la última descarga válida.',
+    ].join(' '),
+  );
+}
+
+/// Shared by manual refresh controls; invalidating only the provider leaves
+/// the HTTP client's cached partial response intact.
+void refreshWeekendData(WidgetRef ref) {
+  ref.read(openF1ApiProvider).clearCache();
+  ref.invalidate(weekendDataProvider);
 }
 
 class DriverWeekendInsight {
@@ -109,20 +190,50 @@ final weekendDataProvider = FutureProvider<WeekendData>((ref) async {
     return const WeekendData();
   }
 
+  // La respuesta puede llegar antes de que termine una sesión o antes de que
+  // OpenF1 publique sus vueltas. No conservarla durante todo el fin de semana.
+  if (now.isBefore(race.date.add(const Duration(hours: 4)))) {
+    final retry = Timer(const Duration(minutes: 5), ref.invalidateSelf);
+    ref.onDispose(retry.cancel);
+  }
+
   final api = ref.watch(openF1ApiProvider);
+  final cache = ref.watch(_lastWeekendDataProvider);
+  final cacheKey = '${race.season}:${race.round}';
   try {
     final catalog = await ref.watch(fantasyAssetNameProvider.future);
-    return await loadWeekendData(
+    final downloaded = await loadWeekendData(
       api: api,
       race: race,
       now: now,
       catalog: catalog,
     );
+    final data = retainUnavailableWeekendSessions(cache[cacheKey], downloaded);
+    if (!data.isEmpty) {
+      cache[cacheKey] = data;
+      if (cache.length > 8) cache.remove(cache.keys.first);
+    }
+    unawaited(
+      ref
+          .read(localDiagnosticsProvider)
+          .recordDataStatus('openf1', {
+            'season': race.season,
+            'round': race.round,
+            'sessions': data.sessions.length,
+            'drivers': data.byDriverId.length,
+            'partial': data.error == null ? 0 : 1,
+          })
+          .catchError((Object _) {}),
+    );
+    return data;
   } catch (e) {
-    return WeekendData(
-      error:
-          'OpenF1 no pudo preparar la predicción para ${race.raceName}: '
-          '${_describeOpenF1Error(e)}. Predicción en modo pre-finde.',
+    return retainUnavailableWeekendSessions(
+      cache[cacheKey],
+      WeekendData(
+        error:
+            'OpenF1 no pudo preparar la predicción para ${race.raceName}: '
+            '${_describeOpenF1Error(e)}. Predicción en modo pre-finde.',
+      ),
     );
   }
 });
@@ -163,7 +274,8 @@ Future<WeekendData> loadWeekendData({
     if (start == null || end == null) continue;
     if (start.isBefore(windowStart) || start.isAfter(race.date)) continue;
     if (end.isAfter(now)) continue; // aún no terminada
-    completed[key] = (s['session_key'] as num).toInt();
+    final sessionId = int.tryParse('${s['session_key']}');
+    if (sessionId != null) completed[key] = sessionId;
   }
   if (completed.isEmpty) return const WeekendData();
 
@@ -173,31 +285,34 @@ Future<WeekendData> loadWeekendData({
       if (e.value.kind == FantasyAssetKind.driver)
         e.key: _normalize(e.value.name),
   };
-  List<Map<String, dynamic>> openF1Drivers = const [];
   final driverLookupErrors = <String>[];
-  for (final session in completed.entries.toList().reversed) {
+  Future<({Map<String, String> ids, int expected})> driversFor(
+    String key,
+    int sessionId,
+  ) async {
+    List<Map<String, dynamic>> openF1Drivers = const [];
     try {
-      openF1Drivers = await api.getSessionDrivers(session.value);
-      if (openF1Drivers.isNotEmpty) break;
+      openF1Drivers = await api.getSessionDrivers(sessionId);
     } catch (error) {
-      // Prueba otra sesión del mismo meeting por si ese key no está publicado.
+      // A practice reserve driver must never be mapped using another session.
       driverLookupErrors.add(
-        '${session.key.toUpperCase()} (${_describeOpenF1Error(error)})',
+        '${key.toUpperCase()} (${_describeOpenF1Error(error)})',
       );
     }
-  }
-  final numberToDriverId = <String, String>{};
-  for (final d in openF1Drivers) {
-    final number = d['driver_number']?.toString();
-    final lastName = _normalize(d['last_name']?.toString() ?? '');
-    final fullName = _normalize(d['full_name']?.toString() ?? '');
-    if (number == null || lastName.isEmpty) continue;
-    for (final entry in driverNames.entries) {
-      if (_matchesDriverName(entry.value, lastName, fullName)) {
-        numberToDriverId[number] = entry.key;
-        break;
+    final numberToDriverId = <String, String>{};
+    for (final d in openF1Drivers) {
+      final number = d['driver_number']?.toString();
+      final lastName = _normalize(d['last_name']?.toString() ?? '');
+      final fullName = _normalize(d['full_name']?.toString() ?? '');
+      if (number == null || lastName.isEmpty) continue;
+      for (final entry in driverNames.entries) {
+        if (_matchesDriverName(entry.value, lastName, fullName)) {
+          numberToDriverId[number] = entry.key;
+          break;
+        }
       }
     }
+    return (ids: numberToDriverId, expected: openF1Drivers.length);
   }
 
   // Descargar vueltas de cada sesión terminada y convertir a gaps %.
@@ -206,16 +321,85 @@ Future<WeekendData> loadWeekendData({
   final withData = <String>{};
   final failedSessions = <String>[];
   final emptySessions = <String>[];
+  final partialSessions = <String>[];
   var hasAggregates = false;
   var hasMappedDrivers = false;
+  final coverage = <String, WeekendSessionCoverage>{};
+  final coverageWarnings = <String>[];
+  var numberToDriverId = <String, String>{};
+
+  Future<bool> useSessionResults(String key, int sessionKey) async {
+    try {
+      final results = await api.getSessionResults(sessionKey);
+      final timed = <String, double>{};
+      for (final row in results) {
+        final number = row['driver_number']?.toString();
+        final duration = row['duration'];
+        if (number != null &&
+            duration is num &&
+            duration.isFinite &&
+            duration > 0) {
+          timed[number] = duration.toDouble();
+        }
+      }
+      if (timed.isEmpty) return false;
+      final best = timed.values.reduce((a, b) => a < b ? a : b);
+      var mapped = false;
+      for (final entry in timed.entries) {
+        final driverId = numberToDriverId[entry.key];
+        if (driverId == null) continue;
+        final values = byDriverId.putIfAbsent(
+          driverId,
+          () => <String, double>{},
+        );
+        values['onelap:$key'] = (entry.value - best) / best * 100;
+        mapped = true;
+      }
+      if (!mapped) return false;
+      hasAggregates = true;
+      hasMappedDrivers = true;
+      withData.add(key);
+      partialSessions.add(key.toUpperCase());
+      final previous = coverage[key]!;
+      coverage[key] = WeekendSessionCoverage(
+        sessionId: sessionKey,
+        expectedDrivers: previous.expectedDrivers > timed.length
+            ? previous.expectedDrivers
+            : timed.length,
+        mappedDrivers: timed.keys.where(numberToDriverId.containsKey).length,
+        source: 'session_result',
+        updatedAt: now,
+      );
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
   for (final entry in completed.entries) {
+    final drivers = await driversFor(entry.key, entry.value);
+    numberToDriverId = drivers.ids;
+    coverage[entry.key] = WeekendSessionCoverage(
+      sessionId: entry.value,
+      expectedDrivers: drivers.expected,
+      mappedDrivers: 0,
+      source: 'unavailable',
+      updatedAt: now,
+    );
+    if (drivers.ids.length < drivers.expected) {
+      coverageWarnings.add(
+        '${entry.key.toUpperCase()}: ${drivers.ids.length}/${drivers.expected} pilotos asociados al catálogo',
+      );
+    }
     List<Map<String, dynamic>> laps;
     try {
       laps = await api.getLaps(entry.value);
     } catch (error) {
       // Una respuesta ausente para FP2/FP3 no invalida vueltas ya recibidas
       // en FP1. Se conserva la etapa parcial y se indica el dato faltante.
-      failedSessions.add(_sessionFailureLabel(entry.key, error));
+      if (!await useSessionResults(entry.key, entry.value)) {
+        failedSessions.add(_sessionFailureLabel(entry.key, error));
+      }
       continue;
     }
     final aggregates = api.aggregateStints(
@@ -225,7 +409,9 @@ Future<WeekendData> loadWeekendData({
       sessionKey: entry.key,
     );
     if (aggregates.isEmpty) {
-      emptySessions.add(entry.key.toUpperCase());
+      if (!await useSessionResults(entry.key, entry.value)) {
+        emptySessions.add(entry.key.toUpperCase());
+      }
       continue;
     }
     hasAggregates = true;
@@ -259,21 +445,56 @@ Future<WeekendData> loadWeekendData({
     });
     if (aggregates.keys.any(numberToDriverId.containsKey)) {
       withData.add(entry.key);
+      final mapped = aggregates.keys.where(numberToDriverId.containsKey).length;
+      coverage[entry.key] = WeekendSessionCoverage(
+        sessionId: entry.value,
+        expectedDrivers: drivers.expected > aggregates.length
+            ? drivers.expected
+            : aggregates.length,
+        mappedDrivers: mapped,
+        source: 'laps',
+        updatedAt: now,
+      );
+      if (mapped < drivers.ids.length) {
+        coverageWarnings.add(
+          '${entry.key.toUpperCase()}: vueltas disponibles de $mapped/${drivers.ids.length} pilotos del catálogo',
+        );
+      }
+      final unmatched = aggregates.keys
+          .where((number) => !numberToDriverId.containsKey(number))
+          .length;
+      if (unmatched > 0) {
+        coverageWarnings.add(
+          '${entry.key.toUpperCase()}: $unmatched pilotos con vueltas sin correspondencia en el catálogo',
+        );
+      }
     }
   }
 
   return WeekendData(
     sessions: withData,
     byDriverId: byDriverId,
+    coverage: coverage,
+    updatedAt: now,
     error: hasAggregates && !hasMappedDrivers
         ? 'OpenF1 no pudo asociar las vueltas de ${race.raceName} '
               'a los pilotos del catálogo'
               '${driverLookupErrors.isEmpty ? '.' : ': ${driverLookupErrors.join(', ')}.'}'
-        : (failedSessions.isEmpty && emptySessions.isEmpty
+        : (failedSessions.isEmpty &&
+                  emptySessions.isEmpty &&
+                  partialSessions.isEmpty &&
+                  coverageWarnings.isEmpty
               ? null
-              : 'OpenF1 no devolvió datos de '
-                    '${[...failedSessions, ...emptySessions].join(', ')} '
-                    'para ${race.raceName}; se usan las sesiones disponibles.'),
+              : [
+                  if (failedSessions.isNotEmpty || emptySessions.isNotEmpty)
+                    'OpenF1 no devolvió datos de '
+                        '${[...failedSessions, ...emptySessions].join(', ')} '
+                        'para ${race.raceName}; se usan las sesiones disponibles.',
+                  if (partialSessions.isNotEmpty)
+                    '${partialSessions.join(', ')}: se usa la mejor vuelta publicada; '
+                        'las vueltas detalladas y el ritmo de tandas aún no están disponibles.',
+                  ...coverageWarnings,
+                ].join(' ')),
     insights: {
       for (final entry in insightBuilders.entries)
         entry.key: entry.value.build(),

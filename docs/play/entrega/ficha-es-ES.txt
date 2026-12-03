@@ -1,0 +1,25 @@
+NOMBRE
+Polewise car
+
+DESCRIPCIÓN BREVE
+Planifica tu equipo de Fantasy con estadísticas, calendario y análisis.
+
+DESCRIPCIÓN COMPLETA
+Sigue la temporada y prepara tu estrategia de Fantasy con Polewise car.
+
+Consulta los puntos del campeonato de pilotos y constructores en su sección dedicada. Revisa la lista de grandes premios con sus nombres y fechas, y despliega los horarios de cada evento.
+
+Conecta tu cuenta de Formula1.com para importar tu equipo y consultar las ligas accesibles desde el servicio oficial. Revisa clasificaciones, alineaciones y puntos disponibles. Si una captura queda incompleta, la app conserva la captura anterior e indica qué datos faltan.
+
+Consulta los puntos del último gran premio completado hasta dos días antes de la siguiente clasificación principal. Compara opciones con las herramientas de análisis, equipo ideal y planificación.
+
+Guarda equipos, historial y preferencias en tu dispositivo y configura recordatorios locales. Las predicciones son estimaciones y no garantizan resultados.
+
+Puedes usar las pantallas deportivas públicas sin conectar una cuenta de Fantasy. Las funciones de equipo y liga requieren acceso a Formula1.com y dependen de la disponibilidad de ese servicio.
+
+Las estadísticas de uso y los informes de fallos son opcionales y se activan por separado en Ajustes. También puedes guardar un diagnóstico local y copiarlo para consultar un problema.
+
+Polewise car es una aplicación independiente y no oficial. No está afiliada, patrocinada ni aprobada por Formula 1, la FIA ni los equipos. Formula 1 y las marcas relacionadas pertenecen a sus titulares. La conexión a Fantasy está sujeta a las condiciones y disponibilidad de Formula1.com.
+
+CORREO DE CONTACTO
+mayorprietoarenal@gmail.com

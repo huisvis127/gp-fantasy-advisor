@@ -3,6 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/app_providers.dart';
 import '../../core/local_diagnostics.dart';
+import '../../core/league_team_details_provider.dart';
+import '../../core/league_current_board_provider.dart';
+import '../../core/usage_telemetry.dart';
 import '../../core/fantasy_navigation.dart';
 import '../../core/app_locale.dart';
 import '../../core/theme.dart';
@@ -10,6 +13,7 @@ import '../widgets/ref_widgets.dart';
 import '../widgets/lazy_tab_stack.dart';
 import 'home/home_screen.dart';
 import 'circuit/circuit_screen.dart';
+import 'championship/championship_screen.dart';
 import 'fantasy/fantasy_screen.dart';
 import 'league/league_screen.dart';
 import 'predictions/predictions_screen.dart';
@@ -33,6 +37,9 @@ class _RootShellState extends ConsumerState<RootShell>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) ref.read(usageTelemetryProvider).recordScreen('summary');
+    });
   }
 
   @override
@@ -45,11 +52,16 @@ class _RootShellState extends ConsumerState<RootShell>
   void didChangeAppLifecycleState(AppLifecycleState state) {
     final diagnostics = ref.read(localDiagnosticsProvider);
     if (state == AppLifecycleState.resumed) {
+      ref.invalidate(leaguePointsNowProvider);
+      ref.invalidate(weekendDataProvider);
+      ref.invalidate(leagueCurrentBoardProvider);
+      ref.invalidate(leagueWeekendAssetsProvider);
+      ref.invalidate(liveFantasyProvider);
       diagnostics.resumeLastTab();
       final last = ref.read(syncControllerProvider).lastSync;
       if (last == null ||
           DateTime.now().difference(last) > const Duration(minutes: 1)) {
-        ref.read(syncControllerProvider.notifier).syncNow();
+        ref.read(syncControllerProvider.notifier).syncNow(forceCurrent: false);
       }
     } else if (state == AppLifecycleState.inactive ||
         state == AppLifecycleState.paused ||
@@ -76,6 +88,7 @@ class _RootShellState extends ConsumerState<RootShell>
     ('fantasy', Icons.auto_awesome_rounded),
     ('circuit', Icons.route_rounded),
     ('league', Icons.emoji_events_rounded),
+    ('championship', Icons.leaderboard_rounded),
   ];
 
   static const _screens = [
@@ -84,6 +97,7 @@ class _RootShellState extends ConsumerState<RootShell>
     FantasyScreen(),
     CircuitScreen(),
     LeagueScreen(),
+    ChampionshipScreen(),
   ];
 
   @override
@@ -236,13 +250,21 @@ class _RootShellState extends ConsumerState<RootShell>
                                     : AppColors.textTertiary,
                               ),
                               const SizedBox(height: 3),
-                              Text(
-                                strings.t(_tabs[i].$1),
-                                style: AppText.mono(
-                                  11,
-                                  color: i == _index
-                                      ? AppColors.ink
-                                      : AppColors.textTertiary,
+                              FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: Text(
+                                  _tabs[i].$1 == 'circuit'
+                                      ? strings
+                                            .t(_tabs[i].$1)
+                                            .replaceFirst(' ', '\n')
+                                      : strings.t(_tabs[i].$1),
+                                  textAlign: TextAlign.center,
+                                  style: AppText.mono(
+                                    9,
+                                    color: i == _index
+                                        ? AppColors.ink
+                                        : AppColors.textTertiary,
+                                  ),
                                 ),
                               ),
                             ],

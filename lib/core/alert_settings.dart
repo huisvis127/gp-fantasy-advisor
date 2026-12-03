@@ -84,7 +84,7 @@ class AlertSettingsNotifier extends AsyncNotifier<AlertPreferences> {
   @override
   Future<AlertPreferences> build() async {
     final prefs = await SharedPreferences.getInstance();
-    final config = AlertPreferences(
+    var config = AlertPreferences(
       enabled: prefs.getBool(_enabledKey) ?? false,
       mode: ReminderMode.values.firstWhere(
         (mode) => mode.name == prefs.getString(_modeKey),
@@ -96,7 +96,14 @@ class AlertSettingsNotifier extends AsyncNotifier<AlertPreferences> {
       hour: prefs.getInt(_hourKey) ?? 9,
       minute: prefs.getInt(_minuteKey) ?? 0,
     );
-    if (config.enabled) await _scheduleCurrentDeadline(config);
+    if (config.enabled) {
+      if (ref.read(alertServiceProvider).canScheduleDeadlineAlerts) {
+        await _scheduleCurrentDeadline(config);
+      } else {
+        config = config.copyWith(enabled: false);
+        await prefs.setBool(_enabledKey, false);
+      }
+    }
     return config;
   }
 

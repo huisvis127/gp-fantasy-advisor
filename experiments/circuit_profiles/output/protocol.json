@@ -1,0 +1,2478 @@
+{
+  "created_for": "2026-10-14",
+  "fit_year": 2023,
+  "selection_year": 2024,
+  "evaluation_year": 2025,
+  "final_fit_years": [
+    2023,
+    2024
+  ],
+  "selection_objective": "mean Spearman + 0.25 * mean top5 overlap",
+  "families": {
+    "urbano": [
+      "baku",
+      "jeddah",
+      "marina_bay",
+      "miami",
+      "monaco",
+      "vegas"
+    ],
+    "rapido": [
+      "monza",
+      "red_bull_ring",
+      "silverstone",
+      "spa",
+      "suzuka"
+    ],
+    "traccion": [
+      "bahrain",
+      "hungaroring",
+      "yas_marina",
+      "zandvoort"
+    ]
+  },
+  "default_family": "mixto",
+  "regularization_strength": 8,
+  "candidate_grid": {
+    "preweekend": [
+      {
+        "race_scale": 1.0,
+        "qualifying_scale": 1.0,
+        "affinity_scale": 1.0,
+        "pace_blend": 0.5,
+        "session_policy": "actual"
+      },
+      {
+        "race_scale": 0.85,
+        "qualifying_scale": 0.85,
+        "affinity_scale": 1,
+        "pace_blend": 0.5,
+        "session_policy": "actual"
+      },
+      {
+        "race_scale": 0.85,
+        "qualifying_scale": 0.85,
+        "affinity_scale": 2,
+        "pace_blend": 0.5,
+        "session_policy": "actual"
+      },
+      {
+        "race_scale": 0.85,
+        "qualifying_scale": 1,
+        "affinity_scale": 1,
+        "pace_blend": 0.5,
+        "session_policy": "actual"
+      },
+      {
+        "race_scale": 0.85,
+        "qualifying_scale": 1,
+        "affinity_scale": 2,
+        "pace_blend": 0.5,
+        "session_policy": "actual"
+      },
+      {
+        "race_scale": 0.85,
+        "qualifying_scale": 1.15,
+        "affinity_scale": 1,
+        "pace_blend": 0.5,
+        "session_policy": "actual"
+      },
+      {
+        "race_scale": 0.85,
+        "qualifying_scale": 1.15,
+        "affinity_scale": 2,
+        "pace_blend": 0.5,
+        "session_policy": "actual"
+      },
+      {
+        "race_scale": 1,
+        "qualifying_scale": 0.85,
+        "affinity_scale": 1,
+        "pace_blend": 0.5,
+        "session_policy": "actual"
+      },
+      {
+        "race_scale": 1,
+        "qualifying_scale": 0.85,
+        "affinity_scale": 2,
+        "pace_blend": 0.5,
+        "session_policy": "actual"
+      },
+      {
+        "race_scale": 1,
+        "qualifying_scale": 1,
+        "affinity_scale": 2,
+        "pace_blend": 0.5,
+        "session_policy": "actual"
+      },
+      {
+        "race_scale": 1,
+        "qualifying_scale": 1.15,
+        "affinity_scale": 1,
+        "pace_blend": 0.5,
+        "session_policy": "actual"
+      },
+      {
+        "race_scale": 1,
+        "qualifying_scale": 1.15,
+        "affinity_scale": 2,
+        "pace_blend": 0.5,
+        "session_policy": "actual"
+      },
+      {
+        "race_scale": 1.15,
+        "qualifying_scale": 0.85,
+        "affinity_scale": 1,
+        "pace_blend": 0.5,
+        "session_policy": "actual"
+      },
+      {
+        "race_scale": 1.15,
+        "qualifying_scale": 0.85,
+        "affinity_scale": 2,
+        "pace_blend": 0.5,
+        "session_policy": "actual"
+      },
+      {
+        "race_scale": 1.15,
+        "qualifying_scale": 1,
+        "affinity_scale": 1,
+        "pace_blend": 0.5,
+        "session_policy": "actual"
+      },
+      {
+        "race_scale": 1.15,
+        "qualifying_scale": 1,
+        "affinity_scale": 2,
+        "pace_blend": 0.5,
+        "session_policy": "actual"
+      },
+      {
+        "race_scale": 1.15,
+        "qualifying_scale": 1.15,
+        "affinity_scale": 1,
+        "pace_blend": 0.5,
+        "session_policy": "actual"
+      },
+      {
+        "race_scale": 1.15,
+        "qualifying_scale": 1.15,
+        "affinity_scale": 2,
+        "pace_blend": 0.5,
+        "session_policy": "actual"
+      }
+    ],
+    "fp2": [
+      {
+        "race_scale": 1.0,
+        "qualifying_scale": 1.0,
+        "affinity_scale": 1.0,
+        "pace_blend": 0.5,
+        "session_policy": "actual"
+      },
+      {
+        "race_scale": 0.85,
+        "qualifying_scale": 0.85,
+        "affinity_scale": 1,
+        "pace_blend": 0.35,
+        "session_policy": "actual"
+      },
+      {
+        "race_scale": 0.85,
+        "qualifying_scale": 0.85,
+        "affinity_scale": 1,
+        "pace_blend": 0.35,
+        "session_policy": "equal"
+      },
+      {
+        "race_scale": 0.85,
+        "qualifying_scale": 0.85,
+        "affinity_scale": 1,
+        "pace_blend": 0.35,
+        "session_policy": "last"
+      },
+      {
+        "race_scale": 0.85,
+        "qualifying_scale": 0.85,
+        "affinity_scale": 1,
+        "pace_blend": 0.5,
+        "session_policy": "actual"
+      },
+      {
+        "race_scale": 0.85,
+        "qualifying_scale": 0.85,
+        "affinity_scale": 1,
+        "pace_blend": 0.5,
+        "session_policy": "equal"
+      },
+      {
+        "race_scale": 0.85,
+        "qualifying_scale": 0.85,
+        "affinity_scale": 1,
+        "pace_blend": 0.5,
+        "session_policy": "last"
+      },
+      {
+        "race_scale": 0.85,
+        "qualifying_scale": 0.85,
+        "affinity_scale": 1,
+        "pace_blend": 0.65,
+        "session_policy": "actual"
+      },
+      {
+        "race_scale": 0.85,
+        "qualifying_scale": 0.85,
+        "affinity_scale": 1,
+        "pace_blend": 0.65,
+        "session_policy": "equal"
+      },
+      {
+        "race_scale": 0.85,
+        "qualifying_scale": 0.85,
+        "affinity_scale": 1,
+        "pace_blend": 0.65,
+        "session_policy": "last"
+      },
+      {
+        "race_scale": 0.85,
+        "qualifying_scale": 0.85,
+        "affinity_scale": 2,
+        "pace_blend": 0.35,
+        "session_policy": "actual"
+      },
+      {
+        "race_scale": 0.85,
+        "qualifying_scale": 0.85,
+        "affinity_scale": 2,
+        "pace_blend": 0.35,
+        "session_policy": "equal"
+      },
+      {
+        "race_scale": 0.85,
+        "qualifying_scale": 0.85,
+        "affinity_scale": 2,
+        "pace_blend": 0.35,
+        "session_policy": "last"
+      },
+      {
+        "race_scale": 0.85,
+        "qualifying_scale": 0.85,
+        "affinity_scale": 2,
+        "pace_blend": 0.5,
+        "session_policy": "actual"
+      },
+      {
+        "race_scale": 0.85,
+        "qualifying_scale": 0.85,
+        "affinity_scale": 2,
+        "pace_blend": 0.5,
+        "session_policy": "equal"
+      },
+      {
+        "race_scale": 0.85,
+        "qualifying_scale": 0.85,
+        "affinity_scale": 2,
+        "pace_blend": 0.5,
+        "session_policy": "last"
+      },
+      {
+        "race_scale": 0.85,
+        "qualifying_scale": 0.85,
+        "affinity_scale": 2,
+        "pace_blend": 0.65,
+        "session_policy": "actual"
+      },
+      {
+        "race_scale": 0.85,
+        "qualifying_scale": 0.85,
+        "affinity_scale": 2,
+        "pace_blend": 0.65,
+        "session_policy": "equal"
+      },
+      {
+        "race_scale": 0.85,
+        "qualifying_scale": 0.85,
+        "affinity_scale": 2,
+        "pace_blend": 0.65,
+        "session_policy": "last"
+      },
+      {
+        "race_scale": 0.85,
+        "qualifying_scale": 1,
+        "affinity_scale": 1,
+        "pace_blend": 0.35,
+        "session_policy": "actual"
+      },
+      {
+        "race_scale": 0.85,
+        "qualifying_scale": 1,
+        "affinity_scale": 1,
+        "pace_blend": 0.35,
+        "session_policy": "equal"
+      },
+      {
+        "race_scale": 0.85,
+        "qualifying_scale": 1,
+        "affinity_scale": 1,
+        "pace_blend": 0.35,
+        "session_policy": "last"
+      },
+      {
+        "race_scale": 0.85,
+        "qualifying_scale": 1,
+        "affinity_scale": 1,
+        "pace_blend": 0.5,
+        "session_policy": "actual"
+      },
+      {
+        "race_scale": 0.85,
+        "qualifying_scale": 1,
+        "affinity_scale": 1,
+        "pace_blend": 0.5,
+        "session_policy": "equal"
+      },
+      {
+        "race_scale": 0.85,
+        "qualifying_scale": 1,
+        "affinity_scale": 1,
+        "pace_blend": 0.5,
+        "session_policy": "last"
+      },
+      {
+        "race_scale": 0.85,
+        "qualifying_scale": 1,
+        "affinity_scale": 1,
+        "pace_blend": 0.65,
+        "session_policy": "actual"
+      },
+      {
+        "race_scale": 0.85,
+        "qualifying_scale": 1,
+        "affinity_scale": 1,
+        "pace_blend": 0.65,
+        "session_policy": "equal"
+      },
+      {
+        "race_scale": 0.85,
+        "qualifying_scale": 1,
+        "affinity_scale": 1,
+        "pace_blend": 0.65,
+        "session_policy": "last"
+      },
+      {
+        "race_scale": 0.85,
+        "qualifying_scale": 1,
+        "affinity_scale": 2,
+        "pace_blend": 0.35,
+        "session_policy": "actual"
+      },
+      {
+        "race_scale": 0.85,
+        "qualifying_scale": 1,
+        "affinity_scale": 2,
+        "pace_blend": 0.35,
+        "session_policy": "equal"
+      },
+      {
+        "race_scale": 0.85,
+        "qualifying_scale": 1,
+        "affinity_scale": 2,
+        "pace_blend": 0.35,
+        "session_policy": "last"
+      },
+      {
+        "race_scale": 0.85,
+        "qualifying_scale": 1,
+        "affinity_scale": 2,
+        "pace_blend": 0.5,
+        "session_policy": "actual"
+      },
+      {
+        "race_scale": 0.85,
+        "qualifying_scale": 1,
+        "affinity_scale": 2,
+        "pace_blend": 0.5,
+        "session_policy": "equal"
+      },
+      {
+        "race_scale": 0.85,
+        "qualifying_scale": 1,
+        "affinity_scale": 2,
+        "pace_blend": 0.5,
+        "session_policy": "last"
+      },
+      {
+        "race_scale": 0.85,
+        "qualifying_scale": 1,
+        "affinity_scale": 2,
+        "pace_blend": 0.65,
+        "session_policy": "actual"
+      },
+      {
+        "race_scale": 0.85,
+        "qualifying_scale": 1,
+        "affinity_scale": 2,
+        "pace_blend": 0.65,
+        "session_policy": "equal"
+      },
+      {
+        "race_scale": 0.85,
+        "qualifying_scale": 1,
+        "affinity_scale": 2,
+        "pace_blend": 0.65,
+        "session_policy": "last"
+      },
+      {
+        "race_scale": 0.85,
+        "qualifying_scale": 1.15,
+        "affinity_scale": 1,
+        "pace_blend": 0.35,
+        "session_policy": "actual"
+      },
+      {
+        "race_scale": 0.85,
+        "qualifying_scale": 1.15,
+        "affinity_scale": 1,
+        "pace_blend": 0.35,
+        "session_policy": "equal"
+      },
+      {
+        "race_scale": 0.85,
+        "qualifying_scale": 1.15,
+        "affinity_scale": 1,
+        "pace_blend": 0.35,
+        "session_policy": "last"
+      },
+      {
+        "race_scale": 0.85,
+        "qualifying_scale": 1.15,
+        "affinity_scale": 1,
+        "pace_blend": 0.5,
+        "session_policy": "actual"
+      },
+      {
+        "race_scale": 0.85,
+        "qualifying_scale": 1.15,
+        "affinity_scale": 1,
+        "pace_blend": 0.5,
+        "session_policy": "equal"
+      },
+      {
+        "race_scale": 0.85,
+        "qualifying_scale": 1.15,
+        "affinity_scale": 1,
+        "pace_blend": 0.5,
+        "session_policy": "last"
+      },
+      {
+        "race_scale": 0.85,
+        "qualifying_scale": 1.15,
+        "affinity_scale": 1,
+        "pace_blend": 0.65,
+        "session_policy": "actual"
+      },
+      {
+        "race_scale": 0.85,
+        "qualifying_scale": 1.15,
+        "affinity_scale": 1,
+        "pace_blend": 0.65,
+        "session_policy": "equal"
+      },
+      {
+        "race_scale": 0.85,
+        "qualifying_scale": 1.15,
+        "affinity_scale": 1,
+        "pace_blend": 0.65,
+        "session_policy": "last"
+      },
+      {
+        "race_scale": 0.85,
+        "qualifying_scale": 1.15,
+        "affinity_scale": 2,
+        "pace_blend": 0.35,
+        "session_policy": "actual"
+      },
+      {
+        "race_scale": 0.85,
+        "qualifying_scale": 1.15,
+        "affinity_scale": 2,
+        "pace_blend": 0.35,
+        "session_policy": "equal"
+      },
+      {
+        "race_scale": 0.85,
+        "qualifying_scale": 1.15,
+        "affinity_scale": 2,
+        "pace_blend": 0.35,
+        "session_policy": "last"
+      },
+      {
+        "race_scale": 0.85,
+        "qualifying_scale": 1.15,
+        "affinity_scale": 2,
+        "pace_blend": 0.5,
+        "session_policy": "actual"
+      },
+      {
+        "race_scale": 0.85,
+        "qualifying_scale": 1.15,
+        "affinity_scale": 2,
+        "pace_blend": 0.5,
+        "session_policy": "equal"
+      },
+      {
+        "race_scale": 0.85,
+        "qualifying_scale": 1.15,
+        "affinity_scale": 2,
+        "pace_blend": 0.5,
+        "session_policy": "last"
+      },
+      {
+        "race_scale": 0.85,
+        "qualifying_scale": 1.15,
+        "affinity_scale": 2,
+        "pace_blend": 0.65,
+        "session_policy": "actual"
+      },
+      {
+        "race_scale": 0.85,
+        "qualifying_scale": 1.15,
+        "affinity_scale": 2,
+        "pace_blend": 0.65,
+        "session_policy": "equal"
+      },
+      {
+        "race_scale": 0.85,
+        "qualifying_scale": 1.15,
+        "affinity_scale": 2,
+        "pace_blend": 0.65,
+        "session_policy": "last"
+      },
+      {
+        "race_scale": 1,
+        "qualifying_scale": 0.85,
+        "affinity_scale": 1,
+        "pace_blend": 0.35,
+        "session_policy": "actual"
+      },
+      {
+        "race_scale": 1,
+        "qualifying_scale": 0.85,
+        "affinity_scale": 1,
+        "pace_blend": 0.35,
+        "session_policy": "equal"
+      },
+      {
+        "race_scale": 1,
+        "qualifying_scale": 0.85,
+        "affinity_scale": 1,
+        "pace_blend": 0.35,
+        "session_policy": "last"
+      },
+      {
+        "race_scale": 1,
+        "qualifying_scale": 0.85,
+        "affinity_scale": 1,
+        "pace_blend": 0.5,
+        "session_policy": "actual"
+      },
+      {
+        "race_scale": 1,
+        "qualifying_scale": 0.85,
+        "affinity_scale": 1,
+        "pace_blend": 0.5,
+        "session_policy": "equal"
+      },
+      {
+        "race_scale": 1,
+        "qualifying_scale": 0.85,
+        "affinity_scale": 1,
+        "pace_blend": 0.5,
+        "session_policy": "last"
+      },
+      {
+        "race_scale": 1,
+        "qualifying_scale": 0.85,
+        "affinity_scale": 1,
+        "pace_blend": 0.65,
+        "session_policy": "actual"
+      },
+      {
+        "race_scale": 1,
+        "qualifying_scale": 0.85,
+        "affinity_scale": 1,
+        "pace_blend": 0.65,
+        "session_policy": "equal"
+      },
+      {
+        "race_scale": 1,
+        "qualifying_scale": 0.85,
+        "affinity_scale": 1,
+        "pace_blend": 0.65,
+        "session_policy": "last"
+      },
+      {
+        "race_scale": 1,
+        "qualifying_scale": 0.85,
+        "affinity_scale": 2,
+        "pace_blend": 0.35,
+        "session_policy": "actual"
+      },
+      {
+        "race_scale": 1,
+        "qualifying_scale": 0.85,
+        "affinity_scale": 2,
+        "pace_blend": 0.35,
+        "session_policy": "equal"
+      },
+      {
+        "race_scale": 1,
+        "qualifying_scale": 0.85,
+        "affinity_scale": 2,
+        "pace_blend": 0.35,
+        "session_policy": "last"
+      },
+      {
+        "race_scale": 1,
+        "qualifying_scale": 0.85,
+        "affinity_scale": 2,
+        "pace_blend": 0.5,
+        "session_policy": "actual"
+      },
+      {
+        "race_scale": 1,
+        "qualifying_scale": 0.85,
+        "affinity_scale": 2,
+        "pace_blend": 0.5,
+        "session_policy": "equal"
+      },
+      {
+        "race_scale": 1,
+        "qualifying_scale": 0.85,
+        "affinity_scale": 2,
+        "pace_blend": 0.5,
+        "session_policy": "last"
+      },
+      {
+        "race_scale": 1,
+        "qualifying_scale": 0.85,
+        "affinity_scale": 2,
+        "pace_blend": 0.65,
+        "session_policy": "actual"
+      },
+      {
+        "race_scale": 1,
+        "qualifying_scale": 0.85,
+        "affinity_scale": 2,
+        "pace_blend": 0.65,
+        "session_policy": "equal"
+      },
+      {
+        "race_scale": 1,
+        "qualifying_scale": 0.85,
+        "affinity_scale": 2,
+        "pace_blend": 0.65,
+        "session_policy": "last"
+      },
+      {
+        "race_scale": 1,
+        "qualifying_scale": 1,
+        "affinity_scale": 1,
+        "pace_blend": 0.35,
+        "session_policy": "actual"
+      },
+      {
+        "race_scale": 1,
+        "qualifying_scale": 1,
+        "affinity_scale": 1,
+        "pace_blend": 0.35,
+        "session_policy": "equal"
+      },
+      {
+        "race_scale": 1,
+        "qualifying_scale": 1,
+        "affinity_scale": 1,
+        "pace_blend": 0.35,
+        "session_policy": "last"
+      },
+      {
+        "race_scale": 1,
+        "qualifying_scale": 1,
+        "affinity_scale": 1,
+        "pace_blend": 0.5,
+        "session_policy": "equal"
+      },
+      {
+        "race_scale": 1,
+        "qualifying_scale": 1,
+        "affinity_scale": 1,
+        "pace_blend": 0.5,
+        "session_policy": "last"
+      },
+      {
+        "race_scale": 1,
+        "qualifying_scale": 1,
+        "affinity_scale": 1,
+        "pace_blend": 0.65,
+        "session_policy": "actual"
+      },
+      {
+        "race_scale": 1,
+        "qualifying_scale": 1,
+        "affinity_scale": 1,
+        "pace_blend": 0.65,
+        "session_policy": "equal"
+      },
+      {
+        "race_scale": 1,
+        "qualifying_scale": 1,
+        "affinity_scale": 1,
+        "pace_blend": 0.65,
+        "session_policy": "last"
+      },
+      {
+        "race_scale": 1,
+        "qualifying_scale": 1,
+        "affinity_scale": 2,
+        "pace_blend": 0.35,
+        "session_policy": "actual"
+      },
+      {
+        "race_scale": 1,
+        "qualifying_scale": 1,
+        "affinity_scale": 2,
+        "pace_blend": 0.35,
+        "session_policy": "equal"
+      },
+      {
+        "race_scale": 1,
+        "qualifying_scale": 1,
+        "affinity_scale": 2,
+        "pace_blend": 0.35,
+        "session_policy": "last"
+      },
+      {
+        "race_scale": 1,
+        "qualifying_scale": 1,
+        "affinity_scale": 2,
+        "pace_blend": 0.5,
+        "session_policy": "actual"
+      },
+      {
+        "race_scale": 1,
+        "qualifying_scale": 1,
+        "affinity_scale": 2,
+        "pace_blend": 0.5,
+        "session_policy": "equal"
+      },
+      {
+        "race_scale": 1,
+        "qualifying_scale": 1,
+        "affinity_scale": 2,
+        "pace_blend": 0.5,
+        "session_policy": "last"
+      },
+      {
+        "race_scale": 1,
+        "qualifying_scale": 1,
+        "affinity_scale": 2,
+        "pace_blend": 0.65,
+        "session_policy": "actual"
+      },
+      {
+        "race_scale": 1,
+        "qualifying_scale": 1,
+        "affinity_scale": 2,
+        "pace_blend": 0.65,
+        "session_policy": "equal"
+      },
+      {
+        "race_scale": 1,
+        "qualifying_scale": 1,
+        "affinity_scale": 2,
+        "pace_blend": 0.65,
+        "session_policy": "last"
+      },
+      {
+        "race_scale": 1,
+        "qualifying_scale": 1.15,
+        "affinity_scale": 1,
+        "pace_blend": 0.35,
+        "session_policy": "actual"
+      },
+      {
+        "race_scale": 1,
+        "qualifying_scale": 1.15,
+        "affinity_scale": 1,
+        "pace_blend": 0.35,
+        "session_policy": "equal"
+      },
+      {
+        "race_scale": 1,
+        "qualifying_scale": 1.15,
+        "affinity_scale": 1,
+        "pace_blend": 0.35,
+        "session_policy": "last"
+      },
+      {
+        "race_scale": 1,
+        "qualifying_scale": 1.15,
+        "affinity_scale": 1,
+        "pace_blend": 0.5,
+        "session_policy": "actual"
+      },
+      {
+        "race_scale": 1,
+        "qualifying_scale": 1.15,
+        "affinity_scale": 1,
+        "pace_blend": 0.5,
+        "session_policy": "equal"
+      },
+      {
+        "race_scale": 1,
+        "qualifying_scale": 1.15,
+        "affinity_scale": 1,
+        "pace_blend": 0.5,
+        "session_policy": "last"
+      },
+      {
+        "race_scale": 1,
+        "qualifying_scale": 1.15,
+        "affinity_scale": 1,
+        "pace_blend": 0.65,
+        "session_policy": "actual"
+      },
+      {
+        "race_scale": 1,
+        "qualifying_scale": 1.15,
+        "affinity_scale": 1,
+        "pace_blend": 0.65,
+        "session_policy": "equal"
+      },
+      {
+        "race_scale": 1,
+        "qualifying_scale": 1.15,
+        "affinity_scale": 1,
+        "pace_blend": 0.65,
+        "session_policy": "last"
+      },
+      {
+        "race_scale": 1,
+        "qualifying_scale": 1.15,
+        "affinity_scale": 2,
+        "pace_blend": 0.35,
+        "session_policy": "actual"
+      },
+      {
+        "race_scale": 1,
+        "qualifying_scale": 1.15,
+        "affinity_scale": 2,
+        "pace_blend": 0.35,
+        "session_policy": "equal"
+      },
+      {
+        "race_scale": 1,
+        "qualifying_scale": 1.15,
+        "affinity_scale": 2,
+        "pace_blend": 0.35,
+        "session_policy": "last"
+      },
+      {
+        "race_scale": 1,
+        "qualifying_scale": 1.15,
+        "affinity_scale": 2,
+        "pace_blend": 0.5,
+        "session_policy": "actual"
+      },
+      {
+        "race_scale": 1,
+        "qualifying_scale": 1.15,
+        "affinity_scale": 2,
+        "pace_blend": 0.5,
+        "session_policy": "equal"
+      },
+      {
+        "race_scale": 1,
+        "qualifying_scale": 1.15,
+        "affinity_scale": 2,
+        "pace_blend": 0.5,
+        "session_policy": "last"
+      },
+      {
+        "race_scale": 1,
+        "qualifying_scale": 1.15,
+        "affinity_scale": 2,
+        "pace_blend": 0.65,
+        "session_policy": "actual"
+      },
+      {
+        "race_scale": 1,
+        "qualifying_scale": 1.15,
+        "affinity_scale": 2,
+        "pace_blend": 0.65,
+        "session_policy": "equal"
+      },
+      {
+        "race_scale": 1,
+        "qualifying_scale": 1.15,
+        "affinity_scale": 2,
+        "pace_blend": 0.65,
+        "session_policy": "last"
+      },
+      {
+        "race_scale": 1.15,
+        "qualifying_scale": 0.85,
+        "affinity_scale": 1,
+        "pace_blend": 0.35,
+        "session_policy": "actual"
+      },
+      {
+        "race_scale": 1.15,
+        "qualifying_scale": 0.85,
+        "affinity_scale": 1,
+        "pace_blend": 0.35,
+        "session_policy": "equal"
+      },
+      {
+        "race_scale": 1.15,
+        "qualifying_scale": 0.85,
+        "affinity_scale": 1,
+        "pace_blend": 0.35,
+        "session_policy": "last"
+      },
+      {
+        "race_scale": 1.15,
+        "qualifying_scale": 0.85,
+        "affinity_scale": 1,
+        "pace_blend": 0.5,
+        "session_policy": "actual"
+      },
+      {
+        "race_scale": 1.15,
+        "qualifying_scale": 0.85,
+        "affinity_scale": 1,
+        "pace_blend": 0.5,
+        "session_policy": "equal"
+      },
+      {
+        "race_scale": 1.15,
+        "qualifying_scale": 0.85,
+        "affinity_scale": 1,
+        "pace_blend": 0.5,
+        "session_policy": "last"
+      },
+      {
+        "race_scale": 1.15,
+        "qualifying_scale": 0.85,
+        "affinity_scale": 1,
+        "pace_blend": 0.65,
+        "session_policy": "actual"
+      },
+      {
+        "race_scale": 1.15,
+        "qualifying_scale": 0.85,
+        "affinity_scale": 1,
+        "pace_blend": 0.65,
+        "session_policy": "equal"
+      },
+      {
+        "race_scale": 1.15,
+        "qualifying_scale": 0.85,
+        "affinity_scale": 1,
+        "pace_blend": 0.65,
+        "session_policy": "last"
+      },
+      {
+        "race_scale": 1.15,
+        "qualifying_scale": 0.85,
+        "affinity_scale": 2,
+        "pace_blend": 0.35,
+        "session_policy": "actual"
+      },
+      {
+        "race_scale": 1.15,
+        "qualifying_scale": 0.85,
+        "affinity_scale": 2,
+        "pace_blend": 0.35,
+        "session_policy": "equal"
+      },
+      {
+        "race_scale": 1.15,
+        "qualifying_scale": 0.85,
+        "affinity_scale": 2,
+        "pace_blend": 0.35,
+        "session_policy": "last"
+      },
+      {
+        "race_scale": 1.15,
+        "qualifying_scale": 0.85,
+        "affinity_scale": 2,
+        "pace_blend": 0.5,
+        "session_policy": "actual"
+      },
+      {
+        "race_scale": 1.15,
+        "qualifying_scale": 0.85,
+        "affinity_scale": 2,
+        "pace_blend": 0.5,
+        "session_policy": "equal"
+      },
+      {
+        "race_scale": 1.15,
+        "qualifying_scale": 0.85,
+        "affinity_scale": 2,
+        "pace_blend": 0.5,
+        "session_policy": "last"
+      },
+      {
+        "race_scale": 1.15,
+        "qualifying_scale": 0.85,
+        "affinity_scale": 2,
+        "pace_blend": 0.65,
+        "session_policy": "actual"
+      },
+      {
+        "race_scale": 1.15,
+        "qualifying_scale": 0.85,
+        "affinity_scale": 2,
+        "pace_blend": 0.65,
+        "session_policy": "equal"
+      },
+      {
+        "race_scale": 1.15,
+        "qualifying_scale": 0.85,
+        "affinity_scale": 2,
+        "pace_blend": 0.65,
+        "session_policy": "last"
+      },
+      {
+        "race_scale": 1.15,
+        "qualifying_scale": 1,
+        "affinity_scale": 1,
+        "pace_blend": 0.35,
+        "session_policy": "actual"
+      },
+      {
+        "race_scale": 1.15,
+        "qualifying_scale": 1,
+        "affinity_scale": 1,
+        "pace_blend": 0.35,
+        "session_policy": "equal"
+      },
+      {
+        "race_scale": 1.15,
+        "qualifying_scale": 1,
+        "affinity_scale": 1,
+        "pace_blend": 0.35,
+        "session_policy": "last"
+      },
+      {
+        "race_scale": 1.15,
+        "qualifying_scale": 1,
+        "affinity_scale": 1,
+        "pace_blend": 0.5,
+        "session_policy": "actual"
+      },
+      {
+        "race_scale": 1.15,
+        "qualifying_scale": 1,
+        "affinity_scale": 1,
+        "pace_blend": 0.5,
+        "session_policy": "equal"
+      },
+      {
+        "race_scale": 1.15,
+        "qualifying_scale": 1,
+        "affinity_scale": 1,
+        "pace_blend": 0.5,
+        "session_policy": "last"
+      },
+      {
+        "race_scale": 1.15,
+        "qualifying_scale": 1,
+        "affinity_scale": 1,
+        "pace_blend": 0.65,
+        "session_policy": "actual"
+      },
+      {
+        "race_scale": 1.15,
+        "qualifying_scale": 1,
+        "affinity_scale": 1,
+        "pace_blend": 0.65,
+        "session_policy": "equal"
+      },
+      {
+        "race_scale": 1.15,
+        "qualifying_scale": 1,
+        "affinity_scale": 1,
+        "pace_blend": 0.65,
+        "session_policy": "last"
+      },
+      {
+        "race_scale": 1.15,
+        "qualifying_scale": 1,
+        "affinity_scale": 2,
+        "pace_blend": 0.35,
+        "session_policy": "actual"
+      },
+      {
+        "race_scale": 1.15,
+        "qualifying_scale": 1,
+        "affinity_scale": 2,
+        "pace_blend": 0.35,
+        "session_policy": "equal"
+      },
+      {
+        "race_scale": 1.15,
+        "qualifying_scale": 1,
+        "affinity_scale": 2,
+        "pace_blend": 0.35,
+        "session_policy": "last"
+      },
+      {
+        "race_scale": 1.15,
+        "qualifying_scale": 1,
+        "affinity_scale": 2,
+        "pace_blend": 0.5,
+        "session_policy": "actual"
+      },
+      {
+        "race_scale": 1.15,
+        "qualifying_scale": 1,
+        "affinity_scale": 2,
+        "pace_blend": 0.5,
+        "session_policy": "equal"
+      },
+      {
+        "race_scale": 1.15,
+        "qualifying_scale": 1,
+        "affinity_scale": 2,
+        "pace_blend": 0.5,
+        "session_policy": "last"
+      },
+      {
+        "race_scale": 1.15,
+        "qualifying_scale": 1,
+        "affinity_scale": 2,
+        "pace_blend": 0.65,
+        "session_policy": "actual"
+      },
+      {
+        "race_scale": 1.15,
+        "qualifying_scale": 1,
+        "affinity_scale": 2,
+        "pace_blend": 0.65,
+        "session_policy": "equal"
+      },
+      {
+        "race_scale": 1.15,
+        "qualifying_scale": 1,
+        "affinity_scale": 2,
+        "pace_blend": 0.65,
+        "session_policy": "last"
+      },
+      {
+        "race_scale": 1.15,
+        "qualifying_scale": 1.15,
+        "affinity_scale": 1,
+        "pace_blend": 0.35,
+        "session_policy": "actual"
+      },
+      {
+        "race_scale": 1.15,
+        "qualifying_scale": 1.15,
+        "affinity_scale": 1,
+        "pace_blend": 0.35,
+        "session_policy": "equal"
+      },
+      {
+        "race_scale": 1.15,
+        "qualifying_scale": 1.15,
+        "affinity_scale": 1,
+        "pace_blend": 0.35,
+        "session_policy": "last"
+      },
+      {
+        "race_scale": 1.15,
+        "qualifying_scale": 1.15,
+        "affinity_scale": 1,
+        "pace_blend": 0.5,
+        "session_policy": "actual"
+      },
+      {
+        "race_scale": 1.15,
+        "qualifying_scale": 1.15,
+        "affinity_scale": 1,
+        "pace_blend": 0.5,
+        "session_policy": "equal"
+      },
+      {
+        "race_scale": 1.15,
+        "qualifying_scale": 1.15,
+        "affinity_scale": 1,
+        "pace_blend": 0.5,
+        "session_policy": "last"
+      },
+      {
+        "race_scale": 1.15,
+        "qualifying_scale": 1.15,
+        "affinity_scale": 1,
+        "pace_blend": 0.65,
+        "session_policy": "actual"
+      },
+      {
+        "race_scale": 1.15,
+        "qualifying_scale": 1.15,
+        "affinity_scale": 1,
+        "pace_blend": 0.65,
+        "session_policy": "equal"
+      },
+      {
+        "race_scale": 1.15,
+        "qualifying_scale": 1.15,
+        "affinity_scale": 1,
+        "pace_blend": 0.65,
+        "session_policy": "last"
+      },
+      {
+        "race_scale": 1.15,
+        "qualifying_scale": 1.15,
+        "affinity_scale": 2,
+        "pace_blend": 0.35,
+        "session_policy": "actual"
+      },
+      {
+        "race_scale": 1.15,
+        "qualifying_scale": 1.15,
+        "affinity_scale": 2,
+        "pace_blend": 0.35,
+        "session_policy": "equal"
+      },
+      {
+        "race_scale": 1.15,
+        "qualifying_scale": 1.15,
+        "affinity_scale": 2,
+        "pace_blend": 0.35,
+        "session_policy": "last"
+      },
+      {
+        "race_scale": 1.15,
+        "qualifying_scale": 1.15,
+        "affinity_scale": 2,
+        "pace_blend": 0.5,
+        "session_policy": "actual"
+      },
+      {
+        "race_scale": 1.15,
+        "qualifying_scale": 1.15,
+        "affinity_scale": 2,
+        "pace_blend": 0.5,
+        "session_policy": "equal"
+      },
+      {
+        "race_scale": 1.15,
+        "qualifying_scale": 1.15,
+        "affinity_scale": 2,
+        "pace_blend": 0.5,
+        "session_policy": "last"
+      },
+      {
+        "race_scale": 1.15,
+        "qualifying_scale": 1.15,
+        "affinity_scale": 2,
+        "pace_blend": 0.65,
+        "session_policy": "actual"
+      },
+      {
+        "race_scale": 1.15,
+        "qualifying_scale": 1.15,
+        "affinity_scale": 2,
+        "pace_blend": 0.65,
+        "session_policy": "equal"
+      },
+      {
+        "race_scale": 1.15,
+        "qualifying_scale": 1.15,
+        "affinity_scale": 2,
+        "pace_blend": 0.65,
+        "session_policy": "last"
+      }
+    ],
+    "fp3": [
+      {
+        "race_scale": 1.0,
+        "qualifying_scale": 1.0,
+        "affinity_scale": 1.0,
+        "pace_blend": 0.5,
+        "session_policy": "actual"
+      },
+      {
+        "race_scale": 0.85,
+        "qualifying_scale": 0.85,
+        "affinity_scale": 1,
+        "pace_blend": 0.35,
+        "session_policy": "actual"
+      },
+      {
+        "race_scale": 0.85,
+        "qualifying_scale": 0.85,
+        "affinity_scale": 1,
+        "pace_blend": 0.35,
+        "session_policy": "equal"
+      },
+      {
+        "race_scale": 0.85,
+        "qualifying_scale": 0.85,
+        "affinity_scale": 1,
+        "pace_blend": 0.35,
+        "session_policy": "last"
+      },
+      {
+        "race_scale": 0.85,
+        "qualifying_scale": 0.85,
+        "affinity_scale": 1,
+        "pace_blend": 0.5,
+        "session_policy": "actual"
+      },
+      {
+        "race_scale": 0.85,
+        "qualifying_scale": 0.85,
+        "affinity_scale": 1,
+        "pace_blend": 0.5,
+        "session_policy": "equal"
+      },
+      {
+        "race_scale": 0.85,
+        "qualifying_scale": 0.85,
+        "affinity_scale": 1,
+        "pace_blend": 0.5,
+        "session_policy": "last"
+      },
+      {
+        "race_scale": 0.85,
+        "qualifying_scale": 0.85,
+        "affinity_scale": 1,
+        "pace_blend": 0.65,
+        "session_policy": "actual"
+      },
+      {
+        "race_scale": 0.85,
+        "qualifying_scale": 0.85,
+        "affinity_scale": 1,
+        "pace_blend": 0.65,
+        "session_policy": "equal"
+      },
+      {
+        "race_scale": 0.85,
+        "qualifying_scale": 0.85,
+        "affinity_scale": 1,
+        "pace_blend": 0.65,
+        "session_policy": "last"
+      },
+      {
+        "race_scale": 0.85,
+        "qualifying_scale": 0.85,
+        "affinity_scale": 2,
+        "pace_blend": 0.35,
+        "session_policy": "actual"
+      },
+      {
+        "race_scale": 0.85,
+        "qualifying_scale": 0.85,
+        "affinity_scale": 2,
+        "pace_blend": 0.35,
+        "session_policy": "equal"
+      },
+      {
+        "race_scale": 0.85,
+        "qualifying_scale": 0.85,
+        "affinity_scale": 2,
+        "pace_blend": 0.35,
+        "session_policy": "last"
+      },
+      {
+        "race_scale": 0.85,
+        "qualifying_scale": 0.85,
+        "affinity_scale": 2,
+        "pace_blend": 0.5,
+        "session_policy": "actual"
+      },
+      {
+        "race_scale": 0.85,
+        "qualifying_scale": 0.85,
+        "affinity_scale": 2,
+        "pace_blend": 0.5,
+        "session_policy": "equal"
+      },
+      {
+        "race_scale": 0.85,
+        "qualifying_scale": 0.85,
+        "affinity_scale": 2,
+        "pace_blend": 0.5,
+        "session_policy": "last"
+      },
+      {
+        "race_scale": 0.85,
+        "qualifying_scale": 0.85,
+        "affinity_scale": 2,
+        "pace_blend": 0.65,
+        "session_policy": "actual"
+      },
+      {
+        "race_scale": 0.85,
+        "qualifying_scale": 0.85,
+        "affinity_scale": 2,
+        "pace_blend": 0.65,
+        "session_policy": "equal"
+      },
+      {
+        "race_scale": 0.85,
+        "qualifying_scale": 0.85,
+        "affinity_scale": 2,
+        "pace_blend": 0.65,
+        "session_policy": "last"
+      },
+      {
+        "race_scale": 0.85,
+        "qualifying_scale": 1,
+        "affinity_scale": 1,
+        "pace_blend": 0.35,
+        "session_policy": "actual"
+      },
+      {
+        "race_scale": 0.85,
+        "qualifying_scale": 1,
+        "affinity_scale": 1,
+        "pace_blend": 0.35,
+        "session_policy": "equal"
+      },
+      {
+        "race_scale": 0.85,
+        "qualifying_scale": 1,
+        "affinity_scale": 1,
+        "pace_blend": 0.35,
+        "session_policy": "last"
+      },
+      {
+        "race_scale": 0.85,
+        "qualifying_scale": 1,
+        "affinity_scale": 1,
+        "pace_blend": 0.5,
+        "session_policy": "actual"
+      },
+      {
+        "race_scale": 0.85,
+        "qualifying_scale": 1,
+        "affinity_scale": 1,
+        "pace_blend": 0.5,
+        "session_policy": "equal"
+      },
+      {
+        "race_scale": 0.85,
+        "qualifying_scale": 1,
+        "affinity_scale": 1,
+        "pace_blend": 0.5,
+        "session_policy": "last"
+      },
+      {
+        "race_scale": 0.85,
+        "qualifying_scale": 1,
+        "affinity_scale": 1,
+        "pace_blend": 0.65,
+        "session_policy": "actual"
+      },
+      {
+        "race_scale": 0.85,
+        "qualifying_scale": 1,
+        "affinity_scale": 1,
+        "pace_blend": 0.65,
+        "session_policy": "equal"
+      },
+      {
+        "race_scale": 0.85,
+        "qualifying_scale": 1,
+        "affinity_scale": 1,
+        "pace_blend": 0.65,
+        "session_policy": "last"
+      },
+      {
+        "race_scale": 0.85,
+        "qualifying_scale": 1,
+        "affinity_scale": 2,
+        "pace_blend": 0.35,
+        "session_policy": "actual"
+      },
+      {
+        "race_scale": 0.85,
+        "qualifying_scale": 1,
+        "affinity_scale": 2,
+        "pace_blend": 0.35,
+        "session_policy": "equal"
+      },
+      {
+        "race_scale": 0.85,
+        "qualifying_scale": 1,
+        "affinity_scale": 2,
+        "pace_blend": 0.35,
+        "session_policy": "last"
+      },
+      {
+        "race_scale": 0.85,
+        "qualifying_scale": 1,
+        "affinity_scale": 2,
+        "pace_blend": 0.5,
+        "session_policy": "actual"
+      },
+      {
+        "race_scale": 0.85,
+        "qualifying_scale": 1,
+        "affinity_scale": 2,
+        "pace_blend": 0.5,
+        "session_policy": "equal"
+      },
+      {
+        "race_scale": 0.85,
+        "qualifying_scale": 1,
+        "affinity_scale": 2,
+        "pace_blend": 0.5,
+        "session_policy": "last"
+      },
+      {
+        "race_scale": 0.85,
+        "qualifying_scale": 1,
+        "affinity_scale": 2,
+        "pace_blend": 0.65,
+        "session_policy": "actual"
+      },
+      {
+        "race_scale": 0.85,
+        "qualifying_scale": 1,
+        "affinity_scale": 2,
+        "pace_blend": 0.65,
+        "session_policy": "equal"
+      },
+      {
+        "race_scale": 0.85,
+        "qualifying_scale": 1,
+        "affinity_scale": 2,
+        "pace_blend": 0.65,
+        "session_policy": "last"
+      },
+      {
+        "race_scale": 0.85,
+        "qualifying_scale": 1.15,
+        "affinity_scale": 1,
+        "pace_blend": 0.35,
+        "session_policy": "actual"
+      },
+      {
+        "race_scale": 0.85,
+        "qualifying_scale": 1.15,
+        "affinity_scale": 1,
+        "pace_blend": 0.35,
+        "session_policy": "equal"
+      },
+      {
+        "race_scale": 0.85,
+        "qualifying_scale": 1.15,
+        "affinity_scale": 1,
+        "pace_blend": 0.35,
+        "session_policy": "last"
+      },
+      {
+        "race_scale": 0.85,
+        "qualifying_scale": 1.15,
+        "affinity_scale": 1,
+        "pace_blend": 0.5,
+        "session_policy": "actual"
+      },
+      {
+        "race_scale": 0.85,
+        "qualifying_scale": 1.15,
+        "affinity_scale": 1,
+        "pace_blend": 0.5,
+        "session_policy": "equal"
+      },
+      {
+        "race_scale": 0.85,
+        "qualifying_scale": 1.15,
+        "affinity_scale": 1,
+        "pace_blend": 0.5,
+        "session_policy": "last"
+      },
+      {
+        "race_scale": 0.85,
+        "qualifying_scale": 1.15,
+        "affinity_scale": 1,
+        "pace_blend": 0.65,
+        "session_policy": "actual"
+      },
+      {
+        "race_scale": 0.85,
+        "qualifying_scale": 1.15,
+        "affinity_scale": 1,
+        "pace_blend": 0.65,
+        "session_policy": "equal"
+      },
+      {
+        "race_scale": 0.85,
+        "qualifying_scale": 1.15,
+        "affinity_scale": 1,
+        "pace_blend": 0.65,
+        "session_policy": "last"
+      },
+      {
+        "race_scale": 0.85,
+        "qualifying_scale": 1.15,
+        "affinity_scale": 2,
+        "pace_blend": 0.35,
+        "session_policy": "actual"
+      },
+      {
+        "race_scale": 0.85,
+        "qualifying_scale": 1.15,
+        "affinity_scale": 2,
+        "pace_blend": 0.35,
+        "session_policy": "equal"
+      },
+      {
+        "race_scale": 0.85,
+        "qualifying_scale": 1.15,
+        "affinity_scale": 2,
+        "pace_blend": 0.35,
+        "session_policy": "last"
+      },
+      {
+        "race_scale": 0.85,
+        "qualifying_scale": 1.15,
+        "affinity_scale": 2,
+        "pace_blend": 0.5,
+        "session_policy": "actual"
+      },
+      {
+        "race_scale": 0.85,
+        "qualifying_scale": 1.15,
+        "affinity_scale": 2,
+        "pace_blend": 0.5,
+        "session_policy": "equal"
+      },
+      {
+        "race_scale": 0.85,
+        "qualifying_scale": 1.15,
+        "affinity_scale": 2,
+        "pace_blend": 0.5,
+        "session_policy": "last"
+      },
+      {
+        "race_scale": 0.85,
+        "qualifying_scale": 1.15,
+        "affinity_scale": 2,
+        "pace_blend": 0.65,
+        "session_policy": "actual"
+      },
+      {
+        "race_scale": 0.85,
+        "qualifying_scale": 1.15,
+        "affinity_scale": 2,
+        "pace_blend": 0.65,
+        "session_policy": "equal"
+      },
+      {
+        "race_scale": 0.85,
+        "qualifying_scale": 1.15,
+        "affinity_scale": 2,
+        "pace_blend": 0.65,
+        "session_policy": "last"
+      },
+      {
+        "race_scale": 1,
+        "qualifying_scale": 0.85,
+        "affinity_scale": 1,
+        "pace_blend": 0.35,
+        "session_policy": "actual"
+      },
+      {
+        "race_scale": 1,
+        "qualifying_scale": 0.85,
+        "affinity_scale": 1,
+        "pace_blend": 0.35,
+        "session_policy": "equal"
+      },
+      {
+        "race_scale": 1,
+        "qualifying_scale": 0.85,
+        "affinity_scale": 1,
+        "pace_blend": 0.35,
+        "session_policy": "last"
+      },
+      {
+        "race_scale": 1,
+        "qualifying_scale": 0.85,
+        "affinity_scale": 1,
+        "pace_blend": 0.5,
+        "session_policy": "actual"
+      },
+      {
+        "race_scale": 1,
+        "qualifying_scale": 0.85,
+        "affinity_scale": 1,
+        "pace_blend": 0.5,
+        "session_policy": "equal"
+      },
+      {
+        "race_scale": 1,
+        "qualifying_scale": 0.85,
+        "affinity_scale": 1,
+        "pace_blend": 0.5,
+        "session_policy": "last"
+      },
+      {
+        "race_scale": 1,
+        "qualifying_scale": 0.85,
+        "affinity_scale": 1,
+        "pace_blend": 0.65,
+        "session_policy": "actual"
+      },
+      {
+        "race_scale": 1,
+        "qualifying_scale": 0.85,
+        "affinity_scale": 1,
+        "pace_blend": 0.65,
+        "session_policy": "equal"
+      },
+      {
+        "race_scale": 1,
+        "qualifying_scale": 0.85,
+        "affinity_scale": 1,
+        "pace_blend": 0.65,
+        "session_policy": "last"
+      },
+      {
+        "race_scale": 1,
+        "qualifying_scale": 0.85,
+        "affinity_scale": 2,
+        "pace_blend": 0.35,
+        "session_policy": "actual"
+      },
+      {
+        "race_scale": 1,
+        "qualifying_scale": 0.85,
+        "affinity_scale": 2,
+        "pace_blend": 0.35,
+        "session_policy": "equal"
+      },
+      {
+        "race_scale": 1,
+        "qualifying_scale": 0.85,
+        "affinity_scale": 2,
+        "pace_blend": 0.35,
+        "session_policy": "last"
+      },
+      {
+        "race_scale": 1,
+        "qualifying_scale": 0.85,
+        "affinity_scale": 2,
+        "pace_blend": 0.5,
+        "session_policy": "actual"
+      },
+      {
+        "race_scale": 1,
+        "qualifying_scale": 0.85,
+        "affinity_scale": 2,
+        "pace_blend": 0.5,
+        "session_policy": "equal"
+      },
+      {
+        "race_scale": 1,
+        "qualifying_scale": 0.85,
+        "affinity_scale": 2,
+        "pace_blend": 0.5,
+        "session_policy": "last"
+      },
+      {
+        "race_scale": 1,
+        "qualifying_scale": 0.85,
+        "affinity_scale": 2,
+        "pace_blend": 0.65,
+        "session_policy": "actual"
+      },
+      {
+        "race_scale": 1,
+        "qualifying_scale": 0.85,
+        "affinity_scale": 2,
+        "pace_blend": 0.65,
+        "session_policy": "equal"
+      },
+      {
+        "race_scale": 1,
+        "qualifying_scale": 0.85,
+        "affinity_scale": 2,
+        "pace_blend": 0.65,
+        "session_policy": "last"
+      },
+      {
+        "race_scale": 1,
+        "qualifying_scale": 1,
+        "affinity_scale": 1,
+        "pace_blend": 0.35,
+        "session_policy": "actual"
+      },
+      {
+        "race_scale": 1,
+        "qualifying_scale": 1,
+        "affinity_scale": 1,
+        "pace_blend": 0.35,
+        "session_policy": "equal"
+      },
+      {
+        "race_scale": 1,
+        "qualifying_scale": 1,
+        "affinity_scale": 1,
+        "pace_blend": 0.35,
+        "session_policy": "last"
+      },
+      {
+        "race_scale": 1,
+        "qualifying_scale": 1,
+        "affinity_scale": 1,
+        "pace_blend": 0.5,
+        "session_policy": "equal"
+      },
+      {
+        "race_scale": 1,
+        "qualifying_scale": 1,
+        "affinity_scale": 1,
+        "pace_blend": 0.5,
+        "session_policy": "last"
+      },
+      {
+        "race_scale": 1,
+        "qualifying_scale": 1,
+        "affinity_scale": 1,
+        "pace_blend": 0.65,
+        "session_policy": "actual"
+      },
+      {
+        "race_scale": 1,
+        "qualifying_scale": 1,
+        "affinity_scale": 1,
+        "pace_blend": 0.65,
+        "session_policy": "equal"
+      },
+      {
+        "race_scale": 1,
+        "qualifying_scale": 1,
+        "affinity_scale": 1,
+        "pace_blend": 0.65,
+        "session_policy": "last"
+      },
+      {
+        "race_scale": 1,
+        "qualifying_scale": 1,
+        "affinity_scale": 2,
+        "pace_blend": 0.35,
+        "session_policy": "actual"
+      },
+      {
+        "race_scale": 1,
+        "qualifying_scale": 1,
+        "affinity_scale": 2,
+        "pace_blend": 0.35,
+        "session_policy": "equal"
+      },
+      {
+        "race_scale": 1,
+        "qualifying_scale": 1,
+        "affinity_scale": 2,
+        "pace_blend": 0.35,
+        "session_policy": "last"
+      },
+      {
+        "race_scale": 1,
+        "qualifying_scale": 1,
+        "affinity_scale": 2,
+        "pace_blend": 0.5,
+        "session_policy": "actual"
+      },
+      {
+        "race_scale": 1,
+        "qualifying_scale": 1,
+        "affinity_scale": 2,
+        "pace_blend": 0.5,
+        "session_policy": "equal"
+      },
+      {
+        "race_scale": 1,
+        "qualifying_scale": 1,
+        "affinity_scale": 2,
+        "pace_blend": 0.5,
+        "session_policy": "last"
+      },
+      {
+        "race_scale": 1,
+        "qualifying_scale": 1,
+        "affinity_scale": 2,
+        "pace_blend": 0.65,
+        "session_policy": "actual"
+      },
+      {
+        "race_scale": 1,
+        "qualifying_scale": 1,
+        "affinity_scale": 2,
+        "pace_blend": 0.65,
+        "session_policy": "equal"
+      },
+      {
+        "race_scale": 1,
+        "qualifying_scale": 1,
+        "affinity_scale": 2,
+        "pace_blend": 0.65,
+        "session_policy": "last"
+      },
+      {
+        "race_scale": 1,
+        "qualifying_scale": 1.15,
+        "affinity_scale": 1,
+        "pace_blend": 0.35,
+        "session_policy": "actual"
+      },
+      {
+        "race_scale": 1,
+        "qualifying_scale": 1.15,
+        "affinity_scale": 1,
+        "pace_blend": 0.35,
+        "session_policy": "equal"
+      },
+      {
+        "race_scale": 1,
+        "qualifying_scale": 1.15,
+        "affinity_scale": 1,
+        "pace_blend": 0.35,
+        "session_policy": "last"
+      },
+      {
+        "race_scale": 1,
+        "qualifying_scale": 1.15,
+        "affinity_scale": 1,
+        "pace_blend": 0.5,
+        "session_policy": "actual"
+      },
+      {
+        "race_scale": 1,
+        "qualifying_scale": 1.15,
+        "affinity_scale": 1,
+        "pace_blend": 0.5,
+        "session_policy": "equal"
+      },
+      {
+        "race_scale": 1,
+        "qualifying_scale": 1.15,
+        "affinity_scale": 1,
+        "pace_blend": 0.5,
+        "session_policy": "last"
+      },
+      {
+        "race_scale": 1,
+        "qualifying_scale": 1.15,
+        "affinity_scale": 1,
+        "pace_blend": 0.65,
+        "session_policy": "actual"
+      },
+      {
+        "race_scale": 1,
+        "qualifying_scale": 1.15,
+        "affinity_scale": 1,
+        "pace_blend": 0.65,
+        "session_policy": "equal"
+      },
+      {
+        "race_scale": 1,
+        "qualifying_scale": 1.15,
+        "affinity_scale": 1,
+        "pace_blend": 0.65,
+        "session_policy": "last"
+      },
+      {
+        "race_scale": 1,
+        "qualifying_scale": 1.15,
+        "affinity_scale": 2,
+        "pace_blend": 0.35,
+        "session_policy": "actual"
+      },
+      {
+        "race_scale": 1,
+        "qualifying_scale": 1.15,
+        "affinity_scale": 2,
+        "pace_blend": 0.35,
+        "session_policy": "equal"
+      },
+      {
+        "race_scale": 1,
+        "qualifying_scale": 1.15,
+        "affinity_scale": 2,
+        "pace_blend": 0.35,
+        "session_policy": "last"
+      },
+      {
+        "race_scale": 1,
+        "qualifying_scale": 1.15,
+        "affinity_scale": 2,
+        "pace_blend": 0.5,
+        "session_policy": "actual"
+      },
+      {
+        "race_scale": 1,
+        "qualifying_scale": 1.15,
+        "affinity_scale": 2,
+        "pace_blend": 0.5,
+        "session_policy": "equal"
+      },
+      {
+        "race_scale": 1,
+        "qualifying_scale": 1.15,
+        "affinity_scale": 2,
+        "pace_blend": 0.5,
+        "session_policy": "last"
+      },
+      {
+        "race_scale": 1,
+        "qualifying_scale": 1.15,
+        "affinity_scale": 2,
+        "pace_blend": 0.65,
+        "session_policy": "actual"
+      },
+      {
+        "race_scale": 1,
+        "qualifying_scale": 1.15,
+        "affinity_scale": 2,
+        "pace_blend": 0.65,
+        "session_policy": "equal"
+      },
+      {
+        "race_scale": 1,
+        "qualifying_scale": 1.15,
+        "affinity_scale": 2,
+        "pace_blend": 0.65,
+        "session_policy": "last"
+      },
+      {
+        "race_scale": 1.15,
+        "qualifying_scale": 0.85,
+        "affinity_scale": 1,
+        "pace_blend": 0.35,
+        "session_policy": "actual"
+      },
+      {
+        "race_scale": 1.15,
+        "qualifying_scale": 0.85,
+        "affinity_scale": 1,
+        "pace_blend": 0.35,
+        "session_policy": "equal"
+      },
+      {
+        "race_scale": 1.15,
+        "qualifying_scale": 0.85,
+        "affinity_scale": 1,
+        "pace_blend": 0.35,
+        "session_policy": "last"
+      },
+      {
+        "race_scale": 1.15,
+        "qualifying_scale": 0.85,
+        "affinity_scale": 1,
+        "pace_blend": 0.5,
+        "session_policy": "actual"
+      },
+      {
+        "race_scale": 1.15,
+        "qualifying_scale": 0.85,
+        "affinity_scale": 1,
+        "pace_blend": 0.5,
+        "session_policy": "equal"
+      },
+      {
+        "race_scale": 1.15,
+        "qualifying_scale": 0.85,
+        "affinity_scale": 1,
+        "pace_blend": 0.5,
+        "session_policy": "last"
+      },
+      {
+        "race_scale": 1.15,
+        "qualifying_scale": 0.85,
+        "affinity_scale": 1,
+        "pace_blend": 0.65,
+        "session_policy": "actual"
+      },
+      {
+        "race_scale": 1.15,
+        "qualifying_scale": 0.85,
+        "affinity_scale": 1,
+        "pace_blend": 0.65,
+        "session_policy": "equal"
+      },
+      {
+        "race_scale": 1.15,
+        "qualifying_scale": 0.85,
+        "affinity_scale": 1,
+        "pace_blend": 0.65,
+        "session_policy": "last"
+      },
+      {
+        "race_scale": 1.15,
+        "qualifying_scale": 0.85,
+        "affinity_scale": 2,
+        "pace_blend": 0.35,
+        "session_policy": "actual"
+      },
+      {
+        "race_scale": 1.15,
+        "qualifying_scale": 0.85,
+        "affinity_scale": 2,
+        "pace_blend": 0.35,
+        "session_policy": "equal"
+      },
+      {
+        "race_scale": 1.15,
+        "qualifying_scale": 0.85,
+        "affinity_scale": 2,
+        "pace_blend": 0.35,
+        "session_policy": "last"
+      },
+      {
+        "race_scale": 1.15,
+        "qualifying_scale": 0.85,
+        "affinity_scale": 2,
+        "pace_blend": 0.5,
+        "session_policy": "actual"
+      },
+      {
+        "race_scale": 1.15,
+        "qualifying_scale": 0.85,
+        "affinity_scale": 2,
+        "pace_blend": 0.5,
+        "session_policy": "equal"
+      },
+      {
+        "race_scale": 1.15,
+        "qualifying_scale": 0.85,
+        "affinity_scale": 2,
+        "pace_blend": 0.5,
+        "session_policy": "last"
+      },
+      {
+        "race_scale": 1.15,
+        "qualifying_scale": 0.85,
+        "affinity_scale": 2,
+        "pace_blend": 0.65,
+        "session_policy": "actual"
+      },
+      {
+        "race_scale": 1.15,
+        "qualifying_scale": 0.85,
+        "affinity_scale": 2,
+        "pace_blend": 0.65,
+        "session_policy": "equal"
+      },
+      {
+        "race_scale": 1.15,
+        "qualifying_scale": 0.85,
+        "affinity_scale": 2,
+        "pace_blend": 0.65,
+        "session_policy": "last"
+      },
+      {
+        "race_scale": 1.15,
+        "qualifying_scale": 1,
+        "affinity_scale": 1,
+        "pace_blend": 0.35,
+        "session_policy": "actual"
+      },
+      {
+        "race_scale": 1.15,
+        "qualifying_scale": 1,
+        "affinity_scale": 1,
+        "pace_blend": 0.35,
+        "session_policy": "equal"
+      },
+      {
+        "race_scale": 1.15,
+        "qualifying_scale": 1,
+        "affinity_scale": 1,
+        "pace_blend": 0.35,
+        "session_policy": "last"
+      },
+      {
+        "race_scale": 1.15,
+        "qualifying_scale": 1,
+        "affinity_scale": 1,
+        "pace_blend": 0.5,
+        "session_policy": "actual"
+      },
+      {
+        "race_scale": 1.15,
+        "qualifying_scale": 1,
+        "affinity_scale": 1,
+        "pace_blend": 0.5,
+        "session_policy": "equal"
+      },
+      {
+        "race_scale": 1.15,
+        "qualifying_scale": 1,
+        "affinity_scale": 1,
+        "pace_blend": 0.5,
+        "session_policy": "last"
+      },
+      {
+        "race_scale": 1.15,
+        "qualifying_scale": 1,
+        "affinity_scale": 1,
+        "pace_blend": 0.65,
+        "session_policy": "actual"
+      },
+      {
+        "race_scale": 1.15,
+        "qualifying_scale": 1,
+        "affinity_scale": 1,
+        "pace_blend": 0.65,
+        "session_policy": "equal"
+      },
+      {
+        "race_scale": 1.15,
+        "qualifying_scale": 1,
+        "affinity_scale": 1,
+        "pace_blend": 0.65,
+        "session_policy": "last"
+      },
+      {
+        "race_scale": 1.15,
+        "qualifying_scale": 1,
+        "affinity_scale": 2,
+        "pace_blend": 0.35,
+        "session_policy": "actual"
+      },
+      {
+        "race_scale": 1.15,
+        "qualifying_scale": 1,
+        "affinity_scale": 2,
+        "pace_blend": 0.35,
+        "session_policy": "equal"
+      },
+      {
+        "race_scale": 1.15,
+        "qualifying_scale": 1,
+        "affinity_scale": 2,
+        "pace_blend": 0.35,
+        "session_policy": "last"
+      },
+      {
+        "race_scale": 1.15,
+        "qualifying_scale": 1,
+        "affinity_scale": 2,
+        "pace_blend": 0.5,
+        "session_policy": "actual"
+      },
+      {
+        "race_scale": 1.15,
+        "qualifying_scale": 1,
+        "affinity_scale": 2,
+        "pace_blend": 0.5,
+        "session_policy": "equal"
+      },
+      {
+        "race_scale": 1.15,
+        "qualifying_scale": 1,
+        "affinity_scale": 2,
+        "pace_blend": 0.5,
+        "session_policy": "last"
+      },
+      {
+        "race_scale": 1.15,
+        "qualifying_scale": 1,
+        "affinity_scale": 2,
+        "pace_blend": 0.65,
+        "session_policy": "actual"
+      },
+      {
+        "race_scale": 1.15,
+        "qualifying_scale": 1,
+        "affinity_scale": 2,
+        "pace_blend": 0.65,
+        "session_policy": "equal"
+      },
+      {
+        "race_scale": 1.15,
+        "qualifying_scale": 1,
+        "affinity_scale": 2,
+        "pace_blend": 0.65,
+        "session_policy": "last"
+      },
+      {
+        "race_scale": 1.15,
+        "qualifying_scale": 1.15,
+        "affinity_scale": 1,
+        "pace_blend": 0.35,
+        "session_policy": "actual"
+      },
+      {
+        "race_scale": 1.15,
+        "qualifying_scale": 1.15,
+        "affinity_scale": 1,
+        "pace_blend": 0.35,
+        "session_policy": "equal"
+      },
+      {
+        "race_scale": 1.15,
+        "qualifying_scale": 1.15,
+        "affinity_scale": 1,
+        "pace_blend": 0.35,
+        "session_policy": "last"
+      },
+      {
+        "race_scale": 1.15,
+        "qualifying_scale": 1.15,
+        "affinity_scale": 1,
+        "pace_blend": 0.5,
+        "session_policy": "actual"
+      },
+      {
+        "race_scale": 1.15,
+        "qualifying_scale": 1.15,
+        "affinity_scale": 1,
+        "pace_blend": 0.5,
+        "session_policy": "equal"
+      },
+      {
+        "race_scale": 1.15,
+        "qualifying_scale": 1.15,
+        "affinity_scale": 1,
+        "pace_blend": 0.5,
+        "session_policy": "last"
+      },
+      {
+        "race_scale": 1.15,
+        "qualifying_scale": 1.15,
+        "affinity_scale": 1,
+        "pace_blend": 0.65,
+        "session_policy": "actual"
+      },
+      {
+        "race_scale": 1.15,
+        "qualifying_scale": 1.15,
+        "affinity_scale": 1,
+        "pace_blend": 0.65,
+        "session_policy": "equal"
+      },
+      {
+        "race_scale": 1.15,
+        "qualifying_scale": 1.15,
+        "affinity_scale": 1,
+        "pace_blend": 0.65,
+        "session_policy": "last"
+      },
+      {
+        "race_scale": 1.15,
+        "qualifying_scale": 1.15,
+        "affinity_scale": 2,
+        "pace_blend": 0.35,
+        "session_policy": "actual"
+      },
+      {
+        "race_scale": 1.15,
+        "qualifying_scale": 1.15,
+        "affinity_scale": 2,
+        "pace_blend": 0.35,
+        "session_policy": "equal"
+      },
+      {
+        "race_scale": 1.15,
+        "qualifying_scale": 1.15,
+        "affinity_scale": 2,
+        "pace_blend": 0.35,
+        "session_policy": "last"
+      },
+      {
+        "race_scale": 1.15,
+        "qualifying_scale": 1.15,
+        "affinity_scale": 2,
+        "pace_blend": 0.5,
+        "session_policy": "actual"
+      },
+      {
+        "race_scale": 1.15,
+        "qualifying_scale": 1.15,
+        "affinity_scale": 2,
+        "pace_blend": 0.5,
+        "session_policy": "equal"
+      },
+      {
+        "race_scale": 1.15,
+        "qualifying_scale": 1.15,
+        "affinity_scale": 2,
+        "pace_blend": 0.5,
+        "session_policy": "last"
+      },
+      {
+        "race_scale": 1.15,
+        "qualifying_scale": 1.15,
+        "affinity_scale": 2,
+        "pace_blend": 0.65,
+        "session_policy": "actual"
+      },
+      {
+        "race_scale": 1.15,
+        "qualifying_scale": 1.15,
+        "affinity_scale": 2,
+        "pace_blend": 0.65,
+        "session_policy": "equal"
+      },
+      {
+        "race_scale": 1.15,
+        "qualifying_scale": 1.15,
+        "affinity_scale": 2,
+        "pace_blend": 0.65,
+        "session_policy": "last"
+      }
+    ]
+  },
+  "baseline_weights": {
+    "ritmo_carrera": 0.2,
+    "ritmo_clasificacion": 0.32,
+    "vuelta_rapida": 0.24,
+    "consistencia": 0.1,
+    "forma": 0.04,
+    "afinidad_circuito": 0.04,
+    "forma_equipo": 0.04,
+    "riesgo_dnf": 0.02
+  },
+  "variants": [
+    "actual",
+    "global_recalibrado",
+    "familias",
+    "circuitos",
+    "confianza",
+    "familias_confianza",
+    "familias_confianza_recencia"
+  ],
+  "fit_simulations": 256,
+  "evaluation_simulations": 2000,
+  "confidence": "one=min(clean_laps/15,1); pace=min(stint_laps/12,1), fallback=.25*min(clean_laps/5,1)",
+  "recency": "race and qualifying historical weights decay by 0.65 per race",
+  "target": "Frozen app rules observable proxy; excludes DOTD, overtakes, pit stops and Sprint",
+  "production_hashes": {
+    "assets\\model_weights.json": "f6a800b9ab95d14d33f235bb8a94b826dba1f6c9de058ec4752e2b62d26cc458",
+    "assets\\scoring_2026.json": "c7d003c1a676f4e8ef9e09025d048d07f226ed6ab0b6474d8abc73be752b200e",
+    "lib\\domain\\engine\\decision_review_engine.dart": "658a6b5409e3c1aec54042bc15e33d1aec1ef870419d9593474e3d083eb92980",
+    "lib\\domain\\engine\\driver_context.dart": "93ea5e80d572b36d30d5faa56c5aee8402cfedf1dd427491e2dd8a315794807e",
+    "lib\\domain\\engine\\isolate_runner.dart": "24de01b8d2d4aab35668aa26859f61b6b24123bc0b552ba57b46282a1891c63c",
+    "lib\\domain\\engine\\model_weights.dart": "508539fbf8d99092232e46e6d9ee872244d070d8214fccf722cc25ca8841197a",
+    "lib\\domain\\engine\\optimization_isolate_runner.dart": "9699e96106c99cc114b2fbe364ad04ac1ac0df8b0457bd6ef39951fdcc45525f",
+    "lib\\domain\\engine\\prediction_engine.dart": "4046101ef34476b4415ce1fdf7c89beb41a02150a6434bb9b2a987dc2484f1ba",
+    "lib\\domain\\engine\\price_forecast_engine.dart": "8cf55a4b4e24c7b4d3ba6c29d67a2c540f4a5a75b1929c542d1a8312389238e2",
+    "lib\\domain\\engine\\scoring.dart": "ba408c1f950b886d0b8d1db7a371b1c8d562ff3faeef5f0f508a09f6c7cbc927",
+    "lib\\domain\\engine\\strategy_planner.dart": "5b165218286fa9f9943b52eb80950dee0647b62e803b8a519aa2173e0043cd5e",
+    "lib\\domain\\engine\\team_optimizer.dart": "322397eea939e472f067467d77aa09de2e3adac5c71ab1ad2d2a8780b4eb0878",
+    "lib\\core\\app_providers.dart": "3e9648f451aad399651d49d1f5ea2b5bc9ded7375b4ebe6494e138d50c42e3d9",
+    "lib\\core\\user_weights.dart": "3f9734f0179214c35bb4a645b34110f836ec920e33f30da8dd183fbe8ec47d2b"
+  }
+}

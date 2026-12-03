@@ -11,6 +11,7 @@ import '../db/database.dart';
 import '../sources/fantasy_api.dart';
 import '../sources/jolpica_api.dart';
 import '../sources/openf1_api.dart';
+import 'sync_checkpoints.dart';
 
 /// Informe de la última sincronización: qué se descargó y qué falló.
 /// La UI lo muestra siempre (nada de fallos silenciosos).
@@ -36,32 +37,71 @@ class DataRepository {
     required JolpicaApi jolpica,
     required OpenF1Api openF1,
     required FantasyApi fantasyApi,
+    SyncCheckpoints? syncCheckpoints,
+    DateTime Function()? now,
   }) : _db = db,
        _jolpica = jolpica,
        _openF1 = openF1,
-       _fantasyApi = fantasyApi;
+       _fantasyApi = fantasyApi,
+       _syncCheckpoints = syncCheckpoints,
+       _now = now ?? DateTime.now;
 
   final AppDatabase _db;
   final JolpicaApi _jolpica;
   // ignore: unused_field
   final OpenF1Api _openF1;
   final FantasyApi _fantasyApi;
+  final SyncCheckpoints? _syncCheckpoints;
+  final DateTime Function() _now;
 
   /// Sincronización inicial (Fase 1, criterio de aceptación): calendario del
   /// año en curso, resultados de la temporada, 2 temporadas históricas y
   /// precios fantasy actuales. Se llama al abrir la app si hay red; los
   /// fallos individuales no deben interrumpir el resto de la sync.
-  Future<SyncReport> syncAll({required int currentSeason}) async {
+  Future<SyncReport> syncAll({
+    required int currentSeason,
+    bool forceCurrent = true,
+  }) async {
     final report = SyncReport();
     // Prioriza la temporada actual: el calendario visible no debe depender
     // de que terminen primero todas las descargas históricas.
     final seasonsToSync = [currentSeason, currentSeason - 1, currentSeason - 2];
     for (final season in seasonsToSync) {
-      await _trySync(
-        report,
-        'temporada $season',
-        () => _syncCalendarAndResults(season, report),
-      );
+      final historical = season < currentSeason;
+      if ((historical || !forceCurrent) && _syncCheckpoints != null) {
+        DateTime? last;
+        try {
+          last = await _syncCheckpoints.lastSuccessfulSeason(season);
+        } catch (_) {
+          // A cache optimization must never block the data sources.
+        }
+        if (last != null &&
+            !_now().isBefore(last) &&
+            _now().difference(last) <
+                (historical
+                    ? const Duration(days: 1)
+                    : const Duration(minutes: 5)) &&
+            (await _db.allRaces(season)).isNotEmpty &&
+            (await _db.roundsWithResults(season)).isNotEmpty) {
+          continue;
+        }
+      }
+      final errorsBefore = report.errors.length;
+      var complete = false;
+      await _trySync(report, 'temporada $season', () async {
+        complete = await _syncCalendarAndResults(season, report);
+      });
+      if (_syncCheckpoints != null &&
+          complete &&
+          report.errors.length == errorsBefore &&
+          (await _db.allRaces(season)).isNotEmpty &&
+          (await _db.roundsWithResults(season)).isNotEmpty) {
+        try {
+          await _syncCheckpoints.markSuccessfulSeason(season, _now());
+        } catch (_) {
+          // The next sync can download again if saving its checkpoint fails.
+        }
+      }
     }
     await _trySync(
       report,
@@ -90,52 +130,69 @@ class DataRepository {
     return text.length > 120 ? '${text.substring(0, 120)}…' : text;
   }
 
-  Future<void> _syncCalendarAndResults(int season, SyncReport report) async {
-    final calendar = await _jolpica.getSeasonCalendar(season);
-    await _db.upsertRaces(calendar.map(_raceToCompanion).toList());
-    report.racesSynced += calendar.length;
+  Future<bool> _syncCalendarAndResults(int season, SyncReport report) async {
+    var nonEmpty = true;
+    await _trySync(report, 'calendario $season', () async {
+      final calendar = await _jolpica.getSeasonCalendar(season);
+      nonEmpty = nonEmpty && calendar.isNotEmpty;
+      await _db.upsertRaces(calendar.map(_raceToCompanion).toList());
+      report.racesSynced += calendar.length;
+    });
 
-    final drivers = await _jolpica.getDrivers(season);
-    await _db.upsertDrivers(
-      drivers
-          .map(
-            (d) => DriversCompanion.insert(
-              id: d.id,
-              code: d.code,
-              givenName: d.givenName,
-              familyName: d.familyName,
-              constructorId: d.constructorId,
-              number: Value(d.number),
-            ),
-          )
-          .toList(),
-    );
+    await _trySync(report, 'pilotos $season', () async {
+      final drivers = await _jolpica.getDrivers(season);
+      nonEmpty = nonEmpty && drivers.isNotEmpty;
+      await _db.upsertDrivers(
+        drivers
+            .map(
+              (d) => DriversCompanion.insert(
+                id: d.id,
+                code: d.code,
+                givenName: d.givenName,
+                familyName: d.familyName,
+                constructorId: d.constructorId,
+                number: Value(d.number),
+              ),
+            )
+            .toList(),
+      );
+    });
 
-    final constructorsList = await _jolpica.getConstructors(season);
-    await _db.upsertConstructors(
-      constructorsList
-          .map(
-            (c) => ConstructorsCompanion.insert(
-              id: c.id,
-              name: c.name,
-              nationality: c.nationality,
-            ),
-          )
-          .toList(),
-    );
+    await _trySync(report, 'constructores $season', () async {
+      final constructorsList = await _jolpica.getConstructors(season);
+      nonEmpty = nonEmpty && constructorsList.isNotEmpty;
+      await _db.upsertConstructors(
+        constructorsList
+            .map(
+              (c) => ConstructorsCompanion.insert(
+                id: c.id,
+                name: c.name,
+                nationality: c.nationality,
+              ),
+            )
+            .toList(),
+      );
+    });
 
-    // Descargas agrupadas: resultados y clasificación requieren una sola
-    // petición cada uno, en lugar de dos peticiones por ronda.
-    final raceResults = await _jolpica.getSeasonResults(season);
-    if (raceResults.isNotEmpty) {
-      await _db.upsertResults(raceResults.map(_resultToCompanion).toList());
-      report.resultsSynced += raceResults.length;
-    }
+    // Descargas agrupadas y paginadas por temporada, en lugar de dos
+    // peticiones independientes por cada ronda.
+    var raceResults = <RaceResult>[];
+    await _trySync(report, 'resultados $season', () async {
+      raceResults = await _jolpica.getSeasonResults(season);
+      nonEmpty = nonEmpty && raceResults.isNotEmpty;
+      if (raceResults.isNotEmpty) {
+        await _db.upsertResults(raceResults.map(_resultToCompanion).toList());
+        report.resultsSynced += raceResults.length;
+      }
+    });
 
-    final qualifying = await _jolpica.getSeasonQualifying(season);
-    if (qualifying.isNotEmpty) {
-      await _db.upsertQualifying(qualifying.map(_qualiToCompanion).toList());
-    }
+    await _trySync(report, 'clasificación $season', () async {
+      final qualifying = await _jolpica.getSeasonQualifying(season);
+      nonEmpty = nonEmpty && qualifying.isNotEmpty;
+      if (qualifying.isNotEmpty) {
+        await _db.upsertQualifying(qualifying.map(_qualiToCompanion).toList());
+      }
+    });
 
     // Jolpica no da el constructorId en /drivers.json. Se completa con el
     // resultado más reciente de cada piloto.
@@ -147,6 +204,7 @@ class DataRepository {
     if (latestConstructorByDriver.isNotEmpty) {
       await _db.updateDriverConstructors(latestConstructorByDriver);
     }
+    return nonEmpty;
   }
 
   Future<void> _syncPrices(int season, SyncReport report) async {

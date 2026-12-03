@@ -1,0 +1,1 @@
+Primera versión de Polewise car: clasificaciones de pilotos y constructores, calendario de grandes premios y horarios, análisis y planificación Fantasy, consulta de equipos y ligas accesibles desde Formula1.com. Preferencias, recordatorios y controles de privacidad con estadísticas de uso e informes de fallos opcionales.

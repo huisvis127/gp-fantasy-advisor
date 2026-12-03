@@ -57,7 +57,7 @@ class _PredictionsScreenState extends ConsumerState<PredictionsScreen> {
             ),
             IconButton(
               tooltip: 'Actualizar sesiones',
-              onPressed: () => ref.invalidate(weekendDataProvider),
+              onPressed: () => refreshWeekendData(ref),
               icon: Icon(
                 Icons.refresh_rounded,
                 size: 18,
@@ -70,7 +70,7 @@ class _PredictionsScreenState extends ConsumerState<PredictionsScreen> {
           StatusBanner(
             message: weekend!.error!,
             isError: true,
-            onRetry: () => ref.invalidate(weekendDataProvider),
+            onRetry: () => refreshWeekendData(ref),
           ),
           const SizedBox(height: 8),
         ],

@@ -1,13 +1,37 @@
+import 'dart:io';
+
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:timezone/data/latest.dart' as tz_data;
 import 'package:timezone/timezone.dart' as tz;
 
 class AlertService {
-  AlertService({FlutterLocalNotificationsPlugin? plugin})
-    : _plugin = plugin ?? FlutterLocalNotificationsPlugin();
+  AlertService({
+    FlutterLocalNotificationsPlugin? plugin,
+    bool Function()? isWindows,
+    bool Function()? hasWindowsPackageIdentity,
+  }) : _plugin = plugin ?? FlutterLocalNotificationsPlugin(),
+       _isWindows = isWindows ?? (() => Platform.isWindows),
+       _hasWindowsPackageIdentity =
+           hasWindowsPackageIdentity ?? MsixUtils.hasPackageIdentity;
 
   final FlutterLocalNotificationsPlugin _plugin;
+  final bool Function() _isWindows;
+  final bool Function() _hasWindowsPackageIdentity;
   bool _initialized = false;
+
+  /// Windows can replace and remove scheduled notifications only for an
+  /// MSIX-installed app. Keep deadline alerts disabled for unpackaged builds
+  /// so stale reminders cannot remain queued after the user changes settings.
+  bool get canScheduleDeadlineAlerts {
+    if (!_isWindows()) return true;
+    try {
+      return _hasWindowsPackageIdentity();
+    } on Object {
+      // Test runners and portable builds may not have the Windows plugin DLL.
+      // Treat that as unavailable so a missing native library cannot crash UI.
+      return false;
+    }
+  }
 
   Future<void> initialize() async {
     if (_initialized) return;
@@ -15,13 +39,22 @@ class AlertService {
     const settings = InitializationSettings(
       android: AndroidInitializationSettings('ic_stat_gp'),
       iOS: DarwinInitializationSettings(),
+      windows: WindowsInitializationSettings(
+        appName: 'Polewise car',
+        appUserModelId: 'PolewiseCar.F1FantasyAdvisor',
+        guid: '6bf5641c-ea86-41c4-9ca1-f5039f258019',
+      ),
     );
     await _plugin.initialize(settings: settings);
     _initialized = true;
   }
 
   Future<bool> requestPermission() async {
+    if (!canScheduleDeadlineAlerts) return false;
     await initialize();
+    // Windows exposes toast notification permission through system settings;
+    // the plugin has no runtime permission prompt on that platform.
+    if (_isWindows()) return true;
     final android = _plugin
         .resolvePlatformSpecificImplementation<
           AndroidFlutterLocalNotificationsPlugin
@@ -44,6 +77,7 @@ class AlertService {
     required String raceName,
     required List<DateTime> occurrences,
   }) async {
+    if (!canScheduleDeadlineAlerts) return;
     await initialize();
     await cancelDeadlineAlerts();
     final now = DateTime.now();
@@ -83,8 +117,7 @@ class AlertService {
     await _plugin.show(
       id: 7104,
       title: 'Avisos activados',
-      body:
-          'Las notificaciones de GP Fantasy Advisor funcionan en este dispositivo.',
+      body: 'Las notificaciones de Polewise car funcionan en este dispositivo.',
       notificationDetails: const NotificationDetails(
         android: AndroidNotificationDetails(
           'fantasy_deadlines',
@@ -100,6 +133,7 @@ class AlertService {
   }
 
   Future<void> cancelDeadlineAlerts() async {
+    if (!canScheduleDeadlineAlerts) return;
     await _plugin.cancel(id: 7101);
     await _plugin.cancel(id: 7102);
   }

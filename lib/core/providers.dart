@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../data/db/database.dart';
 import '../data/repositories/data_repository.dart';
 import '../data/repositories/team_import_service.dart';
+import '../data/repositories/sync_checkpoints.dart';
 import '../data/sources/fantasy_api.dart';
 import '../data/sources/fantasy_auth_service.dart';
 import '../data/sources/jolpica_api.dart';
@@ -17,10 +18,12 @@ import 'remote_config.dart';
 /// Cliente HTTP con timeouts explícitos: sin ellos una API caída dejaba la
 /// app "cargando" indefinidamente y parecía que no cogía ninguna información.
 final dioProvider = Provider<Dio>((ref) {
-  return Dio(BaseOptions(
-    connectTimeout: const Duration(seconds: 10),
-    receiveTimeout: const Duration(seconds: 25),
-  ));
+  return Dio(
+    BaseOptions(
+      connectTimeout: const Duration(seconds: 10),
+      receiveTimeout: const Duration(seconds: 25),
+    ),
+  );
 });
 
 final databaseProvider = Provider<AppDatabase>((ref) {
@@ -33,7 +36,8 @@ final databaseProvider = Provider<AppDatabase>((ref) {
 /// este valor por defecto solo evita crashear si algún test no lo overridea.
 final remoteConfigProvider = Provider<RemoteConfig>((ref) {
   throw UnimplementedError(
-      'remoteConfigProvider debe sobreescribirse en main()');
+    'remoteConfigProvider debe sobreescribirse en main()',
+  );
 });
 
 final jolpicaApiProvider = Provider<JolpicaApi>((ref) {
@@ -48,14 +52,18 @@ final openF1ApiProvider = Provider<OpenF1Api>((ref) {
 
 final fantasyApiProvider = Provider<FantasyApi>((ref) {
   final config = ref.watch(remoteConfigProvider);
-  return FantasyApi(ref.watch(dioProvider),
-      publicBaseUrl: config.fantasyPublicBase);
+  return FantasyApi(
+    ref.watch(dioProvider),
+    publicBaseUrl: config.fantasyPublicBase,
+  );
 });
 
 final fantasyAuthServiceProvider = Provider<FantasyAuthService>((ref) {
   final config = ref.watch(remoteConfigProvider);
-  return FantasyAuthService(ref.watch(dioProvider),
-      loginBaseUrl: config.fantasyLoginBase);
+  return FantasyAuthService(
+    ref.watch(dioProvider),
+    loginBaseUrl: config.fantasyLoginBase,
+  );
 });
 
 final teamImportServiceProvider = Provider<TeamImportService>((ref) {
@@ -71,6 +79,7 @@ final dataRepositoryProvider = Provider<DataRepository>((ref) {
     jolpica: ref.watch(jolpicaApiProvider),
     openF1: ref.watch(openF1ApiProvider),
     fantasyApi: ref.watch(fantasyApiProvider),
+    syncCheckpoints: PreferencesSyncCheckpoints(),
   );
 });
 

@@ -2,7 +2,9 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'usage_telemetry.dart';
 
 final localDiagnosticsProvider = Provider<LocalDiagnostics>(
   (ref) => LocalDiagnostics(),
@@ -24,6 +26,9 @@ class LocalDiagnosticsEnabledNotifier extends AsyncNotifier<bool> {
 }
 
 class LocalDiagnostics {
+  LocalDiagnostics({this.telemetry});
+
+  final UsageTelemetry? telemetry;
   static const _enabledKey = 'local_diagnostics_enabled';
   static const _dataKey = 'local_diagnostics_data_v1';
   static const maxErrors = 20;
@@ -63,6 +68,7 @@ class LocalDiagnostics {
   }
 
   Future<void> recordTab(String tabId) async {
+    await telemetry?.recordScreen(tabId);
     await _mutate(() => _recordTabUnlocked(tabId));
   }
 
@@ -100,7 +106,12 @@ class LocalDiagnostics {
     });
   }
 
-  Future<void> recordError(String source, Object error) async {
+  Future<void> recordError(
+    String source,
+    Object error, {
+    bool fatal = false,
+  }) async {
+    await telemetry?.recordError(source, error, fatal: fatal);
     await _mutate(() async {
       if (!await _isEnabled()) return;
       final data = await _readUnlocked();
@@ -121,11 +132,67 @@ class LocalDiagnostics {
     });
   }
 
+  /// Capture only allowlisted stages and numeric coverage, never the session,
+  /// raw API error, manager IDs or roster contents from the bridge payload.
+  Future<void> recordFantasyCaptureFailure(Map<dynamic, dynamic> message) =>
+      recordError('f1-capture', _FantasyCaptureFailure(message));
+
+  /// Successful and partial operations are useful evidence too. Only numeric,
+  /// allowlisted metadata is stored locally; this never uploads a payload.
+  Future<void> recordDataStatus(String source, Map<String, int> counts) async {
+    const sources = {'openf1', 'f1-capture', 'sync'};
+    const fields = {
+      'season',
+      'round',
+      'sessions',
+      'drivers',
+      'partial',
+      'expectedTeams',
+      'currentTeams',
+      'completedTeams',
+      'standingsTeams',
+      'retainedTeams',
+      'durationMs',
+      'httpStatus',
+    };
+    if (!sources.contains(source)) return;
+    await _mutate(() async {
+      if (!await _isEnabled()) return;
+      final data = await _readUnlocked();
+      final statuses = List<dynamic>.from(data['dataStatus'] as List? ?? []);
+      statuses.add({
+        'source': source,
+        'at': DateTime.now().toIso8601String(),
+        'counts': {
+          for (final entry in counts.entries)
+            if (fields.contains(entry.key))
+              entry.key: entry.value.clamp(0, 1000000),
+        },
+      });
+      data['dataStatus'] = statuses.length > maxErrors
+          ? statuses.sublist(statuses.length - maxErrors)
+          : statuses;
+      await _write(data);
+    });
+  }
+
   Future<String> exportText() async {
     final data = await snapshot();
+    Map<dynamic, dynamic>? buildInfo;
+    try {
+      buildInfo = await const MethodChannel(
+        'gpfantasyadvisor/build_info',
+      ).invokeMapMethod<dynamic, dynamic>('read');
+    } on MissingPluginException {
+      // Windows and test runners do not have the Android package manager.
+    } on PlatformException {
+      // Diagnostics must remain exportable even if platform metadata fails.
+    }
     final counts = Map<String, dynamic>.from(data['counts'] as Map? ?? {});
     final lines = <String>[
-      'GP Fantasy Advisor — diagnóstico local',
+      'Polewise car — diagnóstico local',
+      if (buildInfo != null)
+        'Versión instalada: ${buildInfo['version']} (${buildInfo['code']}) · ${buildInfo['package']}',
       'Se guarda solo en este dispositivo. No se envía a ningún servidor.',
       '',
       'Pestañas abiertas:',
@@ -139,6 +206,10 @@ class LocalDiagnostics {
       ],
       if (data['lastTabAt'] != null)
         'Última pestaña: ${data['lastTab']} (${data['lastTabAt']})',
+      '',
+      'Estado de datos:',
+      for (final item in (data['dataStatus'] as List? ?? []))
+        '- ${item['at']} [${item['source']}] ${item['counts']}',
       '',
       'Errores recientes:',
       if ((data['errors'] as List? ?? []).isEmpty)
@@ -215,6 +286,7 @@ class LocalDiagnostics {
   }
 
   static String _safeErrorLabel(Object error) {
+    if (error is _FantasyCaptureFailure) return error.label;
     final raw = error.toString().toLowerCase();
     final type = error.runtimeType.toString();
     final httpStatus = RegExp(
@@ -230,4 +302,63 @@ class LocalDiagnostics {
     if (raw.contains('permission')) return '$type · permission';
     return type.substring(0, type.length.clamp(0, 80).toInt());
   }
+}
+
+class _FantasyCaptureFailure {
+  _FantasyCaptureFailure(Map<dynamic, dynamic> message) {
+    const stages = {
+      'session',
+      'schedule',
+      'teams',
+      'leagues',
+      'league',
+      'completed-teams',
+    };
+    final stage = stages.contains(message['errorStage'])
+        ? message['errorStage']
+        : 'unknown';
+    final root = message['leagueCaptureCoverage'];
+    final values = root is Map
+        ? root.values.whereType<Map>().take(20)
+        : <Map>[];
+    final totals = <String, int>{};
+    void add(String key, dynamic value) {
+      final count = value is num
+          ? value.toInt()
+          : int.tryParse(value?.toString() ?? '');
+      if (count != null && count >= 0) {
+        totals[key] = (totals[key] ?? 0) + count.clamp(0, 10000);
+      }
+    }
+
+    for (final coverage in values) {
+      for (final key in [
+        'expectedTeams',
+        'currentTeams',
+        'completedTeams',
+        'completedGameDay',
+        'unrecognizedTeams',
+      ]) {
+        add(key, coverage[key]);
+      }
+      final failures = coverage['failures'];
+      if (failures is Map) {
+        for (final bucket in ['current', 'completed']) {
+          final counts = failures[bucket];
+          if (counts is Map) {
+            for (final key in [
+              'request_failed',
+              'empty_roster',
+              'partial_roster',
+            ]) {
+              add('$bucket.$key', counts[key]);
+            }
+          }
+        }
+      }
+    }
+    label =
+        'etapa=$stage${totals.entries.map((entry) => '; ${entry.key}=${entry.value}').join()}';
+  }
+  late final String label;
 }

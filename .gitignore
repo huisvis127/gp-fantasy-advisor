@@ -35,3 +35,6 @@ design-previews/
 .env.*
 !.env.example
 android/app/google-services.json
+.firebase/
+
+__pycache__/
