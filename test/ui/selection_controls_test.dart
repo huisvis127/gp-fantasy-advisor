@@ -44,7 +44,7 @@ void main() {
         final style = DefaultTextStyle.of(
           tester.element(find.text(label)),
         ).style;
-        expect(style.fontFamily, 'Barlow');
+        expect(style.fontFamily, AppText.bodyFamily);
         final foreground = style.color!.computeLuminance();
         final surface = background.computeLuminance();
         expect(

@@ -1,93 +1,137 @@
 import 'package:flutter/material.dart';
 
-/// Racing editorial. Tokens: docs/design/GUIA-DISENO-F1.md.
+/// Polewise neon, igual que Polewise Moto 1.9.30 (88).
+/// Tokens: docs/design/GUIA-DISENO-F1.md y la referencia
+/// PoleWiseGP/docs/design-system/design-tokens.json (tema base de Play).
 /// Sporting colors and numbers belong to f1_visual_identity.dart.
 class AppColors {
   AppColors._();
   static Brightness brightness = Brightness.dark;
   static bool get isLight => brightness == Brightness.light;
-  static Color get background =>
-      isLight ? const Color(0xFFDDE1E4) : const Color(0xFF0E1114);
-  static Color get background2 => background;
-  static Color get surface1 =>
-      isLight ? const Color(0xFFFFFFFF) : const Color(0xFF1A1E22);
-  static Color get surface2 => surface1;
-  static Color get surface3 =>
-      isLight ? const Color(0xFFE6E9EC) : const Color(0xFF2A3036);
-  static Color get surface4 =>
-      isLight ? const Color(0xFFD7DDE2) : const Color(0xFF353D45);
-  static Color get textPrimary =>
-      isLight ? const Color(0xFF12161A) : const Color(0xFFEEF0F2);
-  static Color get textSecondary =>
-      isLight ? const Color(0xFF5B636B) : const Color(0xFFAAB3BA);
-  static Color get textTertiary => textSecondary;
-  static Color get border1 =>
-      isLight ? const Color(0xFFC6CBD0) : const Color(0xFF3B444D);
-  static Color get border2 =>
-      isLight ? const Color(0xFF858F98) : const Color(0xFF697680);
-  static Color get primary =>
-      isLight ? const Color(0xFFC82A20) : const Color(0xFFFF6358);
-  static Color get onPrimary =>
-      isLight ? Colors.white : const Color(0xFF12161A);
-  static Color get ink => textPrimary;
-  static Color get onInk => isLight ? Colors.white : const Color(0xFF12161A);
-  static Color get info =>
-      isLight ? const Color(0xFF00677A) : const Color(0xFF78D5E8);
-  static Color get ok =>
-      isLight ? const Color(0xFF00724F) : const Color(0xFF62D6A7);
-  static Color get warning =>
-      isLight ? const Color(0xFF865300) : const Color(0xFFFFCD70);
-  static Color get error =>
-      isLight ? const Color(0xFFB5243C) : const Color(0xFFFF8594);
-  static Color get gold =>
-      isLight ? const Color(0xFF806000) : const Color(0xFFEBC66F);
-  static Color get silver =>
-      isLight ? const Color(0xFF596675) : const Color(0xFFB9C5D0);
-  static Color get bronze =>
-      isLight ? const Color(0xFF97531B) : const Color(0xFFDCA375);
-  // Compatibility aliases; new code uses semantic names.
-  static Color get lime => primary;
-  static Color get lime2 => primary;
-  static Color get cyan => info;
-  static Color get violet => info;
-  static Color get magenta => primary;
-  static Color get orange => warning;
-  static Color get glassFill => surface1;
-  static Color get glassStrong => surface3;
+  static Color _p(int dark, int light) => Color(isLight ? light : dark);
+
+  // --bg, --bg-2, --surface-1..4
+  static Color get background => _p(0xFF08080B, 0xFFF4F6F9);
+  static Color get background2 => _p(0xFF0B0B10, 0xFFEDF1F5);
+  static Color get surface1 => _p(0xFF101015, 0xFFFFFFFF);
+  static Color get surface2 => _p(0xFF16161D, 0xFFFFFFFF);
+  static Color get surface3 => _p(0xFF1E1E27, 0xFFF5F7FA);
+  static Color get surface4 => _p(0xFF262631, 0xFFE8EDF2);
+  // --t1, --t2, --t3
+  static Color get textPrimary => _p(0xFFF7F7FB, 0xFF161B22);
+  static Color get textSecondary => _p(0xFFA2A2B4, 0xFF4B5563);
+  static Color get textTertiary => _p(0xFF62626F, 0xFF667085);
+  // --b1, --b2 (opacos sobre el fondo para que los bordes no se sumen)
+  static Color get border1 => _p(0x14FFFFFF, 0x1F1D2939);
+  static Color get border2 => _p(0x24FFFFFF, 0x301D2939);
+  static Color get border3 => _p(0x38FFFFFF, 0x471D2939);
+  // Neones
+  static Color get lime => _p(0xFFC8FF00, 0xFF557600);
+  static Color get lime2 => _p(0xFF9BFF2E, 0xFF456400);
+  static Color get cyan => _p(0xFF00E5FF, 0xFF007786);
+  static Color get magenta => _p(0xFFFF3CB8, 0xFFB32678);
+  static Color get violet => _p(0xFF9B5CFF, 0xFF6842A6);
+  static Color get orange => _p(0xFFFF7A1A, 0xFFA64900);
+  static Color get boost => _p(0xFFFF2BD6, 0xFFB51D92);
+  static Color get gold => _p(0xFFFFD700, 0xFF8B6900);
+  static Color get silver => _p(0xFFC7C9D6, 0xFF5B6472);
+  static Color get bronze => _p(0xFFDCA375, 0xFF97531B);
+  static Color get entityUnknown => _p(0xFF3A3A46, 0xFF687386);
+  // Segmentos por sesión: --seg-q2 / --seg-sprint / --seg-race
+  static Color get segQualifying => _p(0xFFB14DFF, 0xFF6842A6);
+  static Color get segSprint => _p(0xFF00E5FF, 0xFF007786);
+  static Color get segRace => _p(0xFFC8FF00, 0xFF557600);
+  static Color get segOther => _p(0xFF4A4A58, 0xFF98A2B3);
+  // Estados
+  static Color get ok => _p(0xFF00E096, 0xFF08794E);
+  static Color get warning => _p(0xFFFFB833, 0xFF8A5A00);
+  static Color get error => _p(0xFFFF4466, 0xFFB4233E);
+  static Color get info => cyan;
+
+  /// --brand: la acción principal es lima con texto oscuro (--t-on-neon).
+  static Color get primary => lime;
+  static Color get onPrimary => _p(0xFF08080B, 0xFFFFFFFF);
+  static Color get ink => lime;
+  static Color get onInk => onPrimary;
+
+  static Color soft(Color c) => c.withValues(alpha: isLight ? .10 : .12);
+
+  // Compatibility aliases.
+  static Color get glassFill => _p(0x0AFFFFFF, 0x09162232);
+  static Color get glassStrong => _p(0x12FFFFFF, 0x11162232);
   static Color get glassBorder => border1;
-  static Color get accentCyan => info;
-  static Color get accentLime => primary;
-  static Color get accentMagenta => primary;
-  static Color get accentViolet => info;
-  static Color get accentOrange => warning;
+  static Color get accentCyan => cyan;
+  static Color get accentLime => lime;
+  static Color get accentMagenta => magenta;
+  static Color get accentViolet => violet;
+  static Color get accentOrange => orange;
   static Color get backgroundDeep => background;
+}
+
+/// Brillos y degradados de Polewise Moto (--page-glow, --glow-*, --grad-card).
+class AppEffects {
+  AppEffects._();
+  static List<BoxShadow> glow(Color c, {double blur = 24}) => AppColors.isLight
+      ? [BoxShadow(color: c.withValues(alpha: .18), blurRadius: blur * .75)]
+      : [
+          BoxShadow(color: c.withValues(alpha: .5), spreadRadius: 1),
+          BoxShadow(color: c.withValues(alpha: .33), blurRadius: blur),
+        ];
+  static List<Shadow> textGlow(Color c) => AppColors.isLight
+      ? const []
+      : [Shadow(color: c.withValues(alpha: .45), blurRadius: 12)];
+  static LinearGradient get card => LinearGradient(
+    begin: Alignment.topCenter,
+    end: Alignment.bottomCenter,
+    colors: AppColors.isLight
+        ? const [Color(0xFFFFFFFF), Color(0xFFFAFBFC)]
+        : const [Color(0x0AFFFFFF), Color(0x04FFFFFF)],
+  );
+  static const pageGlowTop = RadialGradient(
+    center: Alignment(-0.84, -1.16),
+    radius: 1.1,
+    colors: [Color(0x249B5CFF), Color(0x009B5CFF)],
+  );
+  static const pageGlowBottom = RadialGradient(
+    center: Alignment(0.84, 1.16),
+    radius: 1.0,
+    colors: [Color(0x1C00E5FF), Color(0x0000E5FF)],
+  );
+  static LinearGradient get brand => LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [AppColors.lime, AppColors.lime2],
+  );
 }
 
 class AppRadii {
   AppRadii._();
-  static const double xs = 2, sm = 4, md = 8, lg = 8, xl = 12;
+  static const double xs = 7, sm = 10, md = 14, lg = 20, xl = 26;
 }
 
 class AppSpacing {
   AppSpacing._();
   static const double xs = 4, sm = 8, md = 16, lg = 24, xl = 32;
-  static const screen = EdgeInsets.fromLTRB(16, 16, 16, 24);
+  static const screen = EdgeInsets.fromLTRB(14, 16, 14, 24);
 }
 
+/// Syne (títulos), DM Sans (texto) y cifras tabulares, como Polewise Moto.
 /// Bundled fonts keep the first offline launch visually consistent.
 class AppText {
   AppText._();
+  static const display = 'Syne';
+  static const bodyFamily = 'DMSans';
   static TextStyle syne(
     double size, {
     Color? color,
-    FontWeight weight = FontWeight.w800,
+    FontWeight weight = FontWeight.w700,
   }) => TextStyle(
-    fontFamily: 'BarlowCondensed',
+    fontFamily: display,
     fontSize: size < 16 ? 16 : size,
     fontWeight: weight,
     color: color ?? AppColors.textPrimary,
-    letterSpacing: 0,
-    height: 1.05,
+    letterSpacing: -0.01 * size,
+    height: 1.06,
     fontFeatures: const [FontFeature.tabularFigures()],
   );
   static TextStyle body(
@@ -95,24 +139,27 @@ class AppText {
     Color? color,
     FontWeight weight = FontWeight.w400,
   }) => TextStyle(
-    fontFamily: 'Barlow',
+    fontFamily: bodyFamily,
     fontSize: size < 12 ? 12 : size,
     fontWeight: weight,
     color: color ?? AppColors.textPrimary,
-    height: 1.4,
+    height: 1.45,
   );
   static TextStyle mono(
     double size, {
     Color? color,
-    FontWeight weight = FontWeight.w600,
+    FontWeight weight = FontWeight.w700,
   }) => TextStyle(
-    fontFamily: 'Barlow',
+    fontFamily: bodyFamily,
     fontSize: size < 11 ? 11 : size,
     fontWeight: weight,
     color: color ?? AppColors.textSecondary,
-    letterSpacing: .45,
+    letterSpacing: .14 * (size < 11 ? 11 : size) / 2,
     height: 1.25,
-    fontFeatures: const [FontFeature.tabularFigures()],
+    fontFeatures: const [
+      FontFeature.tabularFigures(),
+      FontFeature.slashedZero(),
+    ],
   );
 }
 
@@ -135,14 +182,14 @@ ThemeData buildAppTheme() {
   final baseText = (AppColors.isLight ? ThemeData.light() : ThemeData.dark())
       .textTheme
       .apply(
-        fontFamily: 'Barlow',
+        fontFamily: AppText.bodyFamily,
         bodyColor: AppColors.textPrimary,
         displayColor: AppColors.textPrimary,
       );
   return ThemeData(
     useMaterial3: true,
     brightness: AppColors.brightness,
-    fontFamily: 'Barlow',
+    fontFamily: AppText.bodyFamily,
     scaffoldBackgroundColor: AppColors.background,
     colorScheme: scheme,
     textTheme: baseText.copyWith(

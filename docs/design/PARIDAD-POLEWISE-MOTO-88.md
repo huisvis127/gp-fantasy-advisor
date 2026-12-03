@@ -1,0 +1,54 @@
+# Paridad con Polewise Moto 1.9.30 (88)
+
+Fecha: 2026-12-03. Referencia: `D:\codigo\local\motogp\01_proyectos_importantes\App android liga fan\PoleWiseGP`
+(rama `maintenance/proyecto-ordenado-1.9.22`, `CHANGELOG.md` «Pendiente de publicar» y entregas 84–88).
+
+Decisión: Polewise car sigue en Flutter. De Polewise Moto se copian funciones y diseño, no código
+(Moto es Java + WebView `dashboard.html` + Python/Chaquopy). Las reglas, el login y los datos de F1
+se mantienen.
+
+Equivalencias de reglas: Oro/Plata de MotoGP → 5 pilotos + 2 escuderías de F1; Q2 · Sprint · Carrera →
+Clasificación · Sprint · Carrera; Rider/Golden/Super Boost → DRS Boost y chips de F1
+(Wildcard, Limitless, Final Fix, Extra DRS, Autopilot, No Negative).
+
+Estado: ✅ tiene · 🟡 parcial · ❌ falta · ➕ sólo en F1.
+
+| # | Función de Moto 88 | Polewise car | Dónde / nota |
+|---|---|---|---|
+| 1 | Diseño neón (Syne, DM Sans, JetBrains Mono; lima, cian, violeta, magenta; resplandor de página) | ✅ (esta entrega) | `lib/core/theme.dart`. Antes: editorial rojo/gris |
+| 2 | Resumen: próximo GP, cuenta atrás y horarios desde el lunes tras la carrera | ✅ | `home_screen.dart` |
+| 3 | Resumen: enlace para editar el equipo en el Fantasy oficial | ✅ | `external_links.dart` |
+| 4 | Resumen: trazado del circuito con vuelta comparada de dos pilotos animada | ❌ | Necesita posiciones de OpenF1 `location`; pendiente |
+| 5 | Mi liga: clasificación, puntos del último GP y equipos | ✅ | `league_screen.dart` |
+| 6 | Mi liga: Tendencia y Campeonato por GP | ✅ | `_TrendSection`, `_MedalTable` |
+| 7 | Mi liga: podio del último GP | ✅ (esta entrega) | `league_podium.dart` |
+| 8 | Mi liga: ligas de más de 15 equipos (14 primeras + tu puesto) | 🟡 | F1 bloquea ligas grandes (`LeagueAccess.maxTeams`) |
+| 9 | Mi liga: recuperar de la API los GPs cerrados que falten a un manager | 🟡 | `sync_checkpoints.dart`; sin backfill por manager |
+| 10 | Duelo: temporada en espejo y plantillas lado a lado con el rival | ✅ (esta entrega, temporada) · ❌ plantillas | `league_duel.dart`; plantillas pendientes |
+| 11 | «Ver su temporada» de un manager (plantillas por GP, más usados, fichajes) | ❌ | Requiere plantillas históricas de rivales |
+| 12 | Análisis GP: predicción por piloto con confianza | ✅ | `predictions_screen.dart` |
+| 13 | Análisis GP: barra por sesión (Q2 · Sprint · Carrera → Clasif. · Sprint · Carrera) | ✅ (esta entrega) | `session_points_bar.dart` |
+| 14 | Análisis GP: rango habitual (cuartiles del backtest) y carta que gira | ❌ | Falta backtest con cuartiles en F1 |
+| 15 | Análisis GP: pista de sesiones FP1 → FP2 → FP3 con quién sube o baja | 🟡 | «Inteligencia de sesión» en Circuito |
+| 16 | Pesos Aficionado / Profesional, restaurar calibrados | ✅ | `user_weights.dart` |
+| 17 | Profesional: elegir con casillas qué pareja de pesos se compensa | ✅ (esta entrega) | `user_weights.dart`, `predictions_screen.dart` |
+| 18 | Aplicar pesos confirma si cambiaron posiciones o puntos previstos | ✅ (esta entrega) | `predictions_screen.dart` |
+| 19 | Fantasy · Mi equipo con presupuesto, uno o dos cambios y equipo perfecto | ✅ | `my_team_screen.dart`, `ideal_screen.dart` |
+| 20 | Planificador de Boosts | ✅ | `strategy_screen.dart` con chips de F1 |
+| 21 | Resultados por GP y equipo propio de la app (PoleWise Team) comparado | ✅ | `history_screen.dart` («Dos trayectorias») |
+| 22 | Campeonato Mundial y Campeonato Fantasy por piloto/equipo | 🟡 | Mundial sí; Fantasy en `fantasy_standings_provider` sin pantalla propia |
+| 23 | Tarjeta única de piloto/equipo/constructor en todas las pantallas | 🟡 | `racing_identity_badge.dart`; unificar con la de Análisis |
+| 24 | Recordatorios de cierre de equipo | ✅ | `alert_service.dart` |
+| 25 | Cinco idiomas (es, en, de, it, id) | 🟡 | Configurados; quedan textos fijos en español |
+| 26 | Estadísticas y fallos opcionales con consentimiento | ✅ | `usage_telemetry.dart` |
+| 27 | Tablet: ancho completo y dos columnas desde 840 px | 🟡 | Adaptación desde 600 px, sin dos columnas |
+| 28 | Caché offline de las vistas principales | ✅ | Drift + `sync_status.dart` |
+| — | Live timing, mercado de precios, Windows | ➕ | Se conservan |
+
+## Orden de trabajo restante
+
+1. Plantillas lado a lado en el Duelo (#10) usando `league_team_details_provider`.
+2. Ligas grandes (#8) y backfill por manager (#9).
+3. Rango por cuartiles y carta que gira (#14): primero un backtest F1 con `error_p25`/`error_p75`.
+4. Trazado y vuelta comparada (#4) con OpenF1 `location`.
+5. «Ver su temporada» (#11), tablet a dos columnas (#27), textos traducidos (#25).

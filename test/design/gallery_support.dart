@@ -10,6 +10,11 @@ import 'package:flutter_test/flutter_test.dart';
 /// or test-only replacement font is used in visual-review captures.
 Future<void> loadBundledDesignFonts() async {
   const families = <String, List<String>>{
+    'Syne': ['assets/fonts/Syne-Bold.ttf'],
+    'DMSans': [
+      'assets/fonts/DMSans-Regular.ttf',
+      'assets/fonts/DMSans-Bold.ttf',
+    ],
     'Barlow': [
       'assets/fonts/Barlow-Regular.ttf',
       'assets/fonts/Barlow-Medium.ttf',

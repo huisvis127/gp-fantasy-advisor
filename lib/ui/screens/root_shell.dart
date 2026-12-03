@@ -148,7 +148,7 @@ class _RootShellState extends ConsumerState<RootShell>
                           'POLEWISE · F1',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: AppText.syne(26),
+                          style: AppText.syne(21),
                         ),
                       ),
                       const SizedBox(width: 9),

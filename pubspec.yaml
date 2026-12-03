@@ -60,6 +60,16 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   fonts:
+    - family: Syne
+      fonts:
+        - asset: assets/fonts/Syne-Bold.ttf
+          weight: 700
+    - family: DMSans
+      fonts:
+        - asset: assets/fonts/DMSans-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/DMSans-Bold.ttf
+          weight: 700
     - family: Barlow
       fonts:
         - asset: assets/fonts/Barlow-Regular.ttf

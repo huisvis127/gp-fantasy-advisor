@@ -830,6 +830,20 @@ class AppBackground extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     Theme.of(context);
-    return ColoredBox(color: AppColors.background, child: child);
+    // --page-glow de Polewise Moto: violeta arriba a la izquierda y cian abajo
+    // a la derecha. En modo claro no hay resplandor.
+    if (AppColors.isLight) {
+      return ColoredBox(color: AppColors.background, child: child);
+    }
+    return DecoratedBox(
+      decoration: BoxDecoration(color: AppColors.background),
+      child: DecoratedBox(
+        decoration: BoxDecoration(gradient: AppEffects.pageGlowTop),
+        child: DecoratedBox(
+          decoration: BoxDecoration(gradient: AppEffects.pageGlowBottom),
+          child: child,
+        ),
+      ),
+    );
   }
 }
