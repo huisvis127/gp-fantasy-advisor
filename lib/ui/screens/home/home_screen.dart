@@ -13,6 +13,8 @@ import '../../../core/league_current_board_provider.dart';
 import '../../../domain/models/race.dart';
 import '../../widgets/previous_grand_prix_summary.dart';
 import '../login/fantasy_login_webview_screen.dart';
+import '../../../core/circuit_lap_provider.dart';
+import '../../widgets/circuit_lap_card.dart';
 import '../../widgets/ref_widgets.dart';
 import 'countdown_widget.dart';
 
@@ -40,6 +42,7 @@ class HomeScreen extends ConsumerWidget {
       color: AppColors.ink,
       onRefresh: () async {
         refreshWeekendData(ref);
+        ref.invalidate(circuitLapSessionProvider);
         ref.invalidate(homeInsightsProvider);
         await ref.read(syncControllerProvider.notifier).syncNow();
       },
@@ -341,6 +344,7 @@ class _RaceInfo extends StatelessWidget {
         const SizedBox(height: 12),
         if (!isPast) CountdownWidget(targetDate: race.date),
         const SizedBox(height: 12),
+        CircuitLapCard(race: race),
         RaceWeekendSchedule(race: race),
         const SizedBox(height: 10),
         Wrap(

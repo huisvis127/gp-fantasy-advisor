@@ -22,7 +22,7 @@ Estado: ✅ tiene · 🟡 parcial · ❌ falta · ➕ sólo en F1.
 | 1 | Diseño neón (Syne, DM Sans, JetBrains Mono; lima, cian, violeta, magenta; resplandor de página) | ✅ (esta entrega) | `lib/core/theme.dart`. Antes: editorial rojo/gris |
 | 2 | Resumen: próximo GP, cuenta atrás y horarios desde el lunes tras la carrera | ✅ | `home_screen.dart` |
 | 3 | Resumen: enlace para editar el equipo en el Fantasy oficial | ✅ | `external_links.dart` |
-| 4 | Resumen: trazado del circuito con vuelta comparada de dos pilotos animada | ❌ | Necesita posiciones de OpenF1 `location`; pendiente |
+| 4 | Resumen: trazado del circuito con vuelta comparada de dos pilotos animada | ✅ | `circuit_lap_card.dart` con posiciones reales de OpenF1 `location` (Moto estima por curvatura). Sesión: Clasif. > Clasif. Sprint > Libres; antes del GP, clasificación del año anterior en el mismo circuito (2026-12-04) |
 | 5 | Mi liga: clasificación, puntos del último GP y equipos | ✅ | `league_screen.dart` |
 | 6 | Mi liga: Tendencia y Campeonato por GP | ✅ | `_TrendSection`, `_MedalTable` |
 | 7 | Mi liga: podio del último GP, animado al aparecer y al tocarlo | ✅ (esta entrega) | `league_podium_duel.dart` |
@@ -54,5 +54,5 @@ Estado: ✅ tiene · 🟡 parcial · ❌ falta · ➕ sólo en F1.
 1. ~~Plantillas lado a lado en el Duelo (#10)~~ hecho 2026-12-04 (captura `league-06-duel-rosters-dark-360.png`).
 2. ~~Ligas grandes (#8)~~ hecho 2026-12-04 (captura `league-07-large-league-dark-360.png`). Falta el backfill por manager (#9).
 3. ~~Rango por cuartiles y carta que gira (#14)~~ hecho 2026-12-04 (captura `analysis-03-flipped-card-dark-360.png`). Pendiente: rangos de clasificación y Sprint (el backtest sólo tiene puestos de carrera por piloto).
-4. Trazado y vuelta comparada (#4) con OpenF1 `location`.
+4. ~~Trazado y vuelta comparada (#4)~~ hecho 2026-12-04 (capturas `home-05/06-lap-ghosts-*.png`; comprobado con la clasificación real de Monza 2025, sin guardar esos datos).
 5. «Ver su temporada» (#11), tablet a dos columnas (#27), textos traducidos (#25).

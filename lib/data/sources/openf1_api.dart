@@ -113,6 +113,23 @@ class OpenF1Api {
     return rows;
   }
 
+  /// Posiciones x/y (unas 4 por segundo) de un coche entre [from] y [to].
+  /// OpenF1 filtra fechas con `date>` y `date<` literales en la URL, que no
+  /// se pueden pasar como parámetros normales.
+  Future<List<Map<String, dynamic>>> getLocation({
+    required int sessionKey,
+    required int driverNumber,
+    required DateTime from,
+    required DateTime to,
+  }) {
+    String iso(DateTime d) => d.toUtc().toIso8601String().replaceAll('Z', '');
+    return _getList(
+      '$_baseUrl/location?session_key=$sessionKey'
+      '&driver_number=$driverNumber'
+      '&date>${iso(from)}&date<${iso(to)}',
+    );
+  }
+
   /// Resultados publicados de la sesión, incluida la mejor vuelta en libres.
   Future<List<Map<String, dynamic>>> getSessionResults(int sessionKey) =>
       _getList(
