@@ -26,7 +26,7 @@ Estado: ✅ tiene · 🟡 parcial · ❌ falta · ➕ sólo en F1.
 | 5 | Mi liga: clasificación, puntos del último GP y equipos | ✅ | `league_screen.dart` |
 | 6 | Mi liga: Tendencia y Campeonato por GP | ✅ | `_TrendSection`, `_MedalTable` |
 | 7 | Mi liga: podio del último GP, animado al aparecer y al tocarlo | ✅ (esta entrega) | `league_podium_duel.dart` |
-| 8 | Mi liga: ligas de más de 15 equipos (14 primeras + tu puesto) | 🟡 | F1 bloquea ligas grandes (`LeagueAccess.maxTeams`) |
+| 8 | Mi liga: ligas de más de 15 equipos (14 primeras + tu puesto) | ✅ | Hasta 30 equipos, liga completa; más de 30, vista parcial con una sola petición y sin historial (`league_partial_board.dart`, 2026-12-04) |
 | 9 | Mi liga: recuperar de la API los GPs cerrados que falten a un manager | 🟡 | `sync_checkpoints.dart`; sin backfill por manager |
 | 10 | Duelo: temporada en espejo y plantillas lado a lado con el rival | ✅ | `league_podium_duel.dart`; plantillas del GP mostrado en Mi liga (2026-12-04) |
 | 11 | «Ver su temporada» de un manager (plantillas por GP, más usados, fichajes) | ❌ | Requiere plantillas históricas de rivales |
@@ -52,7 +52,7 @@ Estado: ✅ tiene · 🟡 parcial · ❌ falta · ➕ sólo en F1.
 ## Orden de trabajo restante
 
 1. ~~Plantillas lado a lado en el Duelo (#10)~~ hecho 2026-12-04 (captura `league-06-duel-rosters-dark-360.png`).
-2. Ligas grandes (#8) y backfill por manager (#9).
+2. ~~Ligas grandes (#8)~~ hecho 2026-12-04 (captura `league-07-large-league-dark-360.png`). Falta el backfill por manager (#9).
 3. Rango por cuartiles y carta que gira (#14): primero un backtest F1 con `error_p25`/`error_p75`.
 4. Trazado y vuelta comparada (#4) con OpenF1 `location`.
 5. «Ver su temporada» (#11), tablet a dos columnas (#27), textos traducidos (#25).

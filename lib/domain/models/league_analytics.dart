@@ -52,22 +52,27 @@ class LeagueAnalytics {
           members: members.take(maxDisplayedTeams).toList(growable: false),
         );
 
+  /// [currentBoardOnly] lee sólo la clasificación actual, sin historial y
+  /// sin límite de tamaño: es la vista parcial de las ligas grandes
+  /// (Polewise Moto 88), que nunca descarga historial ni alineaciones.
   factory LeagueAnalytics.fromSnapshot(
     Map<String, dynamic> snapshot,
-    String leagueId,
-  ) {
+    String leagueId, {
+    bool currentBoardOnly = false,
+  }) {
     final accessRoot = snapshot['leagueAccess'];
     final boards = snapshot['leaderboards'];
-    if (LeagueAccess.inspect(
-      league: const {},
-      board: boards is Map ? boards[leagueId] : null,
-      capturedAccess: accessRoot is Map && accessRoot[leagueId] is Map
-          ? accessRoot[leagueId] as Map
-          : null,
-    ).isBlocked) {
+    if (!currentBoardOnly &&
+        LeagueAccess.inspect(
+          league: const {},
+          board: boards is Map ? boards[leagueId] : null,
+          capturedAccess: accessRoot is Map && accessRoot[leagueId] is Map
+              ? accessRoot[leagueId] as Map
+              : null,
+        ).isBlocked) {
       return const LeagueAnalytics(events: [], members: []);
     }
-    final historyRoot = snapshot['leagueHistory'];
+    final historyRoot = currentBoardOnly ? null : snapshot['leagueHistory'];
     final history = historyRoot is Map && historyRoot[leagueId] is Map
         ? Map<dynamic, dynamic>.from(historyRoot[leagueId] as Map)
         : <dynamic, dynamic>{};
@@ -77,7 +82,10 @@ class LeagueAnalytics {
     final current = rawCurrent is Map && rawCurrent['current'] != null
         ? rawCurrent['current']
         : rawCurrent;
-    if (history.isEmpty && rawCurrent is Map && rawCurrent['rounds'] is Map) {
+    if (!currentBoardOnly &&
+        history.isEmpty &&
+        rawCurrent is Map &&
+        rawCurrent['rounds'] is Map) {
       history.addAll(Map<dynamic, dynamic>.from(rawCurrent['rounds'] as Map));
     }
 

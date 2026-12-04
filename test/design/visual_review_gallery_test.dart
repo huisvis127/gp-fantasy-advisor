@@ -48,6 +48,7 @@ import 'package:gp_fantasy_advisor/ui/screens/root_shell.dart';
 import 'package:gp_fantasy_advisor/ui/screens/settings/settings_screen.dart';
 import 'package:gp_fantasy_advisor/ui/screens/strategy/strategy_screen.dart';
 import 'package:gp_fantasy_advisor/ui/widgets/league_podium_duel.dart';
+import 'package:gp_fantasy_advisor/ui/widgets/partial_league_standings.dart';
 import 'package:gp_fantasy_advisor/ui/widgets/ref_widgets.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -460,6 +461,47 @@ class _LeagueAuth extends FantasyAuthService {
           },
         },
       },
+    },
+  });
+}
+
+Map<String, dynamic> _bigLeagueRow(int rank) => {
+  'userGuid': 'big-$rank',
+  'teamno': 1,
+  'teamName': rank == 22 ? 'Equipo local' : 'Equipo $rank',
+  if (rank == 22) 'isMe': true,
+  'ovRank': rank,
+  'ovPoints': 1400 - rank * 9,
+};
+
+Map<String, dynamic> _bigLeagueBoard() => {
+  'Data': {
+    'Value': {
+      'total_records': 48,
+      'memRank': [for (var r = 1; r <= 48; r++) _bigLeagueRow(r)],
+    },
+  },
+};
+
+class _BigLeagueAuth extends FantasyAuthService {
+  _BigLeagueAuth() : super(Dio(), loginBaseUrl: 'https://example.test');
+  @override
+  Future<String?> readStoredToken() async => null;
+  @override
+  Future<String?> readSessionSnapshot() async => jsonEncode({
+    'gameDay': 5,
+    'leagues': {
+      'leagues': [
+        {
+          'league_id': 'big-league',
+          'name': 'Liga de la oficina',
+          'league_type': 'private',
+          'TotalMembers': 48,
+        },
+      ],
+    },
+    'leagueAccess': {
+      'big-league': {'teamCount': 48, 'blocked': true},
     },
   });
 }
@@ -1054,6 +1096,36 @@ void main() {
       scrollable: leagueList,
     );
     await captureReviewImage(tester, 'league-04-two-gp-medals-dark-360.png');
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Liga grande: 14 primeras y tu puesto', (tester) async {
+    AppColors.brightness = Brightness.dark;
+    setGalleryViewport(tester, size: const Size(360, 1100));
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          leagueCurrentBoardProvider(
+            'big-league',
+          ).overrideWith((ref) async => _bigLeagueBoard()),
+          fantasyAuthServiceProvider.overrideWithValue(_BigLeagueAuth()),
+          myTeamProvider.overrideWith(_NoTeam.new),
+        ],
+        child: MaterialApp(
+          theme: buildAppTheme(),
+          home: const RepaintBoundary(
+            key: Key('review-capture'),
+            child: Scaffold(body: LeagueScreen()),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byType(PartialLeagueStandings), findsOneWidget);
+    expect(find.text('Equipo 14'), findsOneWidget);
+    expect(find.text('Equipo 15'), findsNothing);
+    expect(find.text('Equipo local'), findsOneWidget);
+    await captureReviewImage(tester, 'league-07-large-league-dark-360.png');
     expect(tester.takeException(), isNull);
   });
 

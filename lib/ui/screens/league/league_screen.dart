@@ -25,6 +25,8 @@ import '../../../domain/models/live_fantasy.dart';
 import '../../../domain/models/my_team.dart';
 import '../../widgets/ref_widgets.dart';
 import '../../widgets/league_podium_duel.dart';
+import '../../widgets/partial_league_standings.dart';
+import '../../../domain/league_partial_board.dart';
 import '../../../domain/league_podium_duel.dart';
 import '../../widgets/racing_identity_badge.dart';
 import '../login/fantasy_login_screen.dart';
@@ -269,37 +271,75 @@ class _LeagueDashboardState extends ConsumerState<_LeagueDashboard> {
     ],
   );
 
-  Widget _blockedView(
+  Widget _partialView(
+    WidgetRef colorRef,
     List<Map<String, dynamic>> leagues,
     Map<String, LeagueAccess> accessById,
-  ) => ListView(
-    padding: const EdgeInsets.all(AppSpacing.md),
-    children: [
-      const SectionHead(kicker: 'Competición', title: 'Límite de equipos'),
-      const SizedBox(height: 12),
-      const StatusBanner(
-        message:
-            'Solo se pueden abrir ligas de hasta ${LeagueAccess.maxTeams} equipos. '
-            'Las ligas más grandes quedan bloqueadas para mantener el móvil fluido.',
-      ),
-      const SizedBox(height: 12),
-      _LeagueSelector(
-        leagues: leagues,
-        selectedId: _selectedLeagueId,
-        accessById: accessById,
-        onChanged: _selectLeague,
-      ),
-      for (final league in leagues)
-        if (accessById[_leagueId(league)]?.isBlocked == true)
-          Padding(
-            padding: const EdgeInsets.only(top: 12),
-            child: Text(
-              '${_leagueName(league)}: supera el límite de ${LeagueAccess.maxTeams} equipos.',
-              style: AppText.body(12, color: AppColors.textSecondary),
-            ),
+    String selectedId,
+    Map<String, dynamic> selectedLeague,
+    LeagueAccess access,
+    AsyncValue<Map<String, dynamic>> boardAsync,
+  ) {
+    final oldRoot = _snapshot?['leaderboards'];
+    final board =
+        boardAsync.valueOrNull ?? (oldRoot is Map ? oldRoot[selectedId] : null);
+    final analytics = board == null
+        ? const LeagueAnalytics(events: [], members: [])
+        : LeagueAnalytics.fromSnapshot(
+            {
+              ...?_snapshot,
+              'leaderboards': {selectedId: board},
+            },
+            selectedId,
+            currentBoardOnly: true,
+          );
+    final teamColors = colorRef.watch(leagueTeamColorsProvider(selectedId));
+    return RefreshIndicator(
+      color: AppColors.primary,
+      onRefresh: () async =>
+          colorRef.invalidate(leagueCurrentBoardProvider(selectedId)),
+      child: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
+        children: [
+          const SectionHead(kicker: 'Competición', title: 'Tu liga F1'),
+          const SizedBox(height: 12),
+          _LeagueSelector(
+            leagues: leagues,
+            selectedId: selectedId,
+            accessById: accessById,
+            onChanged: _selectLeague,
           ),
-    ],
-  );
+          const SizedBox(height: 12),
+          StatusBanner(
+            message:
+                'Liga de ${access.teamCount} equipos: se ven las 14 primeras '
+                'y tu puesto oficial. En ligas de más de '
+                '${LeagueAccess.maxTeams} equipos no se descargan historial '
+                'ni alineaciones, así que no hay Tendencia, Campeonato, podio '
+                'ni Duelo.',
+          ),
+          const SizedBox(height: 16),
+          if (boardAsync.isLoading && board == null)
+            const Center(child: CircularProgressIndicator(strokeWidth: 2))
+          else if (analytics.members.isEmpty)
+            StatusBanner(
+              message: 'No llegó la clasificación de esta liga.',
+              onRetry: () =>
+                  colorRef.invalidate(leagueCurrentBoardProvider(selectedId)),
+            )
+          else
+            PartialLeagueStandings(
+              name: _leagueName(selectedLeague),
+              board: buildPartialLeagueBoard(
+                analytics,
+                teamCount: access.teamCount,
+              ),
+              colorOf: (key) => _memberColor(selectedId, key, teamColors),
+            ),
+        ],
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -364,12 +404,8 @@ class _LeagueDashboardState extends ConsumerState<_LeagueDashboard> {
           for (final league in leagues)
             if (_leagueId(league) case final id?) id: _accessFor(league, id),
         };
-        final eligible = leagues
-            .where((league) => accessById[_leagueId(league)]?.isBlocked != true)
-            .toList();
-        if (eligible.isEmpty) {
-          return _blockedView(leagues, accessById);
-        }
+        // Las ligas grandes también se eligen: se abren en vista parcial.
+        final eligible = leagues;
         final ids = eligible.map(_leagueId).whereType<String>().toList();
         final remembered = ref.watch(selectedLeagueIdProvider).valueOrNull;
         _selectedLeagueId ??= ids.contains(remembered) ? remembered : null;
@@ -412,7 +448,17 @@ class _LeagueDashboardState extends ConsumerState<_LeagueDashboard> {
                     },
                   );
             final shownAccess = {...accessById, selectedId: access};
-            if (access.isBlocked) return _blockedView(leagues, shownAccess);
+            if (access.isBlocked) {
+              return _partialView(
+                colorRef,
+                leagues,
+                shownAccess,
+                selectedId,
+                selectedLeague,
+                access,
+                boardAsync,
+              );
+            }
             if (boardAsync.isLoading && access.teamCount == null) {
               return _checkingView(leagues, shownAccess);
             }
@@ -768,10 +814,9 @@ class _LeagueSelector extends StatelessWidget {
             if (_leagueId(league) case final id?)
               DropdownMenuItem(
                 value: id,
-                enabled: accessById[id]?.isBlocked != true,
                 child: Text(
                   accessById[id]?.isBlocked == true
-                      ? '${_leagueName(league)} · bloqueada (>20)'
+                      ? '${_leagueName(league)} · vista parcial'
                       : _leagueName(league),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
