@@ -4,10 +4,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/app_providers.dart';
 import '../../../core/fantasy_standings_provider.dart';
 import '../../../core/f1_visual_identity.dart';
+import '../../../core/rank_uncertainty_provider.dart';
 import '../../../core/theme.dart';
 import '../../../domain/models/prediction.dart';
 import '../../../domain/weight_change_summary.dart';
 import '../../widgets/ref_widgets.dart';
+import '../../widgets/session_flip_card.dart';
 import '../../widgets/session_points_bar.dart';
 
 /// Pantalla «Ranking» (tab-pilotos + tab-constructores de la referencia):
@@ -275,6 +277,7 @@ class _PredictionsScreenState extends ConsumerState<PredictionsScreen> {
                 bestValueId,
                 catalog,
                 isConstructor: isConstructor,
+                driverGrid: sorted.length,
               ),
               const SizedBox(height: 8),
             ],
@@ -317,6 +320,7 @@ class _PredictionsScreenState extends ConsumerState<PredictionsScreen> {
     String bestValueId,
     Map<String, FantasyAssetInfo> catalog, {
     required bool isConstructor,
+    int driverGrid = 0,
   }) {
     final info = catalog[pred.assetId];
     final name = info?.name ?? prettifyId(pred.assetId);
@@ -340,6 +344,10 @@ class _PredictionsScreenState extends ConsumerState<PredictionsScreen> {
     ];
 
     final isExpanded = _expandedId == pred.assetId;
+    final uncertainty = ref.watch(rankUncertaintyProvider).valueOrNull;
+    final raceRange = isConstructor || pred.expectedRacePosition == null
+        ? null
+        : uncertainty?.raceRange(pred.expectedRacePosition!, driverGrid);
 
     return RankingRow(
       rank: rank,
@@ -352,11 +360,37 @@ class _PredictionsScreenState extends ConsumerState<PredictionsScreen> {
       chips: chips,
       identity: identity,
       sessionBar: !isConstructor && pred.hasSessionSplit
-          ? SessionPointsBar(
-              qualifying: pred.qualifyingPoints!,
-              sprint: pred.sprintPoints,
-              race: pred.racePoints!,
-              maxTotal: maxScore,
+          ? SessionFlipCard(
+              bar: SessionPointsBar(
+                qualifying: pred.qualifyingPoints!,
+                sprint: pred.sprintPoints,
+                race: pred.racePoints!,
+                maxTotal: maxScore,
+              ),
+              raceRange: raceRange,
+              rangeSeason: uncertainty?.season,
+              rows: [
+                SessionFlipRow(
+                  label: 'Clasif.',
+                  color: AppColors.segQualifying,
+                  points: pred.qualifyingPoints!,
+                  position: pred.expectedQualifyingPosition,
+                ),
+                if (pred.sprintPoints case final sprint?)
+                  SessionFlipRow(
+                    label: 'Sprint',
+                    color: AppColors.segSprint,
+                    points: sprint,
+                    position: pred.expectedSprintPosition,
+                  ),
+                SessionFlipRow(
+                  label: 'Carrera',
+                  color: AppColors.segRace,
+                  points: pred.racePoints!,
+                  position: pred.expectedRacePosition,
+                  range: raceRange,
+                ),
+              ],
             )
           : null,
       onTap: () =>

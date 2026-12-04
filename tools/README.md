@@ -42,3 +42,13 @@ comprueba que R8 conserva los nombres Kotlin que SharedPreferences usa mediante
 JNI. `build-play-release.ps1` lo ejecuta automáticamente después de comprobar
 el AAB. Esta comprobación detecta el mapa de la compilación que fallaba en el
 Pixel 7; no sustituye a probar lectura y escritura de preferencias en Android.
+
+## Rango habitual de puesto
+
+`python tools/rank_uncertainty_backtest.py --season 2025` reutiliza las muestras
+y la caché de `backtest.py`, aplica los pesos de `assets/model_weights.json` a una
+temporada no usada para calibrarlos y guarda en `assets/rank_uncertainty.json` los
+cuartiles del error de puesto en carrera (real − previsto) por tercio de parrilla.
+Análisis GP los usa para «suele acabar entre P… y P…». Vuelve a ejecutarlo tras
+recalibrar los pesos.
+

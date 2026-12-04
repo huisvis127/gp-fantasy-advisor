@@ -49,6 +49,7 @@ import 'package:gp_fantasy_advisor/ui/screens/settings/settings_screen.dart';
 import 'package:gp_fantasy_advisor/ui/screens/strategy/strategy_screen.dart';
 import 'package:gp_fantasy_advisor/ui/widgets/league_podium_duel.dart';
 import 'package:gp_fantasy_advisor/ui/widgets/partial_league_standings.dart';
+import 'package:gp_fantasy_advisor/ui/widgets/session_flip_card.dart';
 import 'package:gp_fantasy_advisor/ui/widgets/ref_widgets.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -914,6 +915,14 @@ void main() {
       findsOneWidget,
     );
     await captureReviewImage(tester, 'analysis-02-expanded-dark-360.png');
+    final flip = find.byType(SessionFlipCard).first;
+    await tester.ensureVisible(flip);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('suele acabar entre'), findsWidgets);
+    await tester.tap(flip);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('habitual P'), findsWidgets);
+    await captureReviewImage(tester, 'analysis-03-flipped-card-dark-360.png');
     expect(tester.takeException(), isNull);
   });
 

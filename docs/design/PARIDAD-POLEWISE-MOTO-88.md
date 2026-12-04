@@ -32,7 +32,7 @@ Estado: ✅ tiene · 🟡 parcial · ❌ falta · ➕ sólo en F1.
 | 11 | «Ver su temporada» de un manager (plantillas por GP, más usados, fichajes) | ❌ | Requiere plantillas históricas de rivales |
 | 12 | Análisis GP: predicción por piloto con confianza | ✅ | `predictions_screen.dart` |
 | 13 | Análisis GP: barra por sesión (Q2 · Sprint · Carrera → Clasif. · Sprint · Carrera) | ✅ (esta entrega) | `session_points_bar.dart` |
-| 14 | Análisis GP: rango habitual (cuartiles del backtest) y carta que gira | ❌ | Falta backtest con cuartiles en F1 |
+| 14 | Análisis GP: rango habitual (cuartiles del backtest) y carta que gira | ✅ | Rango de carrera con cuartiles de 2025 fuera de muestra (`tools/rank_uncertainty_backtest.py` → `assets/rank_uncertainty.json`); `session_flip_card.dart` (2026-12-04). Sin rango de clasificación ni Sprint |
 | 15 | Análisis GP: pista de sesiones FP1 → FP2 → FP3 con quién sube o baja | 🟡 | «Inteligencia de sesión» en Circuito |
 | 16 | Pesos Aficionado / Profesional, restaurar calibrados | ✅ | `user_weights.dart` |
 | 17 | Profesional: elegir con casillas qué pareja de pesos se compensa | ✅ (esta entrega) | `user_weights.dart`, `predictions_screen.dart` |
@@ -53,6 +53,6 @@ Estado: ✅ tiene · 🟡 parcial · ❌ falta · ➕ sólo en F1.
 
 1. ~~Plantillas lado a lado en el Duelo (#10)~~ hecho 2026-12-04 (captura `league-06-duel-rosters-dark-360.png`).
 2. ~~Ligas grandes (#8)~~ hecho 2026-12-04 (captura `league-07-large-league-dark-360.png`). Falta el backfill por manager (#9).
-3. Rango por cuartiles y carta que gira (#14): primero un backtest F1 con `error_p25`/`error_p75`.
+3. ~~Rango por cuartiles y carta que gira (#14)~~ hecho 2026-12-04 (captura `analysis-03-flipped-card-dark-360.png`). Pendiente: rangos de clasificación y Sprint (el backtest sólo tiene puestos de carrera por piloto).
 4. Trazado y vuelta comparada (#4) con OpenF1 `location`.
 5. «Ver su temporada» (#11), tablet a dos columnas (#27), textos traducidos (#25).

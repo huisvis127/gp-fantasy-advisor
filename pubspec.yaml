@@ -93,6 +93,7 @@ flutter:
     - assets/fonts/OFL-Barlow.txt
     - assets/scoring_2026.json
     - assets/model_weights.json
+    - assets/rank_uncertainty.json
     - assets/remote_config_fallback.json
     - assets/driver_standings_2026.json
     - assets/constructor_standings_2026.json
