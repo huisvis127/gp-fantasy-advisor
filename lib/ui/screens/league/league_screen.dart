@@ -688,6 +688,23 @@ class _LeagueDashboardState extends ConsumerState<_LeagueDashboard> {
                             setState(() => _duelRivalKey = key),
                         colorOf: (key) =>
                             _memberTextColor(selectedId, key, teamColors),
+                        myDetails:
+                            shownDetails[analytics.members
+                                .where((m) => m.isCurrentUser)
+                                .firstOrNull
+                                ?.key],
+                        rivalDetails:
+                            shownDetails[analytics.members.any(
+                                  (m) => m.key == _duelRivalKey,
+                                )
+                                ? _duelRivalKey
+                                : defaultDuelRival(analytics)],
+                        rosterEventLabel:
+                            analytics.events
+                                .where((e) => e.gameDayId == displayDay)
+                                .firstOrNull
+                                ?.label ??
+                            'GP $displayDay',
                       ),
                     ],
                     const SizedBox(height: 22),

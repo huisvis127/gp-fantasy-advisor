@@ -1,4 +1,5 @@
 import 'models/league_analytics.dart';
+import 'models/league_team_details.dart';
 
 /// Podio del último GP cerrado de la liga (Polewise Moto 88, Mi liga).
 class LeaguePodium {
@@ -113,4 +114,99 @@ String? defaultDuelRival(LeagueAnalytics analytics) {
   final index = members.indexWhere((m) => m.isCurrentUser);
   if (index < 0 || members.length < 2) return null;
   return index == 0 ? members[1].key : members[index - 1].key;
+}
+
+/// Una fila de las plantillas lado a lado del Duelo: el mismo activo en los
+/// dos equipos, o un activo distinto en cada lado.
+class DuelRosterRow {
+  const DuelRosterRow({this.mine, this.theirs});
+
+  final LeagueTeamAssetDetails? mine;
+  final LeagueTeamAssetDetails? theirs;
+
+  bool get shared =>
+      mine != null && theirs != null && mine!.assetId == theirs!.assetId;
+}
+
+/// Plantillas del usuario y del rival en un GP (Polewise Moto 88, Duelo).
+/// Primero los pilotos y luego las escuderías; en cada grupo, los comunes
+/// arriba y después los distintos emparejados por orden de puntos.
+class DuelRosters {
+  const DuelRosters({required this.drivers, required this.constructors});
+
+  final List<DuelRosterRow> drivers;
+  final List<DuelRosterRow> constructors;
+
+  int get sharedCount =>
+      [...drivers, ...constructors].where((r) => r.shared).length;
+
+  /// Diferencia de puntos con multiplicador entre las dos alineaciones,
+  /// positiva a favor del usuario. Los comunes sólo cuentan si uno de los dos
+  /// les puso DRS Boost. Null si falta algún punto publicado.
+  double? get lineupDifference {
+    var total = 0.0;
+    for (final row in [...drivers, ...constructors]) {
+      if (row.mine != null) {
+        final p = row.mine!.boostedPoints;
+        if (p == null) return null;
+        total += p;
+      }
+      if (row.theirs != null) {
+        final p = row.theirs!.boostedPoints;
+        if (p == null) return null;
+        total -= p;
+      }
+    }
+    return total;
+  }
+}
+
+/// Null si cualquiera de las dos alineaciones no se capturó: nunca se
+/// rellena el equipo del rival con datos supuestos.
+DuelRosters? compareDuelRosters(
+  LeagueTeamDetails? mine,
+  LeagueTeamDetails? theirs,
+) {
+  if (mine == null || theirs == null || !mine.available || !theirs.available) {
+    return null;
+  }
+  List<DuelRosterRow> rows(
+    List<LeagueTeamAssetDetails> a,
+    List<LeagueTeamAssetDetails> b,
+  ) {
+    int byPoints(LeagueTeamAssetDetails x, LeagueTeamAssetDetails y) {
+      final c = (y.boostedPoints ?? double.negativeInfinity).compareTo(
+        x.boostedPoints ?? double.negativeInfinity,
+      );
+      return c != 0 ? c : x.assetId.compareTo(y.assetId);
+    }
+
+    final theirsById = {for (final t in b) t.assetId: t};
+    final shared = [
+      for (final m in a)
+        if (theirsById[m.assetId] case final t?)
+          DuelRosterRow(mine: m, theirs: t),
+    ]..sort((x, y) => byPoints(x.mine!, y.mine!));
+    final sharedIds = {for (final r in shared) r.mine!.assetId};
+    final onlyMine = a.where((x) => !sharedIds.contains(x.assetId)).toList()
+      ..sort(byPoints);
+    final onlyTheirs = b.where((x) => !sharedIds.contains(x.assetId)).toList()
+      ..sort(byPoints);
+    final n = onlyMine.length > onlyTheirs.length
+        ? onlyMine.length
+        : onlyTheirs.length;
+    return [
+      ...shared,
+      for (var i = 0; i < n; i++)
+        DuelRosterRow(
+          mine: i < onlyMine.length ? onlyMine[i] : null,
+          theirs: i < onlyTheirs.length ? onlyTheirs[i] : null,
+        ),
+    ];
+  }
+
+  return DuelRosters(
+    drivers: rows(mine.drivers, theirs.drivers),
+    constructors: rows(mine.constructors, theirs.constructors),
+  );
 }

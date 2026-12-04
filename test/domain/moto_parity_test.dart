@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:gp_fantasy_advisor/core/user_weights.dart';
 import 'package:gp_fantasy_advisor/domain/league_podium_duel.dart';
 import 'package:gp_fantasy_advisor/domain/models/league_analytics.dart';
+import 'package:gp_fantasy_advisor/domain/models/league_team_details.dart';
 import 'package:gp_fantasy_advisor/domain/models/prediction.dart';
 import 'package:gp_fantasy_advisor/domain/weight_change_summary.dart';
 
@@ -24,6 +25,31 @@ LeagueMemberTrend member(
   ..eventPoints = points
   ..currentRank = rank
   ..isCurrentUser = me;
+
+LeagueTeamAssetDetails asset(
+  String id,
+  double? points, {
+  bool constructor = false,
+  double boost = 1,
+}) => LeagueTeamAssetDetails(
+  assetId: id,
+  name: id,
+  playerId: id,
+  points: points,
+  boostMultiplier: boost,
+  isConstructor: constructor,
+);
+
+LeagueTeamDetails team(
+  List<LeagueTeamAssetDetails> drivers,
+  List<LeagueTeamAssetDetails> constructors, {
+  bool available = true,
+}) => LeagueTeamDetails(
+  gameDayId: 5,
+  available: available,
+  drivers: drivers,
+  constructors: constructors,
+);
 
 void main() {
   group('summarizeWeightChange', () {
@@ -126,6 +152,54 @@ void main() {
 
     test('no duel against yourself', () {
       expect(buildLeagueDuel(analytics, 'me'), isNull);
+    });
+  });
+
+  group('duel rosters', () {
+    test('shared assets first, then different ones side by side', () {
+      final r = compareDuelRosters(
+        team(
+          [asset('ver', 30, boost: 2), asset('nor', 20), asset('alo', 5)],
+          [asset('mcl', 40, constructor: true)],
+        ),
+        team(
+          [asset('nor', 20), asset('ham', 12), asset('ver', 30)],
+          [asset('fer', 35, constructor: true)],
+        ),
+      )!;
+      expect([for (final x in r.drivers) x.shared], [true, true, false]);
+      expect(r.drivers.first.mine!.assetId, 'ver');
+      expect(r.drivers.last.mine!.assetId, 'alo');
+      expect(r.drivers.last.theirs!.assetId, 'ham');
+      expect(r.sharedCount, 2);
+      // ver ×2 +30, alo 5 - ham 12, mcl 40 - fer 35 = 28
+      expect(r.lineupDifference, closeTo(28, 1e-9));
+    });
+
+    test('unequal different counts leave empty cells', () {
+      final r = compareDuelRosters(
+        team([asset('a', 1), asset('b', 2)], const []),
+        team([asset('a', 1)], const []),
+      )!;
+      expect(r.drivers.last.mine!.assetId, 'b');
+      expect(r.drivers.last.theirs, isNull);
+    });
+
+    test('missing points make the differential unknown', () {
+      final r = compareDuelRosters(
+        team([asset('a', null)], const []),
+        team([asset('b', 3)], const []),
+      )!;
+      expect(r.lineupDifference, isNull);
+    });
+
+    test('never compares against an uncaptured lineup', () {
+      final mine = team([asset('a', 1)], const []);
+      expect(compareDuelRosters(mine, null), isNull);
+      expect(
+        compareDuelRosters(mine, team(const [], const [], available: false)),
+        isNull,
+      );
     });
   });
 }

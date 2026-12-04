@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 
+import '../../core/f1_visual_identity.dart';
 import '../../core/theme.dart';
 import '../../domain/league_podium_duel.dart';
 import '../../domain/models/league_analytics.dart';
+import '../../domain/models/league_team_details.dart';
 import 'ref_widgets.dart';
 
 typedef MemberColor = Color Function(String memberKey);
@@ -189,10 +191,19 @@ class LeagueDuelCard extends StatelessWidget {
     required this.rivalKey,
     required this.onRivalChanged,
     required this.colorOf,
+    this.myDetails,
+    this.rivalDetails,
+    this.rosterEventLabel,
   });
 
   final LeagueAnalytics analytics;
   final String rivalKey;
+
+  /// Alineaciones del GP mostrado en Mi liga; null o no disponibles si no se
+  /// capturaron.
+  final LeagueTeamDetails? myDetails;
+  final LeagueTeamDetails? rivalDetails;
+  final String? rosterEventLabel;
   final ValueChanged<String> onRivalChanged;
   final MemberColor colorOf;
 
@@ -283,6 +294,12 @@ class LeagueDuelCard extends StatelessWidget {
                   'Todavía no hay GPs con puntos publicados para los dos.',
                   style: AppText.body(12, color: AppColors.textSecondary),
                 ),
+              const Divider(height: 26),
+              _DuelRostersView(
+                rosters: compareDuelRosters(myDetails, rivalDetails),
+                eventLabel: rosterEventLabel,
+                rivalName: duel.rival.name,
+              ),
             ],
           ),
         ),
@@ -378,6 +395,144 @@ class _DuelRow extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+class _DuelRostersView extends StatelessWidget {
+  const _DuelRostersView({
+    required this.rosters,
+    required this.eventLabel,
+    required this.rivalName,
+  });
+
+  final DuelRosters? rosters;
+  final String? eventLabel;
+  final String rivalName;
+
+  @override
+  Widget build(BuildContext context) {
+    final r = rosters;
+    final title = eventLabel == null
+        ? 'PLANTILLAS'
+        : 'PLANTILLAS · ${eventLabel!.toUpperCase()}';
+    if (r == null) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(title, style: AppText.mono(11)),
+          const SizedBox(height: 6),
+          Text(
+            'Falta la alineación de alguno de los dos en este GP. '
+            'Actualiza la liga para compararlas.',
+            style: AppText.body(12, color: AppColors.textSecondary),
+          ),
+        ],
+      );
+    }
+    final diff = r.lineupDifference;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(title, style: AppText.mono(11)),
+        const SizedBox(height: 4),
+        Text(
+          [
+            '${r.sharedCount} en común',
+            if (diff != null && diff != 0)
+              'la alineación da ${_pts(diff.abs())} pts a '
+                  '${diff > 0 ? 'tu favor' : 'favor de $rivalName'}',
+          ].join(' · '),
+          style: AppText.body(12, color: AppColors.textSecondary),
+        ),
+        const SizedBox(height: 8),
+        for (final row in r.drivers) _DuelRosterLine(row: row),
+        if (r.constructors.isNotEmpty) const SizedBox(height: 8),
+        for (final row in r.constructors) _DuelRosterLine(row: row),
+      ],
+    );
+  }
+}
+
+class _DuelRosterLine extends StatelessWidget {
+  const _DuelRosterLine({required this.row});
+
+  final DuelRosterRow row;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      label: row.shared
+          ? '${row.mine!.name}, en los dos equipos'
+          : '${row.mine?.name ?? 'nada'} frente a ${row.theirs?.name ?? 'nada'}',
+      excludeSemantics: true,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 3),
+        child: Row(
+          children: [
+            Expanded(child: _RosterCell(asset: row.mine, alignEnd: false)),
+            SizedBox(
+              width: 22,
+              child: Text(
+                row.shared ? '=' : '·',
+                textAlign: TextAlign.center,
+                style: AppText.mono(
+                  12,
+                  color: row.shared ? AppColors.lime : AppColors.textTertiary,
+                ),
+              ),
+            ),
+            Expanded(child: _RosterCell(asset: row.theirs, alignEnd: true)),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _RosterCell extends StatelessWidget {
+  const _RosterCell({required this.asset, required this.alignEnd});
+
+  final LeagueTeamAssetDetails? asset;
+  final bool alignEnd;
+
+  @override
+  Widget build(BuildContext context) {
+    final a = asset;
+    if (a == null) return const SizedBox.shrink();
+    final identity = visualIdentityFor(
+      a.assetId,
+      name: a.name,
+      isConstructor: a.isConstructor,
+    );
+    final label = identity.code ?? identity.name;
+    final points = a.boostedPoints;
+    final children = <Widget>[
+      Container(
+        width: 4,
+        height: 18,
+        decoration: BoxDecoration(
+          color: identity.color,
+          borderRadius: BorderRadius.circular(2),
+        ),
+      ),
+      const SizedBox(width: 6),
+      Flexible(
+        child: Text(
+          a.boostMultiplier > 1 ? '$label ×${_pts(a.boostMultiplier)}' : label,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: AppText.body(13, weight: FontWeight.w700),
+        ),
+      ),
+      const SizedBox(width: 6),
+      Text(points == null ? '—' : _pts(points), style: AppText.mono(12)),
+    ];
+    return Row(
+      mainAxisAlignment: alignEnd
+          ? MainAxisAlignment.end
+          : MainAxisAlignment.start,
+      children: alignEnd ? children.reversed.toList() : children,
     );
   }
 }

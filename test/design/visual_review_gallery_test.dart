@@ -353,6 +353,7 @@ class _LeagueAuth extends FantasyAuthService {
             'userGuid': 'review-user',
             'teamno': 1,
             'teamName': 'Equipo local',
+            'isMe': true,
             'ovRank': 2,
             'ovPoints': 70,
             'gdPoints': 40,
@@ -438,6 +439,26 @@ class _LeagueAuth extends FantasyAuthService {
             },
           },
         },
+        'rival-user:1': {
+          'gameDay': 2,
+          'Data': {
+            'Value': {
+              'userTeam': [
+                {
+                  'playerid': [
+                    {'playerid': 3, 'iscaptain': true},
+                    {'playerid': 44},
+                    {'playerid': 4},
+                    {'playerid': 6},
+                    {'playerid': 7},
+                    {'playerid': 101},
+                    {'playerid': 103},
+                  ],
+                },
+              ],
+            },
+          },
+        },
       },
     },
   });
@@ -492,6 +513,31 @@ const _leagueDemoAssets = <Map<String, dynamic>>[
     'position': 'DRIVER',
     'round': 2,
     'GamedayPoints': 0,
+  },
+  {
+    'id': 6,
+    'canonical_id': 'russell',
+    'display_name': 'George Russell',
+    'position': 'DRIVER',
+    'round': 2,
+    'GamedayPoints': 14,
+  },
+  {
+    'id': 7,
+    'canonical_id': 'alonso',
+    'display_name': 'Fernando Alonso',
+    'position': 'DRIVER',
+    'round': 2,
+    'GamedayPoints': 3,
+  },
+  {
+    'id': 103,
+    'canonical_id': 'mercedes',
+    'display_name': 'Mercedes',
+    'position': 'CONSTRUCTOR',
+    'is_constructor': true,
+    'round': 2,
+    'GamedayPoints': 18,
   },
   {
     'id': 102,
@@ -916,6 +962,7 @@ void main() {
                   'userGuid': 'review-user',
                   'teamno': 1,
                   'teamName': 'Equipo local',
+                  'isMe': true,
                   'ovRank': 2,
                   'ovPoints': 70,
                   'gdPoints': 40,
@@ -985,6 +1032,16 @@ void main() {
     );
     await tester.pumpAndSettle();
     await captureReviewImage(tester, 'league-05-last-gp-podium-dark-360.png');
+    await tester.scrollUntilVisible(
+      find.textContaining('PLANTILLAS ·'),
+      320,
+      scrollable: leagueList,
+    );
+    await tester.pumpAndSettle();
+    expect(find.textContaining('en común'), findsOneWidget);
+    await tester.ensureVisible(find.byType(LeagueDuelCard));
+    await tester.pumpAndSettle();
+    await captureReviewImage(tester, 'league-06-duel-rosters-dark-360.png');
     await tester.scrollUntilVisible(
       find.text('Puntos de Fantasy'),
       320,
