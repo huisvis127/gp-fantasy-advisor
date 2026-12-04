@@ -63,7 +63,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('CLASIFICACIÓN'), findsOneWidget);
+    expect(find.text('Clasificación'), findsOneWidget);
     expect(find.text('VERSTAPPEN'), findsOneWidget);
     expect(find.text('25'), findsNWidgets(2)); // R1 + total
     expect(

@@ -36,35 +36,44 @@ class RefCard extends StatelessWidget {
   }
 }
 
+/// Tarjeta hero de Polewise Moto: degradado ambiental violeta, cian y
+/// magenta sobre la superficie, sin franjas decorativas.
 class HeroCard extends StatelessWidget {
   const HeroCard({super.key, required this.child});
   final Widget child;
   @override
-  Widget build(BuildContext context) => RefCard(
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        ExcludeSemantics(
-          child: Row(
-            children: [
-              Container(width: 28, height: 3, color: AppColors.ink),
-              const SizedBox(width: 3),
-              Transform(
-                transform: Matrix4.skewX(-.22),
-                child: Container(
-                  width: 12,
-                  height: 3,
-                  color: AppColors.primary,
-                ),
-              ),
-            ],
-          ),
+  Widget build(BuildContext context) {
+    Theme.of(context);
+    final dark = !AppColors.isLight;
+    return Container(
+      decoration: BoxDecoration(
+        color: AppColors.surface1,
+        borderRadius: BorderRadius.circular(AppRadii.lg),
+        border: Border.all(color: AppColors.border2),
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            Color.alphaBlend(
+              AppColors.violet.withValues(alpha: dark ? .16 : .07),
+              AppColors.surface1,
+            ),
+            Color.alphaBlend(
+              AppColors.cyan.withValues(alpha: dark ? .05 : .03),
+              AppColors.surface1,
+            ),
+            Color.alphaBlend(
+              AppColors.magenta.withValues(alpha: dark ? .09 : .04),
+              AppColors.surface1,
+            ),
+          ],
+          stops: const [0, .55, 1],
         ),
-        const SizedBox(height: 12),
-        child,
-      ],
-    ),
-  );
+      ),
+      padding: const EdgeInsets.all(18),
+      child: child,
+    );
+  }
 }
 
 class Kicker extends StatelessWidget {
@@ -74,9 +83,13 @@ class Kicker extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     Theme.of(context);
+    // Antetítulo de Polewise Moto: lima, mayúsculas y muy espaciado.
     return Text(
       text.toUpperCase(),
-      style: AppText.mono(11, color: color ?? AppColors.textSecondary),
+      style: AppText.mono(
+        11,
+        color: color ?? AppColors.lime,
+      ).copyWith(letterSpacing: 2.2),
     );
   }
 }
@@ -104,7 +117,7 @@ class SectionHead extends StatelessWidget {
                 Kicker(kicker),
                 const SizedBox(height: 4),
               ],
-              Text(title.toUpperCase(), style: AppText.syne(24)),
+              Text(title, style: AppText.syne(24, weight: FontWeight.w800)),
             ],
           ),
         ),

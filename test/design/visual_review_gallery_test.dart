@@ -49,7 +49,6 @@ import 'package:gp_fantasy_advisor/ui/screens/settings/settings_screen.dart';
 import 'package:gp_fantasy_advisor/ui/screens/strategy/strategy_screen.dart';
 import 'package:gp_fantasy_advisor/ui/widgets/league_podium_duel.dart';
 import 'package:gp_fantasy_advisor/ui/widgets/partial_league_standings.dart';
-import 'package:gp_fantasy_advisor/ui/widgets/session_flip_card.dart';
 import 'package:gp_fantasy_advisor/ui/widgets/ref_widgets.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -690,7 +689,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
-    expect(find.text('Bahrain Grand Prix'), findsOneWidget);
+    expect(find.text('Bahrain Grand Prix'), findsWidgets);
     expect(find.text('Saudi Arabian Grand Prix'), findsOneWidget);
     expect(find.textContaining('08 mar'), findsOneWidget);
     await captureReviewImage(tester, 'circuit-01-grand-prix-list-dark-360.png');
@@ -908,6 +907,7 @@ void main() {
     await tester.pumpAndSettle();
     final leclerc = find.bySemanticsLabel(RegExp('Charles Leclerc'));
     await tester.ensureVisible(leclerc);
+    await tester.pumpAndSettle();
     await tester.tap(leclerc);
     await tester.pumpAndSettle();
     expect(
@@ -915,14 +915,10 @@ void main() {
       findsOneWidget,
     );
     await captureReviewImage(tester, 'analysis-02-expanded-dark-360.png');
-    final flip = find.byType(SessionFlipCard).first;
-    await tester.ensureVisible(flip);
+    expect(find.textContaining('Habitual P'), findsWidgets);
+    await tester.drag(find.byType(ListView).first, const Offset(0, 900));
     await tester.pumpAndSettle();
-    expect(find.textContaining('suele acabar entre'), findsWidgets);
-    await tester.tap(flip);
-    await tester.pumpAndSettle();
-    expect(find.textContaining('habitual P'), findsWidgets);
-    await captureReviewImage(tester, 'analysis-03-flipped-card-dark-360.png');
+    await captureReviewImage(tester, 'analysis-03-top-dark-360.png');
     expect(tester.takeException(), isNull);
   });
 
@@ -1100,7 +1096,7 @@ void main() {
     );
     await captureReviewImage(tester, 'league-03-two-gp-chart-dark-360.png');
     await tester.scrollUntilVisible(
-      find.text('MEDALLERO'),
+      find.text('Medallero'),
       320,
       scrollable: leagueList,
     );
@@ -1204,7 +1200,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('BAHRAIN GRAND PRIX'), findsWidgets);
+    expect(find.text('Bahrain Grand Prix'), findsWidgets);
     expect(find.text('CAMPEONATO'), findsOneWidget);
     expect(find.text('GRANDES\nPREMIOS'), findsOneWidget);
     await captureReviewImage(tester, 'home-01-populated-light-360.png');
@@ -1215,7 +1211,7 @@ void main() {
         )
         .first;
     await tester.scrollUntilVisible(
-      find.text('PICKS DEL GP'),
+      find.text('Picks del GP'),
       280,
       scrollable: homeList,
     );
@@ -1346,17 +1342,17 @@ void main() {
               'Navigation must open the $label screen at ${desktopSizes[index]}',
         );
         if (screenType == HomeScreen) {
-          expect(find.text('BAHRAIN GRAND PRIX'), findsWidgets);
+          expect(find.text('Bahrain Grand Prix'), findsWidgets);
         } else if (screenType == PredictionsScreen) {
-          expect(find.text('PREDICCIONES'), findsOneWidget);
+          expect(find.text('ANÁLISIS GP · PREDICCIÓN'), findsOneWidget);
         } else if (screenType == FantasyScreen) {
-          expect(find.textContaining('EQUIPO IDEAL'), findsOneWidget);
+          expect(find.textContaining('Equipo ideal'), findsOneWidget);
         } else if (screenType == CircuitScreen) {
-          expect(find.text('GRANDES PREMIOS'), findsOneWidget);
+          expect(find.text('Grandes Premios'), findsOneWidget);
         } else if (screenType == LeagueScreen) {
-          expect(find.text('TU LIGA F1'), findsOneWidget);
+          expect(find.text('Tu liga F1'), findsOneWidget);
         } else if (screenType == ChampionshipScreen) {
-          expect(find.text('CLASIFICACIÓN'), findsOneWidget);
+          expect(find.text('Clasificación'), findsOneWidget);
         }
         expect(
           find.ancestor(

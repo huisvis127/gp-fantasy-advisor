@@ -15,6 +15,10 @@ Future<void> loadBundledDesignFonts() async {
       'assets/fonts/DMSans-Regular.ttf',
       'assets/fonts/DMSans-Bold.ttf',
     ],
+    'JetBrainsMono': [
+      'assets/fonts/JetBrainsMono-Medium.ttf',
+      'assets/fonts/JetBrainsMono-ExtraBold.ttf',
+    ],
     'Barlow': [
       'assets/fonts/Barlow-Regular.ttf',
       'assets/fonts/Barlow-Medium.ttf',

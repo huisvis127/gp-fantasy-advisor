@@ -115,12 +115,14 @@ class AppSpacing {
   static const screen = EdgeInsets.fromLTRB(14, 16, 14, 24);
 }
 
-/// Syne (títulos), DM Sans (texto) y cifras tabulares, como Polewise Moto.
+/// Syne (títulos), DM Sans (texto) y JetBrains Mono (cifras y etiquetas),
+/// como Polewise Moto.
 /// Bundled fonts keep the first offline launch visually consistent.
 class AppText {
   AppText._();
   static const display = 'Syne';
   static const bodyFamily = 'DMSans';
+  static const monoFamily = 'JetBrainsMono';
   static TextStyle syne(
     double size, {
     Color? color,
@@ -150,9 +152,10 @@ class AppText {
     Color? color,
     FontWeight weight = FontWeight.w700,
   }) => TextStyle(
-    fontFamily: bodyFamily,
+    fontFamily: monoFamily,
     fontSize: size < 11 ? 11 : size,
-    fontWeight: weight,
+    // JetBrains Mono va incluida en 500 y 800, como en Polewise Moto.
+    fontWeight: weight.value >= 600 ? FontWeight.w800 : FontWeight.w500,
     color: color ?? AppColors.textSecondary,
     letterSpacing: .14 * (size < 11 ? 11 : size) / 2,
     height: 1.25,

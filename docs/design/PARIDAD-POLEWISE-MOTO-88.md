@@ -19,7 +19,7 @@ Estado: ✅ tiene · 🟡 parcial · ❌ falta · ➕ sólo en F1.
 
 | # | Función de Moto 88 | Polewise car | Dónde / nota |
 |---|---|---|---|
-| 1 | Diseño neón (Syne, DM Sans, JetBrains Mono; lima, cian, violeta, magenta; resplandor de página) | ✅ (esta entrega) | `lib/core/theme.dart`. Antes: editorial rojo/gris |
+| 1 | Diseño neón (Syne, DM Sans, JetBrains Mono; lima, cian, violeta, magenta; resplandor de página) | 🟡 | `lib/core/theme.dart`. JetBrains Mono no estaba incluida hasta 2026-12-04 (500 y 800, sacadas de las woff2 de Moto). Tokens, carcasa, antetítulos y Análisis ya son de Moto; el resto de pantallas conserva componentes del diseño editorial anterior |
 | 2 | Resumen: próximo GP, cuenta atrás y horarios desde el lunes tras la carrera | ✅ | `home_screen.dart` |
 | 3 | Resumen: enlace para editar el equipo en el Fantasy oficial | ✅ | `external_links.dart` |
 | 4 | Resumen: trazado del circuito con vuelta comparada de dos pilotos animada | ✅ | `circuit_lap_card.dart` con posiciones reales de OpenF1 `location` (Moto estima por curvatura). Sesión: Clasif. > Clasif. Sprint > Libres; antes del GP, clasificación del año anterior en el mismo circuito (2026-12-04) |
@@ -41,7 +41,7 @@ Estado: ✅ tiene · 🟡 parcial · ❌ falta · ➕ sólo en F1.
 | 20 | Planificador de Boosts | ✅ | `strategy_screen.dart` con chips de F1 |
 | 21 | Resultados por GP y equipo propio de la app (PoleWise Team) comparado | ✅ | `history_screen.dart` («Dos trayectorias») |
 | 22 | Campeonato Mundial y Campeonato Fantasy por piloto/equipo | 🟡 | Mundial sí; Fantasy en `fantasy_standings_provider` sin pantalla propia |
-| 23 | Tarjeta única de piloto/equipo/constructor en todas las pantallas | 🟡 | `racing_identity_badge.dart`; unificar con la de Análisis |
+| 23 | Tarjeta única de piloto/equipo/constructor en todas las pantallas | 🟡 | Análisis usa la tarjeta de Moto (`analysis_pick_card.dart`: fondo y borde del equipo, dorsal en pastilla, barra gruesa por sesión, giro con celdas por sesión). Falta llevarla a Fantasy, Mi liga y Resumen, que siguen con `racing_identity_badge.dart` |
 | 24 | Recordatorios de cierre de equipo | ✅ | `alert_service.dart` |
 | 25 | Cinco idiomas (es, en, de, it, id) | 🟡 | Configurados; quedan textos fijos en español |
 | 26 | Estadísticas y fallos opcionales con consentimiento | ✅ | `usage_telemetry.dart` |
@@ -53,6 +53,7 @@ Estado: ✅ tiene · 🟡 parcial · ❌ falta · ➕ sólo en F1.
 
 1. ~~Plantillas lado a lado en el Duelo (#10)~~ hecho 2026-12-04 (captura `league-06-duel-rosters-dark-360.png`).
 2. ~~Ligas grandes (#8)~~ hecho 2026-12-04 (captura `league-07-large-league-dark-360.png`). Falta el backfill por manager (#9).
-3. ~~Rango por cuartiles y carta que gira (#14)~~ hecho 2026-12-04 (captura `analysis-03-flipped-card-dark-360.png`). Pendiente: rangos de clasificación y Sprint (el backtest sólo tiene puestos de carrera por piloto).
+3. ~~Rango por cuartiles y carta que gira (#14)~~ hecho 2026-12-04 (la carta que gira está ahora dentro de la tarjeta de Moto; capturas `analysis-02/03`). Pendiente: rangos de clasificación y Sprint (el backtest sólo tiene puestos de carrera por piloto).
 4. ~~Trazado y vuelta comparada (#4)~~ hecho 2026-12-04 (capturas `home-05/06-lap-ghosts-*.png`; comprobado con la clasificación real de Monza 2025, sin guardar esos datos).
-5. «Ver su temporada» (#11), tablet a dos columnas (#27), textos traducidos (#25).
+5. Diseño de Moto pantalla a pantalla (#1, #23). Hecho 2026-12-04: carcasa (marca en lima, ajustes en botón cuadrado, iconos de contorno), antetítulos lima, títulos sin mayúsculas, tarjeta hero con degradado, y Análisis completo (pista FP1→FP3, tarjeta de piloto, leyenda; capturas `analysis-02/03`). Siguiente: Resumen (GP anterior y «lo mejor y lo más flojo»), Fantasy, Mi liga y Campeonato.
+6. «Ver su temporada» (#11), tablet a dos columnas (#27), textos traducidos (#25).

@@ -104,8 +104,8 @@ void main() {
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
       expect(
-        tester.getTopLeft(find.text('GANADORES DE ESTE CIRCUITO')).dy,
-        lessThan(tester.getTopLeft(find.text('GRANDES PREMIOS')).dy),
+        tester.getTopLeft(find.text('Ganadores de este circuito')).dy,
+        lessThan(tester.getTopLeft(find.text('Grandes Premios')).dy),
       );
 
       final mainScroll = find
@@ -144,7 +144,7 @@ void main() {
       );
       await tester.tap(find.text('Ver calendario de Grandes Premios'));
       await tester.pumpAndSettle();
-      expect(find.text('GRANDES PREMIOS'), findsOneWidget);
+      expect(find.text('Grandes Premios'), findsOneWidget);
       expect(tester.takeException(), isNull);
     },
   );

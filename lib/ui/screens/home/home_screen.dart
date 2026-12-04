@@ -333,7 +333,7 @@ class _RaceInfo extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(race.raceName.toUpperCase(), style: AppText.syne(34)),
+        Text(race.raceName, style: AppText.syne(32, weight: FontWeight.w800)),
         const SizedBox(height: 2),
         Text(
           '${race.circuitName} · ${race.country}',

@@ -7,10 +7,11 @@ import '../../../core/f1_visual_identity.dart';
 import '../../../core/rank_uncertainty_provider.dart';
 import '../../../core/theme.dart';
 import '../../../domain/models/prediction.dart';
+import '../../../domain/models/race.dart';
 import '../../../domain/weight_change_summary.dart';
 import '../../widgets/ref_widgets.dart';
-import '../../widgets/session_flip_card.dart';
-import '../../widgets/session_points_bar.dart';
+import '../../widgets/analysis_pick_card.dart';
+import '../../widgets/weekend_session_track.dart';
 
 /// Pantalla «Ranking» (tab-pilotos + tab-constructores de la referencia):
 /// sliders de pesos que suman 100% y recalculan al instante, subpestañas
@@ -81,39 +82,41 @@ class _PredictionsScreenState extends ConsumerState<PredictionsScreen> {
     final constructorsAsync = ref.watch(engineConstructorPredictionsProvider);
     final catalog = ref.watch(fantasyAssetNameProvider).valueOrNull ?? const {};
     final weekend = ref.watch(weekendDataProvider).valueOrNull;
+    final race = ref.watch(selectedRaceProvider).valueOrNull;
 
     return ListView(
       padding: AppSpacing.screen,
       children: [
-        const SectionHead(kicker: 'Análisis del GP', title: 'Predicciones'),
-        const SizedBox(height: 12),
-        // ===== ETAPA DEL FIN DE SEMANA =====
-        Row(
-          children: [
-            TagChip(
-              weekend?.stageLabel ?? 'PRE-FINDE',
+        SectionHead(
+          kicker: 'Análisis GP · Predicción',
+          title: race?.raceName ?? 'Predicciones',
+        ),
+        const SizedBox(height: 4),
+        Text(
+          'Puntos previstos del fin de semana. Toca un piloto para ver el '
+          'detalle.',
+          style: AppText.body(14, color: AppColors.textSecondary),
+        ),
+        const SizedBox(height: 14),
+        // ===== SESIONES DEL FIN DE SEMANA (pista de Polewise Moto) =====
+        WeekendSessionTrack(
+          sessions: _trackSessions(race, weekend),
+          footer: (weekend == null || weekend.isEmpty)
+              ? 'Con histórico: los libres se incorporan al terminar.'
+              : 'Con ${_doneLabels(weekend).join(' + ')} · antes de '
+                    'clasificación.',
+          trailing: IconButton(
+            tooltip: 'Actualizar sesiones',
+            visualDensity: VisualDensity.compact,
+            onPressed: () => refreshWeekendData(ref),
+            icon: Icon(
+              Icons.refresh_rounded,
+              size: 18,
               color: AppColors.textSecondary,
             ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text(
-                (weekend == null || weekend.isEmpty)
-                    ? 'Predicción con histórico. FP1, FP2 y FP3 se incorporan automáticamente.'
-                    : 'Modelo previo a clasificación: usa solo las sesiones libres disponibles.',
-                style: AppText.body(12, color: AppColors.textTertiary),
-              ),
-            ),
-            IconButton(
-              tooltip: 'Actualizar sesiones',
-              onPressed: () => refreshWeekendData(ref),
-              icon: Icon(
-                Icons.refresh_rounded,
-                size: 18,
-                color: AppColors.textSecondary,
-              ),
-            ),
-          ],
+          ),
         ),
+        const SizedBox(height: 12),
         if (weekend?.error != null) ...[
           StatusBanner(
             message: weekend!.error!,
@@ -245,6 +248,43 @@ class _PredictionsScreenState extends ConsumerState<PredictionsScreen> {
     );
   }
 
+  static const _practiceIds = ['fp1', 'fp2', 'fp3'];
+  static const _weekdays = [
+    'LUNES',
+    'MARTES',
+    'MIÉRCOLES',
+    'JUEVES',
+    'VIERNES',
+    'SÁBADO',
+    'DOMINGO',
+  ];
+
+  List<String> _doneLabels(WeekendData weekend) => [
+    for (final id in _practiceIds)
+      if (weekend.sessions.contains(id)) id.toUpperCase(),
+  ];
+
+  /// Libres del GP: uno en fin de semana Sprint, tres en el resto.
+  List<TrackSession> _trackSessions(Race? race, WeekendData? weekend) {
+    final count = race?.hasSprint == true ? 1 : 3;
+    final practices = [
+      for (final s in race?.sessions ?? const <RaceSession>[])
+        if (s.name.startsWith('Entrenamiento')) s,
+    ];
+    return [
+      for (var i = 0; i < count; i++)
+        TrackSession(
+          label: _practiceIds[i].toUpperCase(),
+          done: weekend?.sessions.contains(_practiceIds[i]) ?? false,
+          day: i < practices.length
+              ? _weekdays[(practices[i].localDateTime ?? practices[i].date)
+                        .weekday -
+                    1]
+              : null,
+        ),
+    ];
+  }
+
   Widget _buildBoard(
     AsyncValue<List<AssetPrediction>> async,
     Map<String, FantasyAssetInfo> catalog, {
@@ -280,6 +320,16 @@ class _PredictionsScreenState extends ConsumerState<PredictionsScreen> {
                 driverGrid: sorted.length,
               ),
               const SizedBox(height: 8),
+            ],
+            if (!isConstructor) ...[
+              const SizedBox(height: 4),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: SessionLegend(
+                  withSprint: sorted.any((p) => p.sprintPoints != null),
+                ),
+              ),
+              const SizedBox(height: 10),
             ],
             Align(
               alignment: Alignment.centerLeft,
@@ -334,13 +384,13 @@ class _PredictionsScreenState extends ConsumerState<PredictionsScreen> {
       isConstructor: isConstructor,
     );
 
-    final chips = <TagChip>[
-      if (rank == 1) const TagChip('Más puntos'),
+    final tags = <PickTag>[
+      if (rank == 1) const PickTag('Más puntos'),
       if (!isConstructor && pred.winProbability >= 0.18)
-        const TagChip('Capitán'),
-      if (pred.assetId == bestValueId) const TagChip('Mejor pts/M'),
+        const PickTag('Capitán'),
+      if (pred.assetId == bestValueId) const PickTag('Mejor pts/M'),
       if (!isConstructor && (pred.breakdown['riesgo_dnf'] ?? 0) > 25)
-        TagChip('Riesgo DNF', color: AppColors.warning),
+        const PickTag('Riesgo DNF', warning: true),
     ];
 
     final isExpanded = _expandedId == pred.assetId;
@@ -348,56 +398,46 @@ class _PredictionsScreenState extends ConsumerState<PredictionsScreen> {
     final raceRange = isConstructor || pred.expectedRacePosition == null
         ? null
         : uncertainty?.raceRange(pred.expectedRacePosition!, driverGrid);
+    final split = !isConstructor && pred.hasSessionSplit;
 
-    return RankingRow(
+    return AnalysisPickCard(
       rank: rank,
-      teamColor: identity.color,
-      name: name,
-      teamName: team,
-      score: pred.expectedPoints,
-      maxScore: maxScore,
-      priceMillions: pred.priceMillions,
-      chips: chips,
       identity: identity,
-      sessionBar: !isConstructor && pred.hasSessionSplit
-          ? SessionFlipCard(
-              bar: SessionPointsBar(
-                qualifying: pred.qualifyingPoints!,
-                sprint: pred.sprintPoints,
-                race: pred.racePoints!,
-                maxTotal: maxScore,
+      teamName: team,
+      points: pred.expectedPoints,
+      maxPoints: maxScore,
+      priceMillions: pred.priceMillions,
+      tags: tags,
+      raceRange: raceRange,
+      rangeSeason: uncertainty?.season,
+      sessions: split
+          ? [
+              PickSessionRow(
+                label: 'Clasif.',
+                color: AppColors.segQualifying,
+                points: pred.qualifyingPoints!,
+                position: pred.expectedQualifyingPosition,
               ),
-              raceRange: raceRange,
-              rangeSeason: uncertainty?.season,
-              rows: [
-                SessionFlipRow(
-                  label: 'Clasif.',
-                  color: AppColors.segQualifying,
-                  points: pred.qualifyingPoints!,
-                  position: pred.expectedQualifyingPosition,
+              if (pred.sprintPoints case final sprint?)
+                PickSessionRow(
+                  label: 'Sprint',
+                  color: AppColors.segSprint,
+                  points: sprint,
+                  position: pred.expectedSprintPosition,
                 ),
-                if (pred.sprintPoints case final sprint?)
-                  SessionFlipRow(
-                    label: 'Sprint',
-                    color: AppColors.segSprint,
-                    points: sprint,
-                    position: pred.expectedSprintPosition,
-                  ),
-                SessionFlipRow(
-                  label: 'Carrera',
-                  color: AppColors.segRace,
-                  points: pred.racePoints!,
-                  position: pred.expectedRacePosition,
-                  range: raceRange,
-                ),
-              ],
-            )
-          : null,
+              PickSessionRow(
+                label: 'Carrera',
+                color: AppColors.segRace,
+                points: pred.racePoints!,
+                position: pred.expectedRacePosition,
+                range: raceRange,
+              ),
+            ]
+          : const [],
+      expanded: isExpanded,
       onTap: () =>
           setState(() => _expandedId = isExpanded ? null : pred.assetId),
-      expanded: isExpanded
-          ? _breakdown(pred, catalog, isConstructor: isConstructor)
-          : null,
+      detail: _breakdown(pred, catalog, isConstructor: isConstructor),
     );
   }
 
@@ -411,7 +451,6 @@ class _PredictionsScreenState extends ConsumerState<PredictionsScreen> {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Divider(height: 16),
           Text(
             'PUNTOS ESPERADOS POR CONSTRUCTOR',
             style: AppText.body(12, color: AppColors.textSecondary),

@@ -73,7 +73,7 @@ void main() {
     await render(Brightness.light);
     expect(
       tester.widget<Text>(find.text('MI LIGA')).style!.color,
-      AppColors.textSecondary,
+      AppColors.lime,
     );
     expect(tester.widget<Text>(find.text('MI LIGA')).style!.color, isNot(dark));
     final material = tester.widget<Material>(

@@ -5,8 +5,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gp_fantasy_advisor/core/theme.dart';
 import 'package:gp_fantasy_advisor/domain/rank_uncertainty.dart';
-import 'package:gp_fantasy_advisor/ui/widgets/session_flip_card.dart';
-import 'package:gp_fantasy_advisor/ui/widgets/session_points_bar.dart';
+import 'package:gp_fantasy_advisor/core/f1_visual_identity.dart';
+import 'package:gp_fantasy_advisor/ui/widgets/analysis_pick_card.dart';
 
 RankUncertainty _u({int count = 100}) => RankUncertainty.fromJson({
   'season': 2025,
@@ -56,41 +56,57 @@ void main() {
   testWidgets('tapping the card flips to the per-session detail', (
     tester,
   ) async {
+    var expanded = false;
     await tester.pumpWidget(
       MaterialApp(
         theme: buildAppTheme(),
         home: Scaffold(
-          body: SessionFlipCard(
-            bar: const SessionPointsBar(qualifying: 6, race: 18, maxTotal: 30),
-            raceRange: const RankRange(2, 6),
-            rangeSeason: 2025,
-            rows: [
-              SessionFlipRow(
-                label: 'Clasif.',
-                color: AppColors.segQualifying,
-                points: 6,
-                position: 3.4,
+          body: StatefulBuilder(
+            builder: (context, setState) => AnalysisPickCard(
+              rank: 2,
+              identity: visualIdentityFor(
+                'leclerc',
+                name: 'Charles Leclerc',
+                teamName: 'Ferrari',
               ),
-              SessionFlipRow(
-                label: 'Carrera',
-                color: AppColors.segRace,
-                points: 18,
-                position: 3.1,
-                range: const RankRange(2, 6),
-              ),
-            ],
+              teamName: 'Ferrari',
+              points: 24,
+              maxPoints: 30,
+              priceMillions: 20,
+              raceRange: const RankRange(2, 6),
+              rangeSeason: 2025,
+              expanded: expanded,
+              onTap: () => setState(() => expanded = !expanded),
+              sessions: [
+                PickSessionRow(
+                  label: 'Clasif.',
+                  color: AppColors.segQualifying,
+                  points: 6,
+                  position: 3.4,
+                ),
+                PickSessionRow(
+                  label: 'Carrera',
+                  color: AppColors.segRace,
+                  points: 18,
+                  position: 3.1,
+                  range: const RankRange(2, 6),
+                ),
+              ],
+            ),
           ),
         ),
       ),
     );
-    expect(find.text('Carrera: suele acabar entre P2 y P6'), findsOneWidget);
-    await tester.tap(find.byType(SessionFlipCard));
+    expect(find.text('P2–P6'), findsOneWidget);
+    expect(find.byType(MotoSessionBar), findsOneWidget);
+    await tester.tap(find.bySemanticsLabel(RegExp('Charles Leclerc')));
     await tester.pumpAndSettle();
-    expect(find.text('habitual P2–P6'), findsOneWidget);
-    expect(find.text('P3.4'), findsOneWidget);
+    expect(find.text('Habitual P2–P6'), findsOneWidget);
+    expect(find.text('P3 · 6.0 pts'), findsOneWidget);
     expect(find.textContaining('en 2025'), findsOneWidget);
-    await tester.tap(find.byType(SessionFlipCard));
+    expect(find.byType(MotoSessionBar), findsNothing);
+    await tester.tap(find.bySemanticsLabel(RegExp('Charles Leclerc')));
     await tester.pumpAndSettle();
-    expect(find.text('Carrera: suele acabar entre P2 y P6'), findsOneWidget);
+    expect(find.byType(MotoSessionBar), findsOneWidget);
   });
 }

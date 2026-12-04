@@ -70,6 +70,12 @@ flutter:
           weight: 400
         - asset: assets/fonts/DMSans-Bold.ttf
           weight: 700
+    - family: JetBrainsMono
+      fonts:
+        - asset: assets/fonts/JetBrainsMono-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/JetBrainsMono-ExtraBold.ttf
+          weight: 800
     - family: Barlow
       fonts:
         - asset: assets/fonts/Barlow-Regular.ttf
@@ -91,6 +97,7 @@ flutter:
   assets:
     - assets/privacy.txt
     - assets/fonts/OFL-Barlow.txt
+    - assets/fonts/OFL-JetBrainsMono.txt
     - assets/scoring_2026.json
     - assets/model_weights.json
     - assets/rank_uncertainty.json
