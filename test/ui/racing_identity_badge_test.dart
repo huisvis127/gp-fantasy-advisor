@@ -21,7 +21,8 @@ void main() {
     );
 
     expect(find.text('63'), findsOneWidget);
-    expect(find.text('GEORGE RUSSELL'), findsOneWidget);
+    expect(find.text('George'), findsOneWidget);
+    expect(find.text('Russell'), findsOneWidget);
     expect(
       tester.getSize(find.byType(RacingIdentityBadge)).height,
       greaterThanOrEqualTo(42),
@@ -48,7 +49,7 @@ void main() {
       );
 
       expect(find.text('—'), findsOneWidget);
-      expect(find.text('DRIVER'), findsOneWidget);
+      expect(find.text('Driver'), findsOneWidget);
       expect(
         find.bySemanticsLabel('Rookie Driver, dorsal no verificado'),
         findsOneWidget,

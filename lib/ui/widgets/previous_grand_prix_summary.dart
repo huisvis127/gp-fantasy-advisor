@@ -7,7 +7,6 @@ import '../../core/home_insights_provider.dart';
 import '../../core/league_colors.dart';
 import '../../core/league_colors_provider.dart';
 import '../../core/theme.dart';
-import 'racing_identity_badge.dart';
 import 'ref_widgets.dart';
 
 String formatSummaryPoints(double points) => points == points.roundToDouble()
@@ -40,27 +39,25 @@ class PreviousGrandPrixSummary extends StatelessWidget {
       children: [
         const SizedBox(height: 12),
         Kicker(hasLeagueRows ? 'Último GP de tu liga' : 'Gran Premio anterior'),
-        const SizedBox(height: 8),
-        Text(title.toUpperCase(), style: AppText.syne(36)),
+        const SizedBox(height: 4),
+        Text(title, style: AppText.syne(30, weight: FontWeight.w800)),
         if (hasLeagueRows) ...[
-          const SizedBox(height: 8),
+          const SizedBox(height: 4),
           Text(
-            summary.leagueName ?? 'Mi liga',
-            style: AppText.body(13, color: AppColors.textSecondary),
+            '${summary.leagueName ?? 'Mi liga'} · puntos del GP',
+            style: AppText.body(14, color: AppColors.textSecondary),
           ),
-          const SizedBox(height: 20),
-          Row(
-            children: [
-              SizedBox(width: 42, child: Text('#', style: AppText.mono(12))),
-              Expanded(child: Text('MI LIGA', style: AppText.mono(12))),
-              Text('PUNTOS', style: AppText.mono(12)),
-            ],
-          ),
-          Divider(color: AppColors.textPrimary, thickness: 2, height: 18),
-          for (final row in summary.leagueRows) _LeagueWeekendRow(row: row),
-          const SizedBox(height: 24),
-          Text('LO MEJOR Y LO MÁS FLOJO', style: AppText.syne(28)),
           const SizedBox(height: 14),
+          for (final row in summary.leagueRows) ...[
+            _LeagueWeekendRow(row: row),
+            const SizedBox(height: 8),
+          ],
+          const SizedBox(height: 18),
+          const SectionHead(
+            kicker: 'Tus pilotos',
+            title: 'Lo mejor y lo más flojo',
+          ),
+          const SizedBox(height: 12),
           if (summary.driverPicksAvailable &&
               summary.bestDriverPick != null &&
               summary.worstDriverPick != null)
@@ -75,6 +72,7 @@ class PreviousGrandPrixSummary extends StatelessWidget {
                       accent: AppColors.ok,
                     ),
                   ),
+                  const SizedBox(width: 8),
                   Expanded(
                     child: _WeekendPickCard(
                       label: 'Más flojo',
@@ -162,77 +160,145 @@ class _LeagueWeekendRow extends ConsumerWidget {
     final teamColor = row.leagueId.isEmpty || row.memberKey.isEmpty
         ? Colors.transparent
         : LeagueColors.resolve(row.leagueId, row.memberKey, memberColors);
+    final id = row.memberKey.isEmpty ? row.name : row.memberKey;
+    final stripe = teamColor == Colors.transparent
+        ? AppColors.border2
+        : teamColor;
+    final dark = !AppColors.isLight;
+    final top = (row.position ?? 99) <= 3;
+    // Tarjeta de manager de Polewise Moto: franja con brillo del color del
+    // equipo, fondo teñido y borde lima para tu equipo.
     return Container(
-      key: ValueKey(
-        'league-weekend-${row.memberKey.isEmpty ? row.name : row.memberKey}',
-      ),
-      padding: const EdgeInsets.fromLTRB(8, 16, 8, 16),
+      key: ValueKey('league-weekend-$id'),
       decoration: BoxDecoration(
-        color: row.isCurrentUser ? AppColors.surface3 : null,
-        border: Border(
-          left: BorderSide(color: teamColor, width: 3),
-          bottom: BorderSide(color: AppColors.border1),
+        borderRadius: BorderRadius.circular(AppRadii.md),
+        border: Border.all(
+          color: row.isCurrentUser
+              ? AppColors.lime
+              : stripe.withValues(alpha: .35),
+          width: row.isCurrentUser ? 1.4 : 1,
         ),
+        gradient: LinearGradient(
+          colors: [
+            Color.alphaBlend(
+              stripe.withValues(alpha: dark ? .16 : .08),
+              AppColors.surface2,
+            ),
+            AppColors.surface2,
+          ],
+        ),
+        boxShadow: row.isCurrentUser && dark
+            ? [
+                BoxShadow(
+                  color: AppColors.lime.withValues(alpha: .18),
+                  blurRadius: 16,
+                  spreadRadius: -4,
+                ),
+              ]
+            : null,
       ),
-      child: Row(
-        children: [
-          SizedBox(
-            width: 40,
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              alignment: Alignment.centerLeft,
-              child: Text(
-                row.position?.toString().padLeft(2, '0') ?? '—',
-                maxLines: 1,
-                softWrap: false,
-                style: AppText.syne(36, color: AppColors.textSecondary),
+      clipBehavior: Clip.antiAlias,
+      child: IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Container(
+              key: ValueKey('league-weekend-stripe-$id'),
+              width: 5,
+              decoration: BoxDecoration(
+                color: stripe,
+                borderRadius: const BorderRadius.horizontal(
+                  right: Radius.circular(3),
+                ),
+                boxShadow: dark
+                    ? [
+                        BoxShadow(
+                          color: stripe.withValues(alpha: .6),
+                          blurRadius: 10,
+                        ),
+                      ]
+                    : null,
               ),
             ),
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  row.name,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppText.syne(24),
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(10, 12, 14, 12),
+                child: Row(
+                  children: [
+                    SizedBox(
+                      width: 30,
+                      child: Text(
+                        row.position?.toString().padLeft(2, '0') ?? '—',
+                        maxLines: 1,
+                        softWrap: false,
+                        style: AppText.mono(
+                          14,
+                          color: top ? AppColors.lime : AppColors.textTertiary,
+                        ),
+                      ),
+                    ),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            row.name,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppText.body(17, weight: FontWeight.w700),
+                          ),
+                          if (row.seasonPosition != null ||
+                              row.seasonPoints != null) ...[
+                            const SizedBox(height: 2),
+                            Text(
+                              [
+                                if (row.seasonPosition != null)
+                                  'Posición ${row.seasonPosition}',
+                                if (row.seasonPoints != null)
+                                  '${formatSummaryPoints(row.seasonPoints!)} pts',
+                              ].join(' · '),
+                              style: AppText.mono(
+                                11,
+                                color: AppColors.textSecondary,
+                                weight: FontWeight.w500,
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        Text(
+                          row.points == null
+                              ? '—'
+                              : formatSummaryPoints(row.points!),
+                          style: AppText.syne(
+                            26,
+                            weight: FontWeight.w800,
+                            color: row.isCurrentUser
+                                ? AppColors.lime
+                                : AppColors.textPrimary,
+                          ),
+                        ),
+                        Text(
+                          row.points == null ? 'Sin puntos' : 'pts',
+                          style: AppText.mono(
+                            10,
+                            color: AppColors.textTertiary,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
                 ),
-                if (row.seasonPosition != null || row.seasonPoints != null) ...[
-                  const SizedBox(height: 6),
-                  Text(
-                    [
-                      if (row.seasonPosition != null)
-                        'Posición ${row.seasonPosition}',
-                      if (row.seasonPoints != null)
-                        '${formatSummaryPoints(row.seasonPoints!)} pts',
-                    ].join(' · '),
-                    style: AppText.body(12, color: AppColors.textSecondary),
-                  ),
-                ],
-              ],
+              ),
             ),
-          ),
-          const SizedBox(width: 10),
-          SizedBox(
-            width: 82,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                Text(
-                  row.points == null ? '—' : formatSummaryPoints(row.points!),
-                  style: AppText.syne(30),
-                ),
-                Text(
-                  row.points == null ? 'Sin puntos' : 'pts',
-                  style: AppText.body(11, color: AppColors.textSecondary),
-                ),
-              ],
-            ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -254,34 +320,64 @@ class _WeekendPickCard extends StatelessWidget {
       pick.assetId ?? pick.name,
       name: pick.name,
     );
+    final team = identity.color;
+    final dark = !AppColors.isLight;
+    // Tarjeta de pick de Moto con el acento de mejor (verde) o peor (rojo).
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: AppColors.surface1,
-        border: Border(
-          top: BorderSide(color: accent, width: 4),
-          left: BorderSide(color: AppColors.border1),
-          right: BorderSide(color: AppColors.border1),
-          bottom: BorderSide(color: AppColors.border1),
+        borderRadius: BorderRadius.circular(AppRadii.md),
+        border: Border.all(color: accent.withValues(alpha: .55)),
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            Color.alphaBlend(
+              accent.withValues(alpha: dark ? .14 : .07),
+              AppColors.surface2,
+            ),
+            AppColors.surface2,
+          ],
         ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Kicker(label),
-          const SizedBox(height: 12),
-          RacingNumberBadge(identity: identity),
+          Kicker(label, color: accent),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(color: team, width: 1.6),
+                ),
+                child: Text(
+                  identity.number == null ? '—' : '#${identity.number}',
+                  style: AppText.mono(12, color: AppColors.textPrimary),
+                ),
+              ),
+            ],
+          ),
           const SizedBox(height: 8),
-          Text(pick.name, style: AppText.syne(25)),
+          Text(pick.name, style: AppText.body(17, weight: FontWeight.w700)),
           const Spacer(),
-          const SizedBox(height: 16),
+          const SizedBox(height: 12),
           Text(
             '${pick.points > 0 ? '+' : ''}${formatSummaryPoints(pick.points)}',
-            style: AppText.syne(48),
+            style: AppText.syne(
+              38,
+              weight: FontWeight.w800,
+              color: accent,
+            ).copyWith(shadows: AppEffects.textGlow(accent)),
           ),
-          Text('pts Fantasy', style: AppText.body(12)),
+          Text(
+            'pts Fantasy',
+            style: AppText.mono(10, color: AppColors.textSecondary),
+          ),
           if (pick.usedBy != null) ...[
-            const SizedBox(height: 14),
+            const SizedBox(height: 10),
             Text(
               'En ${pick.usedBy} ${pick.usedBy == 1 ? 'equipo' : 'equipos'}',
               style: AppText.body(12, color: AppColors.textSecondary),

@@ -75,16 +75,16 @@ void main() {
       );
       await tester.tap(find.text('Equipo elegido'));
       await tester.pumpAndSettle();
-      expect(find.text('ELEGIDO'), findsOneWidget);
-      expect(find.text('FERRARI'), findsOneWidget);
+      expect(find.text('elegido'), findsOneWidget);
+      expect(find.text('Ferrari'), findsOneWidget);
       expect(find.text('—'), findsOneWidget);
       expect(find.text('40 pts'), findsOneWidget);
       expect(find.text('15 pts'), findsOneWidget);
       expect(find.text('×2'), findsOneWidget);
       final nextColor = LeagueColors.palette[35].color;
       await render(nextColor);
-      expect(find.text('ELEGIDO'), findsOneWidget);
-      expect(find.text('FERRARI'), findsOneWidget);
+      expect(find.text('elegido'), findsOneWidget);
+      expect(find.text('Ferrari'), findsOneWidget);
       expect(
         tester.widget<RefCard>(find.byType(RefCard).first).borderColor,
         nextColor.withValues(alpha: .55),

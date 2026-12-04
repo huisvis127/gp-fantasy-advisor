@@ -230,7 +230,10 @@ Future<T?> showPickerSheet<T>({
               child: Row(
                 children: [
                   Expanded(
-                    child: Text(title.toUpperCase(), style: AppText.syne(26)),
+                    child: Text(
+                      title,
+                      style: AppText.syne(24, weight: FontWeight.w800),
+                    ),
                   ),
                   IconButton(
                     tooltip: 'Cerrar',
@@ -390,42 +393,72 @@ class RecCard extends StatelessWidget {
   final Color color;
   final F1VisualIdentity? identity;
   @override
-  Widget build(BuildContext context) => RefCard(
-    padding: const EdgeInsets.all(12),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(tag.toUpperCase(), style: AppText.mono(11, color: color)),
-        const SizedBox(height: 8),
-        if (identity != null) ...[
-          RacingNumberBadge(identity: identity!),
+  Widget build(BuildContext context) {
+    Theme.of(context);
+    final team = identity?.color ?? color;
+    final dark = !AppColors.isLight;
+    // Tarjeta de pick de Polewise Moto: fondo teñido del equipo y dorsal en
+    // pastilla.
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(AppRadii.md),
+        border: Border.all(color: team.withValues(alpha: .45)),
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            Color.alphaBlend(
+              team.withValues(alpha: dark ? .2 : .09),
+              AppColors.surface2,
+            ),
+            Color.alphaBlend(
+              team.withValues(alpha: dark ? .05 : .02),
+              AppColors.surface2,
+            ),
+          ],
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Kicker(tag, color: color),
           const SizedBox(height: 8),
+          if (identity != null) ...[
+            RacingNumberBadge(identity: identity!),
+            const SizedBox(height: 8),
+          ],
+          ConstrainedBox(
+            constraints: BoxConstraints(
+              minHeight: MediaQuery.textScalerOf(context).scale(17) * 2.9,
+            ),
+            child: Text(
+              name,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: AppText.body(17, weight: FontWeight.w700),
+            ),
+          ),
+          const SizedBox(height: 2),
+          ConstrainedBox(
+            constraints: BoxConstraints(
+              minHeight: MediaQuery.textScalerOf(context).scale(12) * 2.8,
+            ),
+            child: Text(
+              subtitle,
+              style: AppText.body(12, color: AppColors.textSecondary),
+            ),
+          ),
+          const SizedBox(height: 10),
+          Text(score, style: AppText.syne(30, weight: FontWeight.w800)),
+          Text(
+            'pts previstos',
+            style: AppText.mono(10, color: AppColors.textTertiary),
+          ),
         ],
-        ConstrainedBox(
-          constraints: BoxConstraints(
-            minHeight: MediaQuery.textScalerOf(context).scale(24) * 2.1,
-          ),
-          child: Text(name, style: AppText.syne(24)),
-        ),
-        const SizedBox(height: 8),
-        ConstrainedBox(
-          constraints: BoxConstraints(
-            minHeight: MediaQuery.textScalerOf(context).scale(12) * 2.8,
-          ),
-          child: Text(
-            subtitle,
-            style: AppText.body(12, color: AppColors.textSecondary),
-          ),
-        ),
-        const SizedBox(height: 16),
-        Text(score, style: AppText.syne(36)),
-        Text(
-          'pts previstos',
-          style: AppText.body(12, color: AppColors.textSecondary),
-        ),
-      ],
-    ),
-  );
+      ),
+    );
+  }
 }
 
 class TagChip extends StatelessWidget {
@@ -762,44 +795,62 @@ class SubTabs extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     Theme.of(context);
-    return Row(
-      children: [
-        for (var i = 0; i < labels.length; i++)
-          Expanded(
-            child: Semantics(
-              selected: i == selectedIndex,
-              button: true,
-              child: Material(
-                color: i == selectedIndex ? AppColors.ink : AppColors.surface1,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(AppRadii.sm),
-                  side: BorderSide(color: AppColors.border2),
-                ),
-                child: InkWell(
-                  onTap: () => onSelected(i),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 4,
-                      vertical: 13,
+    // Pestañas internas de Polewise Moto: pista oscura y la activa con borde
+    // y texto lima.
+    return Container(
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: AppColors.surface1,
+        borderRadius: BorderRadius.circular(AppRadii.md),
+        border: Border.all(color: AppColors.border1),
+      ),
+      child: Row(
+        children: [
+          for (var i = 0; i < labels.length; i++)
+            Expanded(
+              child: Semantics(
+                selected: i == selectedIndex,
+                button: true,
+                child: Material(
+                  color: i == selectedIndex
+                      ? AppColors.lime.withValues(alpha: .12)
+                      : Colors.transparent,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(AppRadii.sm),
+                    side: BorderSide(
+                      color: i == selectedIndex
+                          ? AppColors.lime
+                          : Colors.transparent,
                     ),
-                    child: Text(
-                      labels[i],
-                      textAlign: TextAlign.center,
-                      maxLines: 2,
-                      style: AppText.body(
-                        13,
-                        weight: FontWeight.w600,
-                        color: i == selectedIndex
-                            ? AppColors.onInk
-                            : AppColors.textPrimary,
+                  ),
+                  child: InkWell(
+                    customBorder: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(AppRadii.sm),
+                    ),
+                    onTap: () => onSelected(i),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 4,
+                        vertical: 11,
+                      ),
+                      child: Text(
+                        labels[i].toUpperCase(),
+                        textAlign: TextAlign.center,
+                        maxLines: 2,
+                        style: AppText.mono(
+                          11,
+                          color: i == selectedIndex
+                              ? AppColors.lime
+                              : AppColors.textTertiary,
+                        ),
                       ),
                     ),
                   ),
                 ),
               ),
             ),
-          ),
-      ],
+        ],
+      ),
     );
   }
 }

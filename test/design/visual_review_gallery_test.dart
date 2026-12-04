@@ -989,7 +989,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('LECLERC'), findsOneWidget);
+    expect(find.text('Leclerc'), findsOneWidget);
     await captureReviewImage(tester, 'manual-team-02-populated-light-360.png');
     expect(tester.takeException(), isNull);
   });

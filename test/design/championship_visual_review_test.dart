@@ -114,7 +114,7 @@ void main() {
 
     await tester.tap(find.text('Constructores'));
     await tester.pumpAndSettle();
-    expect(find.text('RED BULL RACING'), findsOneWidget);
+    expect(find.text('Red Bull Racing'), findsOneWidget);
     expect(tester.takeException(), isNull);
     await captureReviewImage(
       tester,

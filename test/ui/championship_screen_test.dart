@@ -64,7 +64,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Clasificación'), findsOneWidget);
-    expect(find.text('VERSTAPPEN'), findsOneWidget);
+    expect(find.text('Verstappen'), findsOneWidget);
     expect(find.text('25'), findsNWidgets(2)); // R1 + total
     expect(
       find.byTooltip('Max Verstappen, GP R1: 25 puntos oficiales'),
@@ -77,7 +77,7 @@ void main() {
 
     await tester.tap(find.text('Constructores'));
     await tester.pumpAndSettle();
-    expect(find.text('RED BULL RACING'), findsOneWidget);
+    expect(find.text('Red Bull Racing'), findsOneWidget);
     expect(find.text('43'), findsNWidgets(2)); // R1 + total
     expect(
       find.byTooltip('Red Bull Racing, GP R1: 43 puntos oficiales'),

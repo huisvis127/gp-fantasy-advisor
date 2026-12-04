@@ -125,8 +125,8 @@ void main() {
   ) async {
     setGalleryViewport(tester, size: const Size(360, 1100));
     await _pumpSummary(tester, _summary());
-    expect(find.text('BAHRAIN GRAND PRIX'), findsOneWidget);
-    expect(find.text('AZERBAIJAN GRAND PRIX'), findsNothing);
+    expect(find.text('Bahrain Grand Prix'), findsOneWidget);
+    expect(find.text('Azerbaijan Grand Prix'), findsNothing);
     expect(find.textContaining('feed consultado'), findsNothing);
     expect(find.textContaining('0/4'), findsNothing);
     expect(find.text('205'), findsOneWidget);
@@ -220,10 +220,10 @@ void main() {
 
     final color = LeagueColors.resolve('league-42', 'owner:7', {'owner:7': 20});
     final rowWidget = tester.widget<Container>(
-      find.byKey(const ValueKey('league-weekend-owner:7')),
+      find.byKey(const ValueKey('league-weekend-stripe-owner:7')),
     );
     final decoration = rowWidget.decoration! as BoxDecoration;
-    expect((decoration.border! as Border).left.color, color);
+    expect(decoration.color, color);
     expect(color, LeagueColors.palette[20].color);
     expect(tester.takeException(), isNull);
   });
@@ -247,13 +247,10 @@ void main() {
     await tester.pumpAndSettle();
 
     final rowWidget = tester.widget<Container>(
-      find.byKey(const ValueKey('league-weekend-officialteamid:7')),
+      find.byKey(const ValueKey('league-weekend-stripe-officialteamid:7')),
     );
     final decoration = rowWidget.decoration! as BoxDecoration;
-    expect(
-      (decoration.border! as Border).left.color,
-      LeagueColors.palette[20].color,
-    );
+    expect(decoration.color, LeagueColors.palette[20].color);
     expect(tester.takeException(), isNull);
   });
 
@@ -277,13 +274,10 @@ void main() {
     await tester.pumpAndSettle();
 
     final rowWidget = tester.widget<Container>(
-      find.byKey(const ValueKey('league-weekend-officialteamid:7')),
+      find.byKey(const ValueKey('league-weekend-stripe-officialteamid:7')),
     );
     final decoration = rowWidget.decoration! as BoxDecoration;
-    expect(
-      (decoration.border! as Border).left.color,
-      LeagueColors.palette[3].color,
-    );
+    expect(decoration.color, LeagueColors.palette[3].color);
     expect(tester.takeException(), isNull);
   });
 
