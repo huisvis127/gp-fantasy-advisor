@@ -13,11 +13,13 @@ class OpenF1Api {
     this._dio, {
     required String baseUrl,
     Duration minimumRequestGap = const Duration(milliseconds: 350),
-    Duration retryBaseDelay = const Duration(seconds: 2),
+    int maxRequestsPerMinute = 28,
+    Duration retryBaseDelay = const Duration(seconds: 10),
     Duration dataCacheTtl = const Duration(minutes: 5),
     DateTime Function()? now,
   }) : _baseUrl = baseUrl,
        _minimumRequestGap = minimumRequestGap,
+       _maxRequestsPerMinute = maxRequestsPerMinute,
        _retryBaseDelay = retryBaseDelay,
        _dataCacheTtl = dataCacheTtl,
        _now = now ?? DateTime.now;
@@ -25,6 +27,13 @@ class OpenF1Api {
   final Dio _dio;
   final String _baseUrl;
   final Duration _minimumRequestGap;
+
+  /// OpenF1 gratuito corta a 3 peticiones por segundo y 30 por minuto
+  /// (medido: tras ~30 seguidas devuelve 429 durante el resto del minuto).
+  final int _maxRequestsPerMinute;
+  final List<DateTime> _recentRequests = [];
+  final Map<String, ({DateTime at, List<Map<String, dynamic>> rows})>
+  _responseCache = {};
   final Duration _retryBaseDelay;
   final Duration _dataCacheTtl;
   final DateTime Function() _now;
@@ -39,6 +48,7 @@ class OpenF1Api {
 
   /// Manual refresh must reach the source even when a partial response was cached.
   void clearCache() {
+    _responseCache.clear();
     _sessionCache.clear();
     _driverCache.clear();
     _lapCache.clear();
@@ -50,8 +60,7 @@ class OpenF1Api {
   }) async {
     final cacheKey = '$year:${countryName ?? ''}';
     final cached = _sessionCache[cacheKey];
-    if (cached != null &&
-        _now().difference(cached.at) < const Duration(seconds: 30)) {
+    if (cached != null && _now().difference(cached.at) < _dataCacheTtl) {
       return cached.rows;
     }
     final url = '$_baseUrl/sessions';
@@ -141,11 +150,24 @@ class OpenF1Api {
     String url, {
     Map<String, dynamic>? queryParameters,
   }) async {
+    // Varias pantallas piden lo mismo (sesiones, vueltas, pilotos): la misma
+    // URL se sirve de memoria durante unos minutos y no gasta cupo.
+    final cacheKey = queryParameters == null || queryParameters.isEmpty
+        ? url
+        : '$url|${(queryParameters.entries.map((e) => '${e.key}=${e.value}').toList()..sort()).join('&')}';
+    final hit = _responseCache[cacheKey];
+    if (hit != null && _now().difference(hit.at) < _dataCacheTtl) {
+      return hit.rows;
+    }
     final previous = _requestTail;
     final completed = Completer<void>();
     _requestTail = completed.future;
     await previous;
     try {
+      final queued = _responseCache[cacheKey];
+      if (queued != null && _now().difference(queued.at) < _dataCacheTtl) {
+        return queued.rows;
+      }
       for (var attempt = 0; attempt < 4; attempt++) {
         await _paceRequest();
         try {
@@ -159,9 +181,13 @@ class OpenF1Api {
               'OpenF1 no devolvió una lista JSON válida',
             );
           }
-          return data
+          final rows = data
               .map((row) => Map<String, dynamic>.from(row as Map))
               .toList();
+          if (rows.isNotEmpty) {
+            _responseCache[cacheKey] = (at: _now(), rows: rows);
+          }
+          return rows;
         } on DioException catch (error) {
           final status = error.response?.statusCode;
           final retryable =
@@ -174,6 +200,18 @@ class OpenF1Api {
               error.type == DioExceptionType.connectionTimeout ||
               error.type == DioExceptionType.receiveTimeout;
           if (!retryable || attempt == 3) rethrow;
+          final retryAfter = error.response?.headers.value('retry-after');
+          if (status == 429 &&
+              retryAfter == null &&
+              _maxRequestsPerMinute > 0) {
+            // Cupo del minuto gastado: la siguiente petición espera a que se
+            // libere (lo hace _paceRequest), sin otra espera encima.
+            final now = DateTime.now();
+            _recentRequests
+              ..clear()
+              ..addAll(List.filled(_maxRequestsPerMinute, now));
+            continue;
+          }
           await Future<void>.delayed(_retryDelay(error, attempt));
         }
       }
@@ -189,7 +227,18 @@ class OpenF1Api {
       final remaining = _minimumRequestGap - DateTime.now().difference(last);
       if (!remaining.isNegative) await Future<void>.delayed(remaining);
     }
+    const window = Duration(minutes: 1);
+    _recentRequests.removeWhere((t) => DateTime.now().difference(t) >= window);
+    if (_maxRequestsPerMinute > 0 &&
+        _recentRequests.length >= _maxRequestsPerMinute) {
+      final wait = window - DateTime.now().difference(_recentRequests.first);
+      if (!wait.isNegative) await Future<void>.delayed(wait);
+      _recentRequests.removeWhere(
+        (t) => DateTime.now().difference(t) >= window,
+      );
+    }
     _lastRequestStarted = DateTime.now();
+    _recentRequests.add(_lastRequestStarted!);
   }
 
   Duration _retryDelay(DioException error, int attempt) {

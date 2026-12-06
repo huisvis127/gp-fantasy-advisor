@@ -140,6 +140,29 @@ class _RateAdapter implements HttpClientAdapter {
 }
 
 void main() {
+  test(
+    'the same page is reused for ten minutes, then downloaded again',
+    () async {
+      var now = DateTime.utc(2026, 11, 3, 22);
+      final adapter = _RateAdapter([200, 200, 200]);
+      final api = JolpicaApi(
+        Dio()..httpClientAdapter = adapter,
+        baseUrl: 'https://example.test',
+        now: () => now,
+        wait: (delay) async => now = now.add(delay),
+      );
+      await Future.wait([
+        api.getSeasonCalendar(2026),
+        api.getSeasonCalendar(2026),
+      ]);
+      await api.getSeasonCalendar(2026);
+      expect(adapter.calls, 1);
+      now = now.add(const Duration(minutes: 10));
+      await api.getSeasonCalendar(2026);
+      expect(adapter.calls, 2);
+    },
+  );
+
   test('all Jolpica entry points share request pacing', () async {
     var now = DateTime.utc(2026, 11, 3, 22);
     final waits = <Duration>[];

@@ -441,7 +441,7 @@ class _SyncBanner extends StatelessWidget {
     }
     if (report.errors.isNotEmpty) {
       return StatusBanner(
-        message: 'Actualización parcial. Vuelve a intentarlo.',
+        message: partialSyncMessage(report.errors),
         onRetry: onRetry,
       );
     }
@@ -463,4 +463,22 @@ class _SyncBanner extends StatelessWidget {
       ],
     );
   }
+}
+
+/// Dice qué parte no se pudo actualizar, en lugar de un aviso genérico.
+/// Los errores llegan como «etiqueta: detalle».
+String partialSyncMessage(List<String> errors) {
+  final labels = <String>{};
+  var rateLimited = false;
+  for (final error in errors) {
+    labels.add(error.split(': ').first);
+    if (error.contains('429') || error.contains('espera del servidor')) {
+      rateLimited = true;
+    }
+  }
+  final list = labels.take(3).join(', ');
+  final more = labels.length > 3 ? ' y ${labels.length - 3} más' : '';
+  return 'No se pudo actualizar: $list$more. '
+      '${rateLimited ? 'La fuente pide esperar unos minutos; ' : ''}'
+      'se muestran los datos guardados.';
 }

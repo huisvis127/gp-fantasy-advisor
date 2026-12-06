@@ -126,37 +126,29 @@ void main() {
     },
   );
 
-  test(
-    'reintenta 429, conserva filtros y cachea la lista durante 30 s',
-    () async {
-      final adapter = _RateLimitedAdapter();
-      final dio = Dio()..httpClientAdapter = adapter;
-      final api = OpenF1Api(
-        dio,
-        baseUrl: 'https://example.test/v1',
-        minimumRequestGap: Duration.zero,
-        retryBaseDelay: Duration.zero,
-      );
+  test('reintenta 429, conserva filtros y cachea la lista', () async {
+    final adapter = _RateLimitedAdapter();
+    final dio = Dio()..httpClientAdapter = adapter;
+    final api = OpenF1Api(
+      dio,
+      baseUrl: 'https://example.test/v1',
+      minimumRequestGap: Duration.zero,
+      maxRequestsPerMinute: 0,
+      retryBaseDelay: Duration.zero,
+    );
 
-      final first = await api.getSessions(year: 2026, countryName: 'Singapore');
-      final second = await api.getSessions(
-        year: 2026,
-        countryName: 'Singapore',
-      );
+    final first = await api.getSessions(year: 2026, countryName: 'Singapore');
+    final second = await api.getSessions(year: 2026, countryName: 'Singapore');
 
-      expect(first.single['session_key'], 42);
-      expect(second, first);
-      expect(adapter.requests, 2);
-      expect(
-        adapter.successfulRequest?.path,
-        'https://example.test/v1/sessions',
-      );
-      expect(adapter.successfulRequest?.queryParameters, {
-        'year': 2026,
-        'country_name': 'Singapore',
-      });
-    },
-  );
+    expect(first.single['session_key'], 42);
+    expect(second, first);
+    expect(adapter.requests, 2);
+    expect(adapter.successfulRequest?.path, 'https://example.test/v1/sessions');
+    expect(adapter.successfulRequest?.queryParameters, {
+      'year': 2026,
+      'country_name': 'Singapore',
+    });
+  });
 
   test('no cachea listas vacías de vueltas ni pilotos', () async {
     final adapter = _EmptyThenDataAdapter();

@@ -19,16 +19,25 @@ class JolpicaApi {
     this._dio, {
     required String baseUrl,
     Duration minimumRequestGap = const Duration(milliseconds: 500),
+    Duration responseCacheTtl = const Duration(minutes: 10),
     DateTime Function()? now,
     Future<void> Function(Duration)? wait,
   }) : _baseUrl = baseUrl,
        _minimumRequestGap = minimumRequestGap,
+       _responseCacheTtl = responseCacheTtl,
        _now = now ?? DateTime.now,
        _wait = wait ?? Future<void>.delayed;
 
   final Dio _dio;
   final String _baseUrl;
   final Duration _minimumRequestGap;
+
+  /// Jolpica permite ~500 peticiones por hora y marca sus respuestas con
+  /// `max-age=600`. La sincronización, Campeonato y Grandes Premios piden las
+  /// mismas páginas (calendario, resultados): se reutilizan 10 minutos.
+  final Duration _responseCacheTtl;
+  final Map<String, ({DateTime at, Response<Map<String, dynamic>> response})>
+  _responseCache = {};
   final DateTime Function() _now;
   final Future<void> Function(Duration) _wait;
   Future<void> _requestTail = Future.value();
@@ -39,11 +48,26 @@ class JolpicaApi {
     String path, {
     Map<String, dynamic>? queryParameters,
   }) async {
+    final cacheKey = queryParameters == null || queryParameters.isEmpty
+        ? path
+        : '$path|${(queryParameters.entries.map((e) => '${e.key}=${e.value}').toList()..sort()).join('&')}';
+    Response<Map<String, dynamic>>? cached() {
+      final hit = _responseCache[cacheKey];
+      if (hit == null || _responseCacheTtl <= Duration.zero) return null;
+      final age = _now().difference(hit.at);
+      return age.isNegative || age >= _responseCacheTtl ? null : hit.response;
+    }
+
+    final early = cached();
+    if (early != null) return early;
     final previous = _requestTail;
     final completed = Completer<void>();
     _requestTail = completed.future;
     await previous;
     try {
+      // Otra pantalla pudo descargar la misma página mientras se esperaba.
+      final queued = cached();
+      if (queued != null) return queued;
       for (var attempt = 0; attempt < 3; attempt++) {
         final cooldown = _cooldownUntil;
         if (cooldown != null && _now().isBefore(cooldown)) {
@@ -58,10 +82,12 @@ class JolpicaApi {
         }
         _lastRequest = _now();
         try {
-          return await _dio.get<Map<String, dynamic>>(
+          final response = await _dio.get<Map<String, dynamic>>(
             path,
             queryParameters: queryParameters,
           );
+          _responseCache[cacheKey] = (at: _now(), response: response);
+          return response;
         } on DioException catch (error) {
           if (error.response?.statusCode != 429) rethrow;
           final header = error.response?.headers.value('retry-after');
