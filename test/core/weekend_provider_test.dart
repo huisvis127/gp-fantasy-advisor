@@ -229,7 +229,9 @@ void main() {
       expect(data.byDriverId['piastri']!.keys, {'onelap:fp2', 'pace:fp2'});
       expect(data.coverage['fp1']!.mappedDrivers, 1);
       expect(data.coverage['fp2']!.mappedDrivers, 2);
-      expect(data.error, contains('FP1'));
+      expect(data.error, contains('FP1: Reserve no está en el Fantasy'));
+      expect(data.error, contains('ocupó el coche de un titular'));
+      expect(data.error, isNot(contains('sin correspondencia')));
     },
   );
 

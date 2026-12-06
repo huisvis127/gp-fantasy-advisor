@@ -65,6 +65,7 @@ class HomeInsights {
     this.leagueTeamCount = 0,
     this.leagueRows = const [],
     this.leagueAvailabilityMessage,
+    this.leaguePendingNote,
   });
 
   final Race? completedRace;
@@ -79,6 +80,10 @@ class HomeInsights {
   final int leagueTeamCount;
   final List<HomeLeagueRoundRow> leagueRows;
   final String? leagueAvailabilityMessage;
+
+  /// GP ya disputado cuyos puntos aún no están en la liga capturada: se
+  /// muestra el último GP con puntos y este aviso.
+  final String? leaguePendingNote;
 }
 
 /// Most recent confirmed race classification and driver picks across the
@@ -129,6 +134,7 @@ final homeInsightsProvider = FutureProvider<HomeInsights>((ref) async {
     leagueTeamCount: leagueInfo.leagueTeamCount,
     leagueRows: leagueInfo.rows,
     leagueAvailabilityMessage: leagueInfo.availabilityMessage,
+    leaguePendingNote: leagueInfo.pendingNote,
   );
 });
 
@@ -148,6 +154,7 @@ class _LeaguePicks {
     this.leagueTeamCount = 0,
     this.rows = const [],
     this.availabilityMessage,
+    this.pendingNote,
   });
 
   final String? name;
@@ -159,6 +166,7 @@ class _LeaguePicks {
   final int leagueTeamCount;
   final List<HomeLeagueRoundRow> rows;
   final String? availabilityMessage;
+  final String? pendingNote;
 }
 
 Future<_LeaguePicks> _latestLeaguePicks(Ref ref) async {
@@ -242,24 +250,43 @@ Future<_LeaguePicks> _latestLeaguePicks(Ref ref) async {
     );
   }
   completedEvents.sort((a, b) => b.gameDayId.compareTo(a.gameDayId));
+  final calendar = ref.watch(leaguePointsCalendarProvider).valueOrNull ?? [];
   final displayDay =
       leagueDisplayGameDay(
-        races: ref.watch(leaguePointsCalendarProvider).valueOrNull ?? [],
+        races: calendar,
         now: ref.watch(leaguePointsNowProvider).valueOrNull ?? DateTime.now(),
         completedGameDays: {
           for (final event in completedEvents) event.gameDayId,
         },
       ) ??
       completedEvents.first.gameDayId;
-  final event = analytics.events
-      .where((event) => event.gameDayId == displayDay)
-      .firstOrNull;
-  if (event == null) {
+  final chosen = leagueEventWithPoints(
+    events: analytics.events,
+    members: analytics.members,
+    displayDay: displayDay,
+  );
+  if (chosen == null) {
     return _LeaguePicks(
       name: _leagueName(selected.value),
       leagueTeamCount: analytics.members.length,
       availabilityMessage: 'Los puntos del próximo GP están pendientes.',
     );
+  }
+  final event = chosen.event;
+  String? pendingNote;
+  if (chosen.pending) {
+    // El GP nuevo aún no tiene puntos en la liga capturada: se enseña el
+    // último GP con puntos en lugar de una tabla vacía.
+    final pendingName =
+        analytics.events
+            .where((e) => e.gameDayId == displayDay)
+            .firstOrNull
+            ?.label ??
+        calendar.where((r) => r.round == displayDay).firstOrNull?.raceName ??
+        'el último GP';
+    pendingNote =
+        'Los puntos de $pendingName aún no están en tu liga: aparecen '
+        'cuando el Fantasy los publica y actualizas la liga.';
   }
   final eventIndex = analytics.events.indexOf(event);
   final rows = leagueRoundRows(
@@ -277,6 +304,7 @@ Future<_LeaguePicks> _latestLeaguePicks(Ref ref) async {
     return _LeaguePicks(
       name: _leagueName(selected.value),
       eventLabel: event.label,
+      pendingNote: pendingNote,
       rows: rows,
       leagueTeamCount: analytics.members.length,
     );
@@ -312,6 +340,7 @@ Future<_LeaguePicks> _latestLeaguePicks(Ref ref) async {
     return _LeaguePicks(
       name: _leagueName(selected.value),
       eventLabel: event.label,
+      pendingNote: pendingNote,
       teamsWithScoredDriverPicks: teamsWithScoredDriverPicks,
       leagueTeamCount: analytics.members.length,
       rows: rows,

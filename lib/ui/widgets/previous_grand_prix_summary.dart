@@ -47,6 +47,10 @@ class PreviousGrandPrixSummary extends StatelessWidget {
             '${summary.leagueName ?? 'Mi liga'} · puntos del GP',
             style: AppText.body(14, color: AppColors.textSecondary),
           ),
+          if (summary.leaguePendingNote case final note?) ...[
+            const SizedBox(height: 10),
+            _PendingPointsNote(message: note, onCapture: onCapture),
+          ],
           const SizedBox(height: 14),
           for (final row in summary.leagueRows) ...[
             _LeagueWeekendRow(row: row),
@@ -410,6 +414,46 @@ class _CapturePrompt extends StatelessWidget {
           onPressed: onCapture,
           icon: const Icon(Icons.sync, size: 18),
           label: Text(label),
+        ),
+      ],
+    ),
+  );
+}
+
+/// Aviso cian cuando el GP recién disputado aún no tiene puntos en la liga.
+class _PendingPointsNote extends StatelessWidget {
+  const _PendingPointsNote({required this.message, required this.onCapture});
+  final String message;
+  final VoidCallback onCapture;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.fromLTRB(12, 10, 6, 10),
+    decoration: BoxDecoration(
+      color: AppColors.cyan.withValues(alpha: .06),
+      borderRadius: BorderRadius.circular(AppRadii.sm),
+      border: Border.all(color: AppColors.cyan.withValues(alpha: .5)),
+    ),
+    child: Row(
+      children: [
+        Icon(Icons.schedule_rounded, size: 18, color: AppColors.cyan),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Text(
+            message,
+            style: AppText.body(12.5, color: AppColors.textSecondary),
+          ),
+        ),
+        TextButton(
+          onPressed: onCapture,
+          child: Text(
+            'Actualizar',
+            style: AppText.body(
+              12.5,
+              color: AppColors.cyan,
+              weight: FontWeight.w700,
+            ),
+          ),
         ),
       ],
     ),

@@ -140,7 +140,7 @@ void main() {
     },
   );
   test(
-    'successful historical sync persists across repository restart and expires',
+    'a finished past season is kept; one saved mid-season is refreshed',
     () async {
       SharedPreferences.setMockInitialValues({});
       final db = AppDatabase.forTesting(NativeDatabase.memory());
@@ -163,10 +163,18 @@ void main() {
         'results:2026',
         'qualifying:2026',
       ]);
-      now = now.add(const Duration(days: 1));
+      // 2025 y 2024 se guardaron ya terminadas: no se vuelven a pedir.
+      now = now.add(const Duration(days: 40));
       api.calls.clear();
       await repository().syncAll(currentSeason: 2026);
-      expect(api.calls, containsAll(['results:2025', 'qualifying:2024']));
+      expect(api.calls, isNot(contains('results:2025')));
+      expect(api.calls, isNot(contains('qualifying:2024')));
+      // Al empezar 2027, 2026 se guardó en curso: se repasa una vez más.
+      now = DateTime.utc(2027, 3, 1);
+      api.calls.clear();
+      await repository().syncAll(currentSeason: 2027);
+      expect(api.calls, contains('results:2026'));
+      expect(api.calls, isNot(contains('results:2025')));
     },
   );
   test('partial historical sync never earns a successful checkpoint', () async {

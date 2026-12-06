@@ -286,10 +286,8 @@ Future<WeekendData> loadWeekendData({
         e.key: _normalize(e.value.name),
   };
   final driverLookupErrors = <String>[];
-  Future<({Map<String, String> ids, int expected})> driversFor(
-    String key,
-    int sessionId,
-  ) async {
+  Future<({Map<String, String> ids, int expected, List<String> outside})>
+  driversFor(String key, int sessionId) async {
     List<Map<String, dynamic>> openF1Drivers = const [];
     try {
       openF1Drivers = await api.getSessionDrivers(sessionId);
@@ -300,6 +298,7 @@ Future<WeekendData> loadWeekendData({
       );
     }
     final numberToDriverId = <String, String>{};
+    final outside = <String>[];
     for (final d in openF1Drivers) {
       final number = d['driver_number']?.toString();
       final lastName = _normalize(d['last_name']?.toString() ?? '');
@@ -311,8 +310,19 @@ Future<WeekendData> loadWeekendData({
           break;
         }
       }
+      if (!numberToDriverId.containsKey(number)) {
+        final team = d['team_name']?.toString();
+        outside.add(
+          '${d['last_name'] ?? '#$number'}'
+          '${team == null || team.isEmpty ? '' : ' ($team)'}',
+        );
+      }
     }
-    return (ids: numberToDriverId, expected: openF1Drivers.length);
+    return (
+      ids: numberToDriverId,
+      expected: openF1Drivers.length,
+      outside: outside,
+    );
   }
 
   // Descargar vueltas de cada sesión terminada y convertir a gaps %.
@@ -386,7 +396,17 @@ Future<WeekendData> loadWeekendData({
       source: 'unavailable',
       updatedAt: now,
     );
-    if (drivers.ids.length < drivers.expected) {
+    if (drivers.outside.isNotEmpty) {
+      // Pilotos que no están en el Fantasy: en libres suelen ser reservas o
+      // novatos que ocupan el coche de un titular. No falta ningún dato.
+      final n = drivers.outside.length;
+      coverageWarnings.add(
+        '${entry.key.toUpperCase()}: ${drivers.outside.join(', ')} '
+        '${n == 1 ? 'no está' : 'no están'} en el Fantasy: '
+        '${n == 1 ? 'ocupó el coche de un titular' : 'ocuparon el coche de titulares'}, '
+        'que no tienen tiempos en esta sesión',
+      );
+    } else if (drivers.ids.length < drivers.expected) {
       coverageWarnings.add(
         '${entry.key.toUpperCase()}: ${drivers.ids.length}/${drivers.expected} pilotos asociados al catálogo',
       );
@@ -463,7 +483,7 @@ Future<WeekendData> loadWeekendData({
       final unmatched = aggregates.keys
           .where((number) => !numberToDriverId.containsKey(number))
           .length;
-      if (unmatched > 0) {
+      if (unmatched > drivers.outside.length) {
         coverageWarnings.add(
           '${entry.key.toUpperCase()}: $unmatched pilotos con vueltas sin correspondencia en el catálogo',
         );

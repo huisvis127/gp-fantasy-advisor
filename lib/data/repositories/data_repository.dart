@@ -75,12 +75,19 @@ class DataRepository {
         } catch (_) {
           // A cache optimization must never block the data sources.
         }
+        // Una temporada pasada descargada completa después de terminar no
+        // cambia: no se vuelve a pedir (Jolpica limita a ~500 peticiones por
+        // hora). Si se guardó con la temporada aún en curso, se repasa una vez
+        // al día; la actual, cada 5 minutos como mucho.
+        final settled =
+            historical && last != null && last.toUtc().year > season;
         if (last != null &&
             !_now().isBefore(last) &&
-            _now().difference(last) <
-                (historical
-                    ? const Duration(days: 1)
-                    : const Duration(minutes: 5)) &&
+            (settled ||
+                _now().difference(last) <
+                    (historical
+                        ? const Duration(days: 1)
+                        : const Duration(minutes: 5))) &&
             (await _db.allRaces(season)).isNotEmpty &&
             (await _db.roundsWithResults(season)).isNotEmpty) {
           continue;
