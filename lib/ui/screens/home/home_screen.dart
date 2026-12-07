@@ -43,6 +43,7 @@ class HomeScreen extends ConsumerWidget {
       onRefresh: () async {
         refreshWeekendData(ref);
         ref.invalidate(circuitLapSessionProvider);
+        ref.invalidate(leagueBoardsRefreshProvider);
         ref.invalidate(homeInsightsProvider);
         await ref.read(syncControllerProvider.notifier).syncNow();
       },
@@ -310,6 +311,7 @@ class _LatestLeagueInsights extends ConsumerWidget {
         if (context.mounted && captured == true) {
           ref.invalidate(leagueWeekendAssetsProvider);
           ref.invalidate(leagueCurrentBoardProvider);
+          ref.invalidate(leagueBoardsRefreshProvider);
           onRetry();
         }
       },

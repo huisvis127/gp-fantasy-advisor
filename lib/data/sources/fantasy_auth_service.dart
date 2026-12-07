@@ -135,6 +135,22 @@ class FantasyAuthService {
     });
   }
 
+  /// Cambia la captura guardada sin pasar por la fusión de una captura
+  /// completa. [transform] devuelve null para no escribir nada.
+  Future<void> updateSessionSnapshot(
+    Map<String, dynamic>? Function(Map<String, dynamic> snapshot) transform,
+  ) {
+    return _serializeSnapshot(() async {
+      final raw = await _storage.read(key: _snapshotKey);
+      if (raw == null || raw.isEmpty) return;
+      final decoded = jsonDecode(raw);
+      if (decoded is! Map) return;
+      final updated = transform(Map<String, dynamic>.from(decoded));
+      if (updated == null) return;
+      await _storage.write(key: _snapshotKey, value: jsonEncode(updated));
+    });
+  }
+
   Future<void> _serializeSnapshot(Future<void> Function() operation) {
     final pending = _snapshotTail.then((_) => operation());
     _snapshotTail = pending.catchError((Object _) {});

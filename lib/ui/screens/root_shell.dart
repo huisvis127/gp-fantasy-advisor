@@ -56,6 +56,7 @@ class _RootShellState extends ConsumerState<RootShell>
       ref.invalidate(leaguePointsNowProvider);
       ref.invalidate(weekendDataProvider);
       ref.invalidate(leagueCurrentBoardProvider);
+      ref.invalidate(leagueBoardsRefreshProvider);
       ref.invalidate(leagueWeekendAssetsProvider);
       ref.invalidate(liveFantasyProvider);
       diagnostics.resumeLastTab();

@@ -8,6 +8,7 @@ import '../domain/models/league_team_details.dart';
 import '../domain/models/race.dart';
 import '../domain/models/race_result.dart';
 import '../domain/league_points_window.dart';
+import 'league_current_board_provider.dart';
 import 'league_team_details_provider.dart';
 import 'app_providers.dart';
 import 'providers.dart';
@@ -238,6 +239,16 @@ Future<_LeaguePicks> _latestLeaguePicks(Ref ref) async {
       availabilityMessage:
           'La liga supera el límite de ${LeagueAccess.maxTeams} equipos.',
     );
+  }
+  // Los puntos de un GP se recalculan horas después de la carrera: se
+  // vuelven a leer las tablas públicas antes de enseñarlos.
+  if (await ref.watch(leagueBoardsRefreshProvider(selected.key).future)) {
+    final fresh = await auth.readSessionSnapshot();
+    if (fresh != null && fresh.isNotEmpty) {
+      try {
+        snapshot = jsonDecode(fresh) as Map<String, dynamic>;
+      } catch (_) {}
+    }
   }
   final analytics = LeagueAnalytics.fromSnapshot(snapshot, selected.key);
   final completedEvents = analytics.events

@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:dio/dio.dart';
 
+import '../repositories/league_board_refresh.dart';
 import '../../domain/models/fantasy_price.dart';
 import '../../domain/models/fantasy_points.dart';
 import '../../domain/models/fantasy_round_snapshot.dart';
@@ -30,8 +31,38 @@ class FantasyApi {
     final id = Uri.encodeComponent(leagueId);
     final response = await _dio.get<Map<String, dynamic>>(
       '$_publicBaseUrl/feeds/leaderboard/privateleague/list_1_${id}_0_1.json',
+      queryParameters: {'buster': DateTime.now().millisecondsSinceEpoch},
     );
     return response.data ?? {};
+  }
+
+  /// Tabla de una liga privada en un GP (`list_2`), la misma que enseña la
+  /// web al elegir una carrera. `cur_points` son los puntos de ese GP.
+  Future<Map<String, dynamic>> getPrivateLeagueGameDayStandings(
+    String leagueId,
+    int gameDay,
+  ) async {
+    final id = Uri.encodeComponent(leagueId);
+    final response = await _dio.get<Map<String, dynamic>>(
+      '$_publicBaseUrl/feeds/leaderboard/privateleague/'
+      'list_2_${id}_${gameDay}_1.json',
+      queryParameters: {'buster': DateTime.now().millisecondsSinceEpoch},
+    );
+    return response.data ?? {};
+  }
+
+  /// Jornadas hasta la actual con nombre y si su carrera ya está cerrada,
+  /// con el mismo criterio que la captura de la web oficial.
+  Future<List<Map<String, dynamic>>> getLeagueEvents() async {
+    final response = await _dio.get<Map<String, dynamic>>(
+      '$_publicBaseUrl/feeds/v2/schedule/raceday_en.json',
+      queryParameters: {'buster': DateTime.now().millisecondsSinceEpoch},
+    );
+    final data = response.data?['Data'];
+    final fixtures = data is Map
+        ? (data['fixtures'] as List<dynamic>? ?? const []).whereType<Map>()
+        : const <Map>[];
+    return leagueEventsFromFixtures(fixtures);
   }
 
   /// Precios actuales de pilotos y constructores. Público, sin token.
@@ -159,9 +190,12 @@ class FantasyApi {
         ? value.toDouble()
         : double.tryParse(value?.toString() ?? '') ?? 0;
     double? score(dynamic value) {
-      final parsed = value is num ? value.toDouble() : double.tryParse('$value');
+      final parsed = value is num
+          ? value.toDouble()
+          : double.tryParse('$value');
       return parsed != null && parsed.isFinite ? parsed : null;
     }
+
     final scores = assets.map((asset) {
       final rawSessions = asset['SessionWisePoints'];
       final sessions = rawSessions is List
