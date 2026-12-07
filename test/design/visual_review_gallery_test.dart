@@ -196,8 +196,8 @@ AssetPrediction _prediction(String id, double points, double price) =>
       top10Probability: .82,
       priceMillions: price,
       breakdown: const {
-        'forma_2026': 82,
-        'clasificacion_2026': 74,
+        'forma_temporada': 82,
+        'clasificacion_temporada': 74,
         'circuito': 68,
         'equipo': 77,
         'riesgo_dnf': 12,

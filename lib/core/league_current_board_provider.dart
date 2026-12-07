@@ -23,7 +23,8 @@ final leagueBoardsRefreshProvider = FutureProvider.family<bool, String>((
   final api = ref.watch(fantasyApiProvider);
   final auth = ref.watch(fantasyAuthServiceProvider);
   try {
-    final events = await api.getLeagueEvents();
+    final schedule = await api.getLeagueEvents();
+    final events = schedule.events;
     final overall = await api.getPrivateLeagueStandings(leagueId);
     final gameDays = <int, Map<String, dynamic>>{};
     for (final day in leagueDaysToRefresh(events)) {
@@ -44,6 +45,14 @@ final leagueBoardsRefreshProvider = FutureProvider.family<bool, String>((
           (history is Map && history[leagueId] != null) ||
           (boards is Map && boards[leagueId] != null);
       if (!captured) return null;
+      // Cuando el Fantasy abre otra temporada, sus jornadas no son las de la
+      // liga capturada: no se mezclan.
+      final savedSeason = snapshotSeason(snapshot);
+      if (schedule.season != null &&
+          savedSeason != null &&
+          schedule.season != savedSeason) {
+        return null;
+      }
       final access = snapshot['leagueAccess'];
       if (access is Map &&
           access[leagueId] is Map &&

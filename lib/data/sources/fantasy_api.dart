@@ -51,9 +51,10 @@ class FantasyApi {
     return response.data ?? {};
   }
 
-  /// Jornadas hasta la actual con nombre y si su carrera ya está cerrada,
-  /// con el mismo criterio que la captura de la web oficial.
-  Future<List<Map<String, dynamic>>> getLeagueEvents() async {
+  /// Temporada del Fantasy y sus jornadas hasta la actual, con nombre y si
+  /// su carrera ya está cerrada, con el mismo criterio que la captura.
+  Future<({int? season, List<Map<String, dynamic>> events})>
+  getLeagueEvents() async {
     final response = await _dio.get<Map<String, dynamic>>(
       '$_publicBaseUrl/feeds/v2/schedule/raceday_en.json',
       queryParameters: {'buster': DateTime.now().millisecondsSinceEpoch},
@@ -62,7 +63,10 @@ class FantasyApi {
     final fixtures = data is Map
         ? (data['fixtures'] as List<dynamic>? ?? const []).whereType<Map>()
         : const <Map>[];
-    return leagueEventsFromFixtures(fixtures);
+    return (
+      season: int.tryParse('${fixtures.firstOrNull?['Season']}'),
+      events: leagueEventsFromFixtures(fixtures),
+    );
   }
 
   /// Precios actuales de pilotos y constructores. Público, sin token.

@@ -919,7 +919,7 @@ window.f1CaptureRequestId = $requestId;
     }
     F1Bridge.postMessage(JSON.stringify({
       captureRequestId:requestId, capturedAt:new Date().toISOString(),
-      season:Number(window.f1CaptureSeason || new Date().getUTCFullYear()), guid:guid, gameDay:gameDay,
+      season:Number((fixtures[0] && fixtures[0].Season) || window.f1CaptureSeason || new Date().getUTCFullYear()), guid:guid, gameDay:gameDay,
       session:session, teams:teams, teamDetails:teamDetails,
       teamDetailErrors:teamDetailErrors,
       leagues:leagues, leagueAccess:leagueAccess, leaderboards:leaderboards,

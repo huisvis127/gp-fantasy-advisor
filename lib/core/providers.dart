@@ -10,6 +10,7 @@ import '../data/sources/fantasy_auth_service.dart';
 import '../data/sources/jolpica_api.dart';
 import '../data/sources/openf1_api.dart';
 import 'remote_config.dart';
+import 'season.dart';
 
 /// Cableado de dependencias (Riverpod). Los providers de más arriba
 /// (repository, engine, optimizer) dependen de estos; se resuelven una vez
@@ -83,6 +84,7 @@ final dataRepositoryProvider = Provider<DataRepository>((ref) {
   );
 });
 
-/// Temporada activa. Cambiar aquí cuando empiece 2027, o leerlo de config
-/// remota si se prefiere no tocar código cada año.
-final currentSeasonProvider = Provider<int>((ref) => 2026);
+/// Temporada activa: cambia sola el 1 de febrero (ver [seasonForDate]).
+final currentSeasonProvider = Provider<int>(
+  (ref) => seasonForDate(DateTime.now()),
+);

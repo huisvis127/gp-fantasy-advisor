@@ -51,6 +51,12 @@ List<Map<String, dynamic>> leagueEventsFromFixtures(Iterable<Map> fixtures) {
     ..sort((a, b) => (a['gameDayId'] as int).compareTo(b['gameDayId'] as int));
 }
 
+/// Temporada de una captura del Fantasy: la que guardó la captura o, en las
+/// antiguas, el año en que se hizo.
+int? snapshotSeason(Map<String, dynamic> snapshot) =>
+    int.tryParse('${snapshot['season']}') ??
+    DateTime.tryParse('${snapshot['capturedAt']}')?.year;
+
 /// Jornadas cuya tabla conviene volver a leer: las dos últimas. Los puntos
 /// de un GP se recalculan horas después de la carrera, y una captura hecha
 /// antes se queda con los provisionales.

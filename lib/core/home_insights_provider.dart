@@ -8,6 +8,7 @@ import '../domain/models/league_team_details.dart';
 import '../domain/models/race.dart';
 import '../domain/models/race_result.dart';
 import '../domain/league_points_window.dart';
+import '../data/repositories/league_board_refresh.dart';
 import 'league_current_board_provider.dart';
 import 'league_team_details_provider.dart';
 import 'app_providers.dart';
@@ -261,7 +262,15 @@ Future<_LeaguePicks> _latestLeaguePicks(Ref ref) async {
     );
   }
   completedEvents.sort((a, b) => b.gameDayId.compareTo(a.gameDayId));
-  final calendar = ref.watch(leaguePointsCalendarProvider).valueOrNull ?? [];
+  // Una liga capturada en otra temporada (la anterior, hasta capturar la
+  // nueva) no se cruza con el calendario actual: sus jornadas no coinciden.
+  final capturedSeason = snapshotSeason(snapshot);
+  final otherSeason =
+      capturedSeason != null &&
+      capturedSeason != ref.watch(currentSeasonProvider);
+  final calendar = otherSeason
+      ? const <Race>[]
+      : ref.watch(leaguePointsCalendarProvider).valueOrNull ?? [];
   final displayDay =
       leagueDisplayGameDay(
         races: calendar,
@@ -283,9 +292,15 @@ Future<_LeaguePicks> _latestLeaguePicks(Ref ref) async {
       availabilityMessage: 'Los puntos del próximo GP están pendientes.',
     );
   }
-  final event = chosen.event;
+  final event = otherSeason
+      ? LeagueEvent(
+          gameDayId: chosen.event.gameDayId,
+          label: '${chosen.event.label} $capturedSeason',
+          isComplete: chosen.event.isComplete,
+        )
+      : chosen.event;
   String? pendingNote;
-  if (chosen.pending) {
+  if (chosen.pending && !otherSeason) {
     // El GP nuevo aún no tiene puntos en la liga capturada: se enseña el
     // último GP con puntos en lugar de una tabla vacía.
     final pendingName =
@@ -299,13 +314,26 @@ Future<_LeaguePicks> _latestLeaguePicks(Ref ref) async {
         'Los puntos de $pendingName aún no están en tu liga: aparecen '
         'cuando el Fantasy los publica y actualizas la liga.';
   }
-  final eventIndex = analytics.events.indexOf(event);
+  final eventIndex = analytics.events.indexOf(chosen.event);
   final rows = leagueRoundRows(
     analytics.members,
     eventIndex,
     selected.key,
     analytics.identityAliases,
   );
+  if (otherSeason) {
+    // Los puntos por piloto del Fantasy se publican por jornada de la
+    // temporada en curso; los de otra temporada ya no se pueden pedir.
+    return _LeaguePicks(
+      name: _leagueName(selected.value),
+      eventLabel: event.label,
+      rows: rows,
+      leagueTeamCount: analytics.members.length,
+      availabilityMessage:
+          'La liga guardada es de $capturedSeason. Captúrala de nuevo cuando '
+          'abra el Fantasy de ${ref.watch(currentSeasonProvider)}.',
+    );
+  }
   List<Map<String, dynamic>> assets;
   try {
     assets = await ref
