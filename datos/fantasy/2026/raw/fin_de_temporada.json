@@ -1,0 +1,694 @@
+{
+ "overallPt": [
+  {
+   "teamName": "ZEEMAX",
+   "points": 6777,
+   "rank": 1
+  },
+  {
+   "teamName": "AtaraxiaRacing",
+   "points": 6706,
+   "rank": 2
+  },
+  {
+   "teamName": "user%201234567",
+   "points": 6658,
+   "rank": 3
+  }
+ ],
+ "dreamTeam": [
+  {
+   "id": "11161",
+   "playerpostion": 1,
+   "iscaptain": 1,
+   "ismgcaptain": 0,
+   "isfinal": 0,
+   "drivertype": "DRIVER",
+   "skillid": 1
+  },
+  {
+   "id": "110",
+   "playerpostion": 2,
+   "iscaptain": null,
+   "ismgcaptain": 0,
+   "isfinal": 0,
+   "drivertype": "DRIVER",
+   "skillid": 1
+  },
+  {
+   "id": "114",
+   "playerpostion": 3,
+   "iscaptain": null,
+   "ismgcaptain": 0,
+   "isfinal": 0,
+   "drivertype": "DRIVER",
+   "skillid": 1
+  },
+  {
+   "id": "11059",
+   "playerpostion": 4,
+   "iscaptain": null,
+   "ismgcaptain": 0,
+   "isfinal": 0,
+   "drivertype": "DRIVER",
+   "skillid": 1
+  },
+  {
+   "id": "121",
+   "playerpostion": 5,
+   "iscaptain": null,
+   "ismgcaptain": 0,
+   "isfinal": 0,
+   "drivertype": "DRIVER",
+   "skillid": 1
+  },
+  {
+   "id": "28",
+   "playerpostion": 1,
+   "iscaptain": null,
+   "ismgcaptain": 0,
+   "isfinal": 0,
+   "drivertype": "CONSTRUCTOR",
+   "skillid": 2
+  },
+  {
+   "id": "2636",
+   "playerpostion": 2,
+   "iscaptain": null,
+   "ismgcaptain": 0,
+   "isfinal": 0,
+   "drivertype": "CONSTRUCTOR",
+   "skillid": 2
+  }
+ ],
+ "mostChip": {
+  "boosterName": "3X",
+  "cnt": "500k+",
+  "boosterID": 6
+ },
+ "bigJumppos": [
+  {
+   "gdid": 23,
+   "teamname": "bumahhnihs",
+   "posjump": 2268726
+  },
+  {
+   "gdid": 23,
+   "teamname": "bumahhnihs",
+   "posjump": 2268726
+  },
+  {
+   "gdid": 23,
+   "teamname": "bumahhnihs",
+   "posjump": 2268726
+  },
+  {
+   "gdid": 23,
+   "teamname": "bumahhnihs",
+   "posjump": 2268726
+  },
+  {
+   "gdid": 23,
+   "teamname": "bumahhnihs",
+   "posjump": 2268726
+  },
+  {
+   "gdid": 23,
+   "teamname": "bumahhnihs",
+   "posjump": 2268726
+  },
+  {
+   "gdid": 23,
+   "teamname": "bumahhnihs",
+   "posjump": 2268726
+  },
+  {
+   "gdid": 23,
+   "teamname": "bumahhnihs",
+   "posjump": 2268726
+  },
+  {
+   "gdid": 23,
+   "teamname": "bumahhnihs",
+   "posjump": 2268726
+  },
+  {
+   "gdid": 23,
+   "teamname": "bumahhnihs",
+   "posjump": 2268726
+  },
+  {
+   "gdid": 23,
+   "teamname": "bumahhnihs",
+   "posjump": 2268726
+  },
+  {
+   "gdid": 23,
+   "teamname": "bumahhnihs",
+   "posjump": 2268726
+  },
+  {
+   "gdid": 23,
+   "teamname": "bumahhnihs",
+   "posjump": 2268726
+  },
+  {
+   "gdid": 23,
+   "teamname": "bumahhnihs",
+   "posjump": 2268726
+  },
+  {
+   "gdid": 23,
+   "teamname": "bumahhnihs",
+   "posjump": 2268726
+  },
+  {
+   "gdid": 23,
+   "teamname": "bumahhnihs",
+   "posjump": 2268726
+  },
+  {
+   "gdid": 23,
+   "teamname": "bumahhnihs",
+   "posjump": 2268726
+  },
+  {
+   "gdid": 23,
+   "teamname": "bumahhnihs",
+   "posjump": 2268726
+  },
+  {
+   "gdid": 23,
+   "teamname": "bumahhnihs",
+   "posjump": 2268726
+  },
+  {
+   "gdid": 23,
+   "teamname": "bumahhnihs",
+   "posjump": 2268726
+  },
+  {
+   "gdid": 23,
+   "teamname": "bumahhnihs",
+   "posjump": 2268726
+  },
+  {
+   "gdid": 23,
+   "teamname": "bumahhnihs",
+   "posjump": 2268726
+  },
+  {
+   "gdid": 23,
+   "teamname": "bumahhnihs",
+   "posjump": 2268726
+  },
+  {
+   "gdid": 23,
+   "teamname": "bumahhnihs",
+   "posjump": 2268726
+  },
+  {
+   "gdid": 23,
+   "teamname": "bumahhnihs",
+   "posjump": 2268726
+  },
+  {
+   "gdid": 23,
+   "teamname": "bumahhnihs",
+   "posjump": 2268726
+  },
+  {
+   "gdid": 23,
+   "teamname": "bumahhnihs",
+   "posjump": 2268726
+  },
+  {
+   "gdid": 23,
+   "teamname": "bumahhnihs",
+   "posjump": 2268726
+  },
+  {
+   "gdid": 23,
+   "teamname": "bumahhnihs",
+   "posjump": 2268726
+  },
+  {
+   "gdid": 23,
+   "teamname": "bumahhnihs",
+   "posjump": 2268726
+  },
+  {
+   "gdid": 23,
+   "teamname": "bumahhnihs",
+   "posjump": 2268726
+  },
+  {
+   "gdid": 23,
+   "teamname": "bumahhnihs",
+   "posjump": 2268726
+  },
+  {
+   "gdid": 23,
+   "teamname": "bumahhnihs",
+   "posjump": 2268726
+  },
+  {
+   "gdid": 23,
+   "teamname": "bumahhnihs",
+   "posjump": 2268726
+  },
+  {
+   "gdid": 23,
+   "teamname": "bumahhnihs",
+   "posjump": 2268726
+  },
+  {
+   "gdid": 23,
+   "teamname": "bumahhnihs",
+   "posjump": 2268726
+  },
+  {
+   "gdid": 23,
+   "teamname": "bumahhnihs",
+   "posjump": 2268726
+  },
+  {
+   "gdid": 23,
+   "teamname": "bumahhnihs",
+   "posjump": 2268726
+  },
+  {
+   "gdid": 23,
+   "teamname": "bumahhnihs",
+   "posjump": 2268726
+  },
+  {
+   "gdid": 23,
+   "teamname": "bumahhnihs",
+   "posjump": 2268726
+  },
+  {
+   "gdid": 23,
+   "teamname": "bumahhnihs",
+   "posjump": 2268726
+  },
+  {
+   "gdid": 23,
+   "teamname": "bumahhnihs",
+   "posjump": 2268726
+  },
+  {
+   "gdid": 23,
+   "teamname": "bumahhnihs",
+   "posjump": 2268726
+  },
+  {
+   "gdid": 23,
+   "teamname": "bumahhnihs",
+   "posjump": 2268726
+  },
+  {
+   "gdid": 23,
+   "teamname": "bumahhnihs",
+   "posjump": 2268726
+  },
+  {
+   "gdid": 23,
+   "teamname": "bumahhnihs",
+   "posjump": 2268726
+  },
+  {
+   "gdid": 23,
+   "teamname": "bumahhnihs",
+   "posjump": 2268726
+  },
+  {
+   "gdid": 23,
+   "teamname": "bumahhnihs",
+   "posjump": 2268726
+  },
+  {
+   "gdid": 23,
+   "teamname": "bumahhnihs",
+   "posjump": 2268726
+  }
+ ],
+ "higpt": [
+  {
+   "gdid": 2,
+   "teamname": "Kring%20Racing",
+   "higpt": 583
+  },
+  {
+   "gdid": 2,
+   "teamname": "Morten.S",
+   "higpt": 583
+  },
+  {
+   "gdid": 2,
+   "teamname": "pain%20in%20da%20bottassssssss",
+   "higpt": 583
+  },
+  {
+   "gdid": 2,
+   "teamname": "TAF%20Team%203",
+   "higpt": 583
+  },
+  {
+   "gdid": 2,
+   "teamname": "therealdeal1",
+   "higpt": 583
+  },
+  {
+   "gdid": 2,
+   "teamname": "Kimikazi",
+   "higpt": 583
+  },
+  {
+   "gdid": 2,
+   "teamname": "Bolton48",
+   "higpt": 583
+  },
+  {
+   "gdid": 2,
+   "teamname": "Ovo%20je%20na%C5%A1a%20godina%21",
+   "higpt": 583
+  },
+  {
+   "gdid": 2,
+   "teamname": "The%20Portfolio%20Manager",
+   "higpt": 583
+  },
+  {
+   "gdid": 2,
+   "teamname": "MedoF3",
+   "higpt": 583
+  },
+  {
+   "gdid": 2,
+   "teamname": "HH%20racing%20bullss",
+   "higpt": 583
+  },
+  {
+   "gdid": 2,
+   "teamname": "aRookieCheap",
+   "higpt": 583
+  },
+  {
+   "gdid": 2,
+   "teamname": "KRV003",
+   "higpt": 583
+  },
+  {
+   "gdid": 2,
+   "teamname": "Turbo%20Racing%20Inc",
+   "higpt": 583
+  },
+  {
+   "gdid": 2,
+   "teamname": "No%20Performance%20Detected",
+   "higpt": 583
+  },
+  {
+   "gdid": 2,
+   "teamname": "Zizzie%27s%20Zippy%20Zoomers",
+   "higpt": 583
+  },
+  {
+   "gdid": 2,
+   "teamname": "Give%20me%20a%20chance%21",
+   "higpt": 583
+  },
+  {
+   "gdid": 2,
+   "teamname": "The%20Tactical%20Tifosi",
+   "higpt": 583
+  },
+  {
+   "gdid": 2,
+   "teamname": "kaF1%20Racing",
+   "higpt": 583
+  },
+  {
+   "gdid": 2,
+   "teamname": "SmudgeRacing",
+   "higpt": 583
+  },
+  {
+   "gdid": 2,
+   "teamname": "ferarricopium",
+   "higpt": 583
+  },
+  {
+   "gdid": 2,
+   "teamname": "freshman00puim",
+   "higpt": 583
+  },
+  {
+   "gdid": 2,
+   "teamname": "SolaRacing",
+   "higpt": 583
+  },
+  {
+   "gdid": 2,
+   "teamname": "Graces%20of%20the%20Apex%20Spirit",
+   "higpt": 583
+  },
+  {
+   "gdid": 2,
+   "teamname": "Bulleyes",
+   "higpt": 583
+  },
+  {
+   "gdid": 2,
+   "teamname": "Lihvari",
+   "higpt": 583
+  },
+  {
+   "gdid": 2,
+   "teamname": "Mission%20on%20Pole%20Sible%20NC",
+   "higpt": 583
+  },
+  {
+   "gdid": 2,
+   "teamname": "Andreutti%20F1%20Team",
+   "higpt": 583
+  },
+  {
+   "gdid": 2,
+   "teamname": "Cazzilac",
+   "higpt": 583
+  },
+  {
+   "gdid": 2,
+   "teamname": "we%20%20move",
+   "higpt": 583
+  },
+  {
+   "gdid": 2,
+   "teamname": "the%20wheelies%20on%20the%20bus",
+   "higpt": 583
+  },
+  {
+   "gdid": 2,
+   "teamname": "Team%20MAGA",
+   "higpt": 583
+  },
+  {
+   "gdid": 2,
+   "teamname": "IceSquad",
+   "higpt": 583
+  },
+  {
+   "gdid": 2,
+   "teamname": "GOAT27",
+   "higpt": 583
+  },
+  {
+   "gdid": 2,
+   "teamname": "tsdagoattt",
+   "higpt": 583
+  },
+  {
+   "gdid": 2,
+   "teamname": "Even%20my%20tyres%20are%20bald!",
+   "higpt": 583
+  },
+  {
+   "gdid": 2,
+   "teamname": "Nrmmmm",
+   "higpt": 583
+  },
+  {
+   "gdid": 2,
+   "teamname": "Sheilas%20Wheels",
+   "higpt": 583
+  },
+  {
+   "gdid": 2,
+   "teamname": "jjjj%20j",
+   "higpt": 583
+  },
+  {
+   "gdid": 2,
+   "teamname": "marcossrrd",
+   "higpt": 583
+  },
+  {
+   "gdid": 2,
+   "teamname": "MINGO-1",
+   "higpt": 583
+  },
+  {
+   "gdid": 2,
+   "teamname": "RomKotAuto",
+   "higpt": 583
+  },
+  {
+   "gdid": 2,
+   "teamname": "TopGum",
+   "higpt": 583
+  },
+  {
+   "gdid": 2,
+   "teamname": "Kebby2026",
+   "higpt": 583
+  },
+  {
+   "gdid": 2,
+   "teamname": "Enemy%20F1",
+   "higpt": 583
+  },
+  {
+   "gdid": 2,
+   "teamname": "%E7%AA%A9%E6%B3%95%E6%B0%A6%E9%8E%82%E7%83%B72026",
+   "higpt": 583
+  },
+  {
+   "gdid": 2,
+   "teamname": "Cavallo%20Stallone",
+   "higpt": 583
+  },
+  {
+   "gdid": 2,
+   "teamname": "KACL%20Racing",
+   "higpt": 583
+  },
+  {
+   "gdid": 2,
+   "teamname": "Bearman%E2%80%99s%20Budget%20Boost",
+   "higpt": 583
+  }
+ ],
+ "stats": [
+  {
+   "key": "value_for_money_eot",
+   "player": [
+    {
+     "playerid": "11161",
+     "playername": "Kimi Antonelli",
+     "teamid": "28",
+     "teamname": "Mercedes",
+     "statvalue": 1.38,
+     "rnk": 1,
+     "playertype": "DRIVER",
+     "skillid": 1
+    },
+    {
+     "playerid": "28",
+     "playername": null,
+     "teamid": "28",
+     "teamname": "Mercedes",
+     "statvalue": 2.3,
+     "rnk": 1,
+     "playertype": "CONSTRUCTOR",
+     "skillid": 2
+    }
+   ]
+  },
+  {
+   "key": "most_overtake_eot",
+   "player": [
+    {
+     "playerid": "29",
+     "playername": null,
+     "teamid": "29",
+     "teamname": "Red Bull Racing",
+     "statvalue": 325,
+     "rnk": 1,
+     "playertype": "CONSTRUCTOR",
+     "skillid": 2
+    },
+    {
+     "playerid": "131",
+     "playername": "Max Verstappen",
+     "teamid": "29",
+     "teamname": "Red Bull Racing",
+     "statvalue": 174,
+     "rnk": 1,
+     "playertype": "DRIVER",
+     "skillid": 1
+    }
+   ]
+  },
+  {
+   "key": "most_points_in_a_single_race_eot",
+   "player": [
+    {
+     "playerid": "11161",
+     "playername": "Kimi Antonelli",
+     "teamid": "28",
+     "teamname": "Mercedes",
+     "statvalue": 93,
+     "rnk": 1,
+     "playertype": "DRIVER",
+     "skillid": 1
+    },
+    {
+     "playerid": "28",
+     "playername": null,
+     "teamid": "28",
+     "teamname": "Mercedes",
+     "statvalue": 128,
+     "rnk": 1,
+     "playertype": "CONSTRUCTOR",
+     "skillid": 2
+    }
+   ]
+  },
+  {
+   "key": "most_positions_gained_eot",
+   "player": [
+    {
+     "playerid": "2636",
+     "playername": null,
+     "teamid": "2636",
+     "teamname": "Racing Bulls",
+     "statvalue": 117,
+     "rnk": 1,
+     "playertype": "CONSTRUCTOR",
+     "skillid": 2
+    },
+    {
+     "playerid": "125",
+     "playername": "Carlos Sainz",
+     "teamid": "210",
+     "teamname": "Williams",
+     "statvalue": 71,
+     "rnk": 1,
+     "playertype": "DRIVER",
+     "skillid": 1
+    }
+   ]
+  }
+ ],
+ "season": "2026",
+ "newstats": null,
+ "newperformance": null,
+ "featuredLeague": 1,
+ "sponsoredLeague": 1,
+ "howtoplay": {
+  "key": "home_how_to_play",
+  "url": ""
+ }
+}

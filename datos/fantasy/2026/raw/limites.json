@@ -1,0 +1,42 @@
+{
+ "Data": {
+  "Value": {
+   "GamedayId": 23,
+   "MatchdayId": 52,
+   "PhaseId": 1,
+   "MaxTeamValue": 100,
+   "DeadlineDate": "12/04/2026 00:00:00",
+   "ActiveTour": 3,
+   "GMCSubScenario": "TR_PRE",
+   "FixtureUpdateFlag": 0,
+   "LPTourGamedayId": 23,
+   "ARRGamedayId": [
+    24
+   ],
+   "TREndGamedayId": 23,
+   "IsLateOnboard": 1,
+   "IsActiveForNewUser": 0,
+   "ShowRaceweekTab": 1,
+   "ShowAnnouncementCard": 0,
+   "NextSeasonDeadline": "",
+   "isSwapSuggestion": 0
+  },
+  "FeedTime": {
+   "UTCTime": "12/6/2026 11:54:11 PM",
+   "ISTTime": "12/7/2026 5:24:11 AM",
+   "CESTTime": "12/7/2026 12:54:11 AM"
+  }
+ },
+ "Meta": {
+  "Message": "Success",
+  "RetVal": 1,
+  "Success": true,
+  "Timestamp": {
+   "UTCTime": "12/6/2026 11:54:11 PM",
+   "ISTTime": "12/7/2026 5:24:11 AM",
+   "CESTTime": "12/7/2026 12:54:11 AM"
+  },
+  "StatusCode": 200,
+  "Maintenance": "0"
+ }
+}

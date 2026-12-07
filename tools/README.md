@@ -8,6 +8,12 @@ vueltas y catálogo actual; no usa sesión privada ni demuestra la captura de li
 Ejemplo: `./tools/check-data-sources.ps1 -Season 2026 -Country Mexico -Round 19`.
 `-OutputPath` guarda el informe JSON. Requiere PowerShell 7.
 
+`fantasy_temporada.mjs` (Node 18+) guarda los datos públicos de una
+temporada de F1 Fantasy en `datos/fantasy/<temporada>/`: precios, puntos,
+desglose, estadísticas y la liga. Hay que lanzarlo al acabar cada temporada,
+antes de que el Fantasy abra la siguiente. Ver `datos/fantasy/LEEME.md`.
+Ejemplo: `node tools/fantasy_temporada.mjs --liga <id-de-tu-liga>`.
+
 ```bash
 python -m venv tools/.venv
 ```

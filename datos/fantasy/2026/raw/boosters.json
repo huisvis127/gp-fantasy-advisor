@@ -1,0 +1,57 @@
+{
+ "Value": [
+  {
+   "BoosterId": 1,
+   "BoosterName": "LIMITLESS",
+   "IsActive": 1,
+   "IsExpiry": 0,
+   "FromGameday": 0,
+   "ToGameday": 0
+  },
+  {
+   "BoosterId": 2,
+   "BoosterName": "WILDCARD",
+   "IsActive": 1,
+   "IsExpiry": 0,
+   "FromGameday": 0,
+   "ToGameday": 0
+  },
+  {
+   "BoosterId": 3,
+   "BoosterName": " FINAL FIX",
+   "IsActive": 1,
+   "IsExpiry": 0,
+   "FromGameday": 0,
+   "ToGameday": 0
+  },
+  {
+   "BoosterId": 4,
+   "BoosterName": "AUTO PILOT",
+   "IsActive": 1,
+   "IsExpiry": 0,
+   "FromGameday": 0,
+   "ToGameday": 0
+  },
+  {
+   "BoosterId": 5,
+   "BoosterName": "NO NEGATIVE",
+   "IsActive": 1,
+   "IsExpiry": 0,
+   "FromGameday": 0,
+   "ToGameday": 0
+  },
+  {
+   "BoosterId": 6,
+   "BoosterName": "EXTRA DRS",
+   "IsActive": 1,
+   "IsExpiry": 0,
+   "FromGameday": 0,
+   "ToGameday": 0
+  }
+ ],
+ "FeedTime": {
+  "UTCTime": "9/14/2026 3:44:56 AM",
+  "ISTTime": "9/14/2026 9:14:56 AM",
+  "CESTTime": "9/14/2026 5:44:56 AM"
+ }
+}

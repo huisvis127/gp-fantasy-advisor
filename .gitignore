@@ -38,3 +38,7 @@ android/app/google-services.json
 .firebase/
 
 __pycache__/
+
+# Datos de la liga privada (nombres e ids de otros mánagers): solo en local.
+datos/fantasy/*/raw/liga/
+datos/fantasy/*/csv/liga_*.csv
