@@ -116,17 +116,20 @@ function Get-VcRuntimeDirectory {
     foreach ($redistRoot in $redistRoots) {
         if (-not (Test-Path -LiteralPath $redistRoot)) { continue }
         $runtimeNames = @('msvcp140.dll', 'vcruntime140.dll', 'vcruntime140_1.dll')
-        foreach ($directCandidate in @((Join-Path $redistRoot 'x64\Microsoft.VC143.CRT'), $redistRoot)) {
-            $missing = @($runtimeNames | Where-Object {
-                -not (Test-Path -LiteralPath (Join-Path $directCandidate $_))
-            })
-            if ($missing.Count -eq 0) { return $directCandidate }
-        }
+        # The installed toolset may be newer than VS 2022 (VC143).
+        # Accept only release CRT directories for x64 with all required DLLs.
         $versionDirectories = Get-ChildItem -LiteralPath $redistRoot -Directory -ErrorAction SilentlyContinue |
-            Where-Object { $_.Name -match '^\d+\.\d+' } |
+            Where-Object { $_.Name -match '^\d+\.\d+(\.\d+){0,2}$' } |
             Sort-Object { [version]$_.Name } -Descending
-        foreach ($versionDirectory in $versionDirectories) {
-            $candidate = Join-Path $versionDirectory.FullName 'x64\Microsoft.VC143.CRT'
+        $candidates = @($redistRoot)
+        foreach ($rootPath in (@($redistRoot) + @($versionDirectories.FullName))) {
+            if (-not $rootPath) { continue }
+            $arch = Join-Path $rootPath 'x64'
+            $candidates += @(Get-ChildItem -LiteralPath $arch -Directory -ErrorAction SilentlyContinue |
+                Where-Object { $_.Name -match '^Microsoft\.VC14[0-9]\.CRT$' } |
+                Sort-Object Name -Descending | Select-Object -ExpandProperty FullName)
+        }
+        foreach ($candidate in $candidates) {
             $missing = @($runtimeNames | Where-Object {
                 -not (Test-Path -LiteralPath (Join-Path $candidate $_))
             })
