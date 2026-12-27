@@ -21,6 +21,19 @@ class MyTeam {
 
   bool get isComplete => driverIds.length == 5 && constructorIds.length == 2;
 
+  /// Revalue only the original seven assets. Never freeze a partial total.
+  double? availableBudget(Map<String, double> prices) {
+    final ids = {...driverIds, ...constructorIds};
+    if (!isComplete || ids.length != 7) return null;
+    var total = remainingBudgetMillions;
+    for (final id in ids) {
+      final price = prices[id];
+      if (price == null || !price.isFinite || price <= 0) return null;
+      total += price;
+    }
+    return total;
+  }
+
   /// Suma la proyección de los siete activos y aplica el Boost ×2 al piloto
   /// importado/guardado. Si la captura no trae capitán, se puede pasar el
   /// piloto recomendado como respaldo visible en la UI.

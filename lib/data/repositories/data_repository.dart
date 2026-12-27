@@ -54,7 +54,8 @@ class DataRepository {
 
   Future<void> restoreArchive() async {
     if (_archiveReady || archiveLoader == null) return;
-    if ((await _db.roster(2026, 23)).length != 33) {
+    if ((await _db.roster(2026, 23)).length != 33 ||
+        (await _db.roster(2026, 1)).length != 33) {
       final snapshots = _fantasyApi.archive2026(await archiveLoader!());
       await _storeRounds(snapshots);
     }

@@ -60,6 +60,19 @@ void main() {
   });
   tearDown(() => db.close());
 
+  test('the original lineup sets the budget only after all seven prices arrive', () {
+    const team = MyTeam(driverIds: ['a','b','c','d','e'],
+        constructorIds: ['f','g'], remainingBudgetMillions: 2);
+    final prices = <String, double>{for (final id in 'abcdef'.split('')) id: 15};
+    expect(team.availableBudget(prices), isNull);
+    prices['g'] = 15;
+    expect(team.availableBudget(prices), 107);
+    prices['extra'] = 20;
+    expect(team.availableBudget(prices), 107);
+    prices['a'] = 16;
+    expect(team.availableBudget(prices), 108);
+  });
+
   test('active entries are independent of feed order and team changes', () async {
     for (final reverse in [true, false]) {
       adapter.reverse = reverse;

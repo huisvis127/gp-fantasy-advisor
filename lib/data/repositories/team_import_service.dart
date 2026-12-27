@@ -129,9 +129,11 @@ class TeamImportService {
       }
       final isConstructor = _isConstructor(player);
       final name = _playerName(player);
-      final matchedId = isConstructor
-          ? _matchByName(name, constructorCatalog)
-          : _matchByName(name, driverCatalog);
+      final catalog = isConstructor ? constructorCatalog : driverCatalog;
+      final canonical = player['canonical_id']?.toString();
+      final matchedId = catalog.containsKey(canonical)
+          ? canonical
+          : _matchByName(name, catalog) ?? canonical;
       if (matchedId == null) {
         unmatched.add(name);
         continue;
@@ -144,7 +146,8 @@ class TeamImportService {
       }
     }
 
-    if (driverIds.length != 5 || constructorIds.length != 2) {
+    if (driverIds.length != 5 || constructorIds.length != 2 ||
+        {...driverIds, ...constructorIds}.length != 7) {
       throw TeamImportException(
         'No pude emparejar ningún fichaje con el catálogo. '
         'Actualiza los datos y vuelve a intentarlo.',

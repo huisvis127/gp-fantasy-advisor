@@ -1,7 +1,5 @@
 import 'dart:convert';
 
-import 'dart:convert';
-
 import 'package:dio/dio.dart';
 
 import '../repositories/league_board_refresh.dart';

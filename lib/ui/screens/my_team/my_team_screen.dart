@@ -113,18 +113,15 @@ class _MyTeamScreenState extends ConsumerState<MyTeamScreen> {
     // Revalue the saved lineup, never the temporary edits. New forecasts,
     // a completed import or a GP change can arrive in any order.
     final original = teamAsync.valueOrNull;
-    final owned = [
-      ...?original?.driverIds,
-      ...?original?.constructorIds,
-    ];
+    final cap = original != null && original.isComplete
+        ? original.availableBudget({
+            for (final p in predById.values) p.assetId: p.priceMillions,
+          })
+        : GameRules.initialBudgetMillions;
     final ready = teamAsync.hasValue && !teamAsync.isLoading && !_importing &&
         !driversAsync.isLoading && !constructorsAsync.isLoading &&
-        predictionsReady && owned.every(predById.containsKey);
-    final cap = original != null && original.isComplete
-        ? owned.fold<double>(original.remainingBudgetMillions,
-            (sum, id) => sum + priceOf(id))
-        : GameRules.initialBudgetMillions;
-    final remaining = ((cap - totalCost) * 100).round() / 100;
+        predictionsReady && cap != null;
+    final remaining = (((cap ?? 0) - totalCost) * 100).round() / 100;
 
     // Boost: el piloto del equipo con más puntos esperados (×2).
     String? boostId;

@@ -98,9 +98,10 @@ final driverPredictionsProvider = FutureProvider<List<AssetPrediction>>((
     currentPricesMillions: prices,
     isSprintWeekend: race.hasSprint,
   );
-  return predictions.isEmpty
-      ? ref.watch(fallbackDriverPredictionsProvider.future)
-      : predictions;
+  if (predictions.isEmpty && race.date.isAfter(DateTime.now())) {
+    return ref.watch(fallbackDriverPredictionsProvider.future);
+  }
+  return predictions;
 });
 
 Future<Map<String, double>> _driverPrices(
