@@ -1,5 +1,7 @@
 import 'dart:convert';
 
+import 'dart:convert';
+
 import 'package:dio/dio.dart';
 
 import '../repositories/league_board_refresh.dart';
@@ -71,60 +73,99 @@ class FantasyApi {
 
   /// Precios actuales de pilotos y constructores. Público, sin token.
   Future<List<FantasyPrice>> getCurrentPrices(int season) async {
-    final assets = await _getOfficialAssets();
+    final assets = await _getOfficialAssets(season);
     return _pricesFromAssets(assets, season: season);
   }
 
-  /// Descarga las últimas jornadas públicas. Las jornadas anteriores traen
-  /// puntos fantasy ya consolidados; la actual se conserva para precio y
-  /// directo, pero sus puntos no se persisten como resultado final.
+  /// La jornada visible al terminar la temporada también puede estar cerrada.
   Future<List<FantasyRoundSnapshot>> getRecentRoundSnapshots(
     int season, {
     int count = 3,
   }) async {
-    final currentRound = await _getCurrentGameDayId();
-    final firstRound = (currentRound - count + 1).clamp(1, currentRound);
+    final fixtures = await _schedule(season);
+    final current = _visibleFixture(fixtures);
+    final last = int.parse('${current['GamedayId']}');
+    final closed = <int>{
+      for (final f in fixtures)
+        if ('${f['SessionType']}'.toLowerCase() == 'race' &&
+            '${f['MatchStatus']}' == '4' && '${f['GDStatus']}' == '4')
+          int.parse('${f['GamedayId']}'),
+    };
     final snapshots = <FantasyRoundSnapshot>[];
-    for (var round = firstRound; round <= currentRound; round++) {
-      final assets = await _getOfficialAssetsForGameDay(round);
-      final prices = _pricesFromAssets(assets, season: season, round: round);
-      final points = assets
-          .where((json) {
-            final raw = json['GamedayPoints'] ?? json['gameday_points'];
-            final value = raw is num
-                ? raw.toDouble()
-                : double.tryParse(raw?.toString() ?? '');
-            return value != null && value.isFinite;
-          })
-          .map((json) {
-            final isConstructor = json['is_constructor'] == true;
-            final rawPoints = json['GamedayPoints'] ?? json['gameday_points'];
-            return FantasyPoints(
-              assetId: json['canonical_id'].toString(),
-              assetType: isConstructor
-                  ? FantasyAssetType.constructor
-                  : FantasyAssetType.driver,
-              season: season,
-              round: round,
-              points:
-                  (rawPoints is num
-                          ? rawPoints
-                          : double.tryParse(rawPoints.toString()) ?? 0)
-                      .round(),
-            );
-          })
-          .toList();
-      snapshots.add(
-        FantasyRoundSnapshot(
-          season: season,
-          round: round,
-          prices: prices,
-          points: points,
-          isCurrent: round == currentRound,
-        ),
-      );
+    for (var round = (last - count + 1).clamp(1, last).toInt();
+        round <= last; round++) {
+      final rows = await _getOfficialAssetsForGameDay(round);
+      snapshots.add(_snapshot(season, round, rows, closed.contains(round)));
     }
     return snapshots;
+  }
+
+  Future<FantasyRoundSnapshot> closedRound(int season, int round) async {
+    final fixtures = await _schedule(season);
+    if (!fixtures.any((f) =>
+        '${f['GamedayId']}' == '$round' &&
+        '${f['SessionType']}'.toLowerCase() == 'race' &&
+        '${f['MatchStatus']}' == '4' && '${f['GDStatus']}' == '4')) {
+      throw const FormatException('La jornada no está cerrada');
+    }
+    return _snapshot(season, round, await _getOfficialAssetsForGameDay(round), true);
+  }
+
+  List<FantasyRoundSnapshot> archive2026(String source) {
+    final days = jsonDecode(source) as List;
+    if (days.length != 23) throw const FormatException('Archivo incompleto');
+    return List.generate(days.length, (index) {
+      final raw = (days[index] as List).map((a) => {
+        'PlayerId': a[0], 'Skill': a[1], 'FUllName': a[2],
+        'TeamName': a[3], 'Value': a[4], 'GamedayPoints': a[5],
+      }).toList();
+      final rows = _normalizeAssets(raw, index + 1);
+      if (rows.length != 33) throw const FormatException('Parrilla incompleta');
+      return _snapshot(2026, index + 1, rows, true);
+    });
+  }
+
+  FantasyRoundSnapshot _snapshot(int season, int round,
+      List<Map<String, dynamic>> assets, bool complete) {
+    final prices = _pricesFromAssets(assets, season: season, round: round);
+    final points = assets
+        .where((json) {
+          final raw = json['GamedayPoints'] ?? json['gameday_points'];
+          final value = raw is num
+              ? raw.toDouble()
+              : double.tryParse(raw?.toString() ?? '');
+          return value != null && value.isFinite;
+        })
+        .map((json) {
+          final isConstructor = json['is_constructor'] == true;
+          final rawPoints = json['GamedayPoints'] ?? json['gameday_points'];
+          return FantasyPoints(
+            assetId: json['canonical_id'].toString(),
+            assetType: isConstructor
+                ? FantasyAssetType.constructor
+                : FantasyAssetType.driver,
+            season: season,
+            round: round,
+            points:
+                (rawPoints is num
+                        ? rawPoints
+                        : double.tryParse(rawPoints.toString()) ?? 0)
+                    .round(),
+          );
+        })
+        .toList();
+    return FantasyRoundSnapshot(
+      season: season, round: round, prices: prices, points: points,
+      isCurrent: !complete,
+      entries: {
+        for (final a in assets)
+          a['canonical_id'] as String: (
+            player: a['id'].toString(),
+            team: a['is_constructor'] == true ? a['canonical_id'].toString()
+              : _canonicalAssetId(a['team_name'].toString(), isConstructor: true),
+          ),
+      },
+    );
   }
 
   List<FantasyPrice> _pricesFromAssets(
@@ -134,7 +175,10 @@ class FantasyApi {
   }) {
     return assets.map((json) {
       final isConstructor = json['is_constructor'] == true;
-      final rawPrice = (json['price'] as num?)?.toDouble() ?? 0;
+      final rawPrice = double.tryParse('${json['price']}');
+      if (rawPrice == null || !rawPrice.isFinite || rawPrice <= 0) {
+        throw const FormatException('Precio de Fantasy no válido');
+      }
       return FantasyPrice(
         assetId: json['canonical_id'].toString(),
         assetType: isConstructor
@@ -168,7 +212,7 @@ class FantasyApi {
   /// ids internos del Fantasy, nombres, precios y si es constructor. Se usa
   /// para mapear los ids del equipo importado a nuestros ids de Jolpica.
   Future<List<Map<String, dynamic>>> getPlayersRaw(int season) async {
-    return _getOfficialAssets();
+    return _getOfficialAssets(season);
   }
 
   Future<List<Map<String, dynamic>>> getGameDayAssets(int gameDay) {
@@ -179,15 +223,15 @@ class FantasyApi {
   /// La web 2026 publica precios y catálogo como feeds JSON. Primero se
   /// resuelve la jornada actual desde el calendario y después se descarga
   /// `drivers/{gameday}_en.json`, que incluye pilotos y constructores.
-  Future<List<Map<String, dynamic>>> _getOfficialAssets() async {
-    final gameDayId = await _getCurrentGameDayId();
+  Future<List<Map<String, dynamic>>> _getOfficialAssets(int season) async {
+    final gameDayId = await _getCurrentGameDayId(season);
     return _getOfficialAssetsForGameDay(gameDayId);
   }
 
   /// Puntuación pública oficial de la jornada. Durante las sesiones puede
   /// cambiar y se etiqueta siempre como provisional en la interfaz.
   Future<LiveFantasySnapshot> getLiveSnapshot(int season) async {
-    final fixture = await _getCurrentFixture();
+    final fixture = await _getCurrentFixture(season);
     final round = int.tryParse(fixture['GamedayId'].toString()) ?? 1;
     final assets = await _getOfficialAssetsForGameDay(round);
     double number(dynamic value) => value is num
@@ -239,12 +283,12 @@ class FantasyApi {
     );
   }
 
-  Future<int> _getCurrentGameDayId() async {
-    final current = await _getCurrentFixture();
+  Future<int> _getCurrentGameDayId(int season) async {
+    final current = await _getCurrentFixture(season);
     return int.tryParse(current['GamedayId'].toString()) ?? 1;
   }
 
-  Future<Map<String, dynamic>> _getCurrentFixture() async {
+  Future<List<Map<String, dynamic>>> _schedule(int season) async {
     final scheduleResponse = await _dio.get<Map<String, dynamic>>(
       '$_publicBaseUrl/feeds/v2/schedule/raceday_en.json',
     );
@@ -257,6 +301,17 @@ class FantasyApi {
         'F1 Fantasy no devolvió un calendario válido',
       );
     }
+    final rows = fixtures.map((f) => Map<String, dynamic>.from(f as Map)).toList();
+    if (rows.any((f) => int.tryParse('${f['Season']}') != season)) {
+      throw FormatException('El Fantasy todavía no confirma la temporada $season');
+    }
+    return rows;
+  }
+
+  Future<Map<String, dynamic>> _getCurrentFixture(int season) async =>
+      _visibleFixture(await _schedule(season));
+
+  Map<String, dynamic> _visibleFixture(List<Map<String, dynamic>> fixtures) {
     final current = fixtures.cast<Map>().firstWhere(
       (row) => row['GDIsCurrent'] == 1 || row['GDIsCurrent'] == '1',
       orElse: () => fixtures.cast<Map>().lastWhere(
@@ -266,6 +321,9 @@ class FantasyApi {
         ),
       ),
     );
+    if ((int.tryParse('${current['GamedayId']}') ?? 0) <= 0) {
+      throw const FormatException('Jornada no válida');
+    }
     return Map<String, dynamic>.from(current);
   }
 
@@ -285,7 +343,15 @@ class FantasyApi {
       );
     }
 
-    return rawAssets.whereType<Map>().map((raw) {
+    return _normalizeAssets(rawAssets, gameDayId);
+  }
+
+  List<Map<String, dynamic>> _normalizeAssets(List<dynamic> rawAssets, int gameDayId) {
+    final ids = <String>{};
+    final rows = rawAssets.whereType<Map>().where((row) {
+      final active = row['IsActive'];
+      return active == null || active == true || '$active' == '1';
+    }).map((raw) {
       final item = Map<String, dynamic>.from(raw);
       final skill = int.tryParse(item['Skill'].toString()) ?? 1;
       final isConstructor =
@@ -298,10 +364,14 @@ class FantasyApi {
                   item['DisplayName'] ??
                   '')
               .toString();
+      final canonical = _canonicalAssetId(name, isConstructor: isConstructor);
+      if (canonical.isEmpty || !ids.add(canonical)) {
+        throw FormatException('Ficha activa ambigua en GP $gameDayId');
+      }
       return <String, dynamic>{
         ...item,
         'id': (item['PlayerId'] ?? item['id']).toString(),
-        'canonical_id': _canonicalAssetId(name, isConstructor: isConstructor),
+        'canonical_id': canonical,
         'is_constructor': isConstructor,
         'position': isConstructor ? 'constructor' : 'driver',
         'price': item['Value'] ?? item['price'] ?? 0,
@@ -310,6 +380,8 @@ class FantasyApi {
         'team_name': (item['TeamName'] ?? name).toString(),
       };
     }).toList();
+    if (rows.isEmpty) throw const FormatException('Catálogo sin activos');
+    return rows;
   }
 
   String _canonicalAssetId(String name, {required bool isConstructor}) {

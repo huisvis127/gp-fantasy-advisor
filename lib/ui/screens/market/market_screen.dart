@@ -256,8 +256,10 @@ class _MarketCard extends StatelessWidget {
                 style: AppText.body(12, color: AppColors.textSecondary),
               ),
               Text(
-                '${strings.t('rises_at')} ≥${forecast.requiredForGood} pts · '
-                '${strings.t('maximum_at')} >${forecast.requiredForGreat} pts',
+                forecast.bandProbabilities.any((band) => band.priceDeltaMillions > 0)
+                    ? '${strings.t('rises_at')} ≥${forecast.requiredForGood} pts · '
+                '${strings.t('maximum_at')} ≥${forecast.requiredForGreat} pts'
+                    : '${strings.t('rise')} —',
                 style: AppText.body(12, color: AppColors.textSecondary),
               ),
             ],

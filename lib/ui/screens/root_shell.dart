@@ -1,3 +1,7 @@
+import 'dart:async';
+
+import '../../core/providers.dart' show currentSeasonProvider;
+import '../../core/season.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -31,6 +35,28 @@ class RootShell extends ConsumerStatefulWidget {
 class _RootShellState extends ConsumerState<RootShell>
     with WidgetsBindingObserver {
   int _index = 0;
+  Timer? _seasonTimer;
+
+  void _checkSeason() {
+    if (!mounted) return;
+    final now = DateTime.now();
+    final year = seasonForDate(now);
+    final previous = ref.read(currentSeasonProvider);
+    if (previous != year) {
+      final selected = ref.read(selectedSeasonProvider);
+      final round = ref.read(selectedRoundProvider);
+      ref.invalidate(currentSeasonProvider);
+      if ((selected != previous || round != null) &&
+          ref.read(availableSeasonsProvider).contains(selected)) {
+        ref.read(selectedSeasonProvider.notifier).state = selected;
+        ref.read(selectedRoundProvider.notifier).state = round;
+      }
+      unawaited(ref.read(syncControllerProvider.notifier).syncNow());
+    }
+    _seasonTimer?.cancel();
+    _seasonTimer = Timer(DateTime(year + 1, 2).difference(now), _checkSeason);
+  }
+
   bool _diagnosticsReady = false;
   bool _settingsOpen = false;
 
@@ -39,12 +65,14 @@ class _RootShellState extends ConsumerState<RootShell>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      _checkSeason();
       if (mounted) ref.read(usageTelemetryProvider).recordScreen('summary');
     });
   }
 
   @override
   void dispose() {
+    _seasonTimer?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
@@ -53,6 +81,7 @@ class _RootShellState extends ConsumerState<RootShell>
   void didChangeAppLifecycleState(AppLifecycleState state) {
     final diagnostics = ref.read(localDiagnosticsProvider);
     if (state == AppLifecycleState.resumed) {
+      _checkSeason();
       ref.invalidate(leaguePointsNowProvider);
       ref.invalidate(weekendDataProvider);
       ref.invalidate(leagueCurrentBoardProvider);

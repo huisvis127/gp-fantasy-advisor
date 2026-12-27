@@ -19,7 +19,7 @@ class _AssetsAdapter implements HttpClientAdapter {
         ? {
             'Data': {
               'fixtures': [
-                {'GamedayId': 10, 'GDIsCurrent': 1},
+                {'GamedayId': 10, 'GDIsCurrent': 1, 'Season': 2026},
               ],
             },
           }

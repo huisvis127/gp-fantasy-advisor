@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../domain/engine/isolate_runner.dart';
@@ -39,7 +41,11 @@ final nextRaceProvider = FutureProvider<Race?>((ref) async {
 final pricesAreEstimatedProvider = FutureProvider<bool>((ref) async {
   ref.watch(syncControllerProvider);
   final repo = ref.watch(dataRepositoryProvider);
-  return !(await repo.hasRealPrices());
+  final race = await ref.watch(selectedRaceProvider.future);
+  if (race == null) return true;
+  final roster = await repo.roster(race.season, race.round);
+  final prices = await repo.pricesForRound(race.season, race.round);
+  return roster.isEmpty || prices.length != roster.length;
 });
 
 /// Predicciones de pilotos para el GP SELECCIONADO, con los pesos elegidos
@@ -55,6 +61,7 @@ final driverPredictionsProvider = FutureProvider<List<AssetPrediction>>((
   final scoringJson = await ref.watch(scoringJsonProvider.future);
   var contexts = await repo.buildDriverContexts(race);
   if (contexts.isEmpty) {
+    if (race.date.isBefore(DateTime.now())) return const [];
     return ref.watch(fallbackDriverPredictionsProvider.future);
   }
 
@@ -82,16 +89,7 @@ final driverPredictionsProvider = FutureProvider<List<AssetPrediction>>((
     }).toList();
   }
 
-  // Precios: los reales de la API si se sincronizaron; si no, la estimación
-  // por clasificación (fantasy_standings_provider). La UI avisa cuando son
-  // estimados (pricesAreEstimatedProvider).
-  final catalog = await ref.watch(fantasyAssetNameProvider.future);
-  final prices = <String, double>{};
-  for (final ctx in contexts) {
-    final dbPrice = await repo.currentPrice(ctx.driverId, isConstructor: false);
-    prices[ctx.driverId] =
-        dbPrice ?? catalog[ctx.driverId]?.priceMillions ?? 15.0;
-  }
+  final prices = await _driverPrices(ref, race, contexts);
 
   final predictions = await PredictionIsolateRunner.predictDrivers(
     weights: weights,
@@ -105,69 +103,30 @@ final driverPredictionsProvider = FutureProvider<List<AssetPrediction>>((
       : predictions;
 });
 
-/// Predicciones de constructores derivadas del mismo motor: suma de los
-/// E[puntos] de sus pilotos (así los sliders también las recalculan),
-/// con el precio del constructor del catálogo/API.
+Future<Map<String, double>> _driverPrices(
+  Ref ref, Race race, List<DriverContext> contexts,
+) async {
+  final repo = ref.watch(dataRepositoryProvider);
+  final rows = await repo.pricesForRound(race.season, race.round);
+  final prices = {for (final row in rows) row.assetId: row.priceMillions};
+  // A past GP must never inherit the current standings or prices.
+  if (contexts.any((c) => !prices.containsKey(c.driverId))) {
+    final catalog = race.date.isBefore(DateTime.now())
+        ? const <String, FantasyAssetInfo>{}
+        : await ref.watch(fantasyAssetNameProvider.future);
+    for (final c in contexts) {
+      prices[c.driverId] ??= catalog[c.driverId]?.priceMillions ?? 15.0;
+    }
+  }
+  return prices;
+}
+
 final engineConstructorPredictionsProvider =
     FutureProvider<List<AssetPrediction>>((ref) async {
       final race = await ref.watch(selectedRaceProvider.future);
-      final driverPreds = await ref.watch(driverPredictionsProvider.future);
-      final catalog = await ref.watch(fantasyAssetNameProvider.future);
-      final repo = ref.watch(dataRepositoryProvider);
-
-      if (race == null || driverPreds.isEmpty) {
-        return ref.watch(constructorPredictionsProvider.future);
-      }
-
-      // Agrupar pilotos por constructor usando el catálogo de standings
-      // (id piloto -> nombre de equipo) y el mapa de constructores.
-      final constructorInfos = (await ref.watch(
-        fantasyConstructorAssetInfoProvider.future,
-      ));
-      final driversByTeamName = <String, List<AssetPrediction>>{};
-      for (final pred in driverPreds) {
-        final teamName = catalog[pred.assetId]?.teamName ?? '';
-        if (teamName.isEmpty) continue;
-        driversByTeamName.putIfAbsent(teamName, () => []).add(pred);
-      }
-
-      final result = <AssetPrediction>[];
-      for (final info in constructorInfos) {
-        final teamDrivers =
-            driversByTeamName[info.name] ?? const <AssetPrediction>[];
-        if (teamDrivers.isEmpty) {
-          result.add(info.toPrediction());
-          continue;
-        }
-        teamDrivers.sort(
-          (a, b) => b.expectedPoints.compareTo(a.expectedPoints),
-        );
-        final top2 = teamDrivers.take(2).toList();
-        final sumPoints = top2.fold<double>(
-          0,
-          (sum, p) => sum + p.expectedPoints,
-        );
-        // Bonus esperado de constructor (ambos en Q3, etc.): aproximación
-        // proporcional a la prob. de top-10 conjunta de sus 2 pilotos.
-        final bothTop10 = top2.length == 2
-            ? top2[0].top10Probability * top2[1].top10Probability
-            : 0.0;
-        final expected = sumPoints + bothTop10 * 10;
-        final dbPrice = await repo.currentPrice(info.id, isConstructor: true);
-        result.add(
-          AssetPrediction(
-            assetId: info.id,
-            expectedPoints: expected,
-            winProbability: top2.first.winProbability,
-            podiumProbability: top2.first.podiumProbability,
-            top10Probability: bothTop10,
-            priceMillions: dbPrice ?? info.priceMillions,
-            breakdown: {for (final p in top2) p.assetId: p.expectedPoints},
-          ),
-        );
-      }
-      result.sort((a, b) => b.expectedPoints.compareTo(a.expectedPoints));
-      return result;
+      if (race == null) return ref.watch(constructorPredictionsProvider.future);
+      final drivers = await ref.watch(driverPredictionsProvider.future);
+      return _buildConstructorPredictions(ref, drivers, race);
     });
 
 typedef RaceKey = ({int season, int round});
@@ -180,20 +139,14 @@ final planningDriverPredictionsProvider =
       final races = await repo.allRaces(key.season);
       final race = races.where((item) => item.round == key.round).firstOrNull;
       if (race == null) return const [];
-      final contexts = await repo.buildDriverContexts(race);
+      final selected = await ref.watch(selectedRaceProvider.future);
+      final cutoff = selected != null && selected.season == race.season &&
+          selected.round < race.round ? selected : race;
+      final contexts = await repo.buildDriverContexts(race, cutoff: cutoff);
       if (contexts.isEmpty) return const [];
       final weights = await ref.watch(effectiveWeightsProvider.future);
       final scoringJson = await ref.watch(scoringJsonProvider.future);
-      final catalog = await ref.watch(fantasyAssetNameProvider.future);
-      final prices = <String, double>{};
-      for (final context in contexts) {
-        final dbPrice = await repo.currentPrice(
-          context.driverId,
-          isConstructor: false,
-        );
-        prices[context.driverId] =
-            dbPrice ?? catalog[context.driverId]?.priceMillions ?? 15;
-      }
+      final prices = await _driverPrices(ref, cutoff, contexts);
       return PredictionIsolateRunner.predictDrivers(
         weights: weights,
         scoringJson: scoringJson,
@@ -209,31 +162,46 @@ final planningConstructorPredictionsProvider =
         planningDriverPredictionsProvider(key).future,
       );
       if (drivers.isEmpty) return const [];
-      return _buildConstructorPredictions(ref, drivers);
+      final selected = await ref.watch(selectedRaceProvider.future);
+      if (selected == null) return const [];
+      return _buildConstructorPredictions(ref, drivers, selected);
     });
 
 Future<List<AssetPrediction>> _buildConstructorPredictions(
   Ref ref,
   List<AssetPrediction> drivers,
+  Race race,
 ) async {
-  final catalog = await ref.watch(fantasyAssetNameProvider.future);
+  if (drivers.isEmpty) return const [];
   final repo = ref.watch(dataRepositoryProvider);
-  final infos = await ref.watch(fantasyConstructorAssetInfoProvider.future);
+  final teams = await repo.roster(race.season, race.round);
+  final rows = await repo.pricesForRound(race.season, race.round);
+  final prices = {for (final row in rows) row.assetId: row.priceMillions};
+  if (teams.isEmpty) {
+    for (final c in await repo.buildDriverContexts(race)) {
+      teams[c.driverId] = c.constructorId;
+    }
+    if (race.date.isAfter(DateTime.now())) {
+      final catalog = await ref.watch(fantasyAssetNameProvider.future);
+      for (final info in catalog.values.where((i) => i.kind == FantasyAssetKind.constructor)) {
+        prices[info.id] ??= info.priceMillions;
+        for (final d in drivers) {
+          if (catalog[d.assetId]?.teamName == info.name) teams[d.assetId] = info.id;
+        }
+      }
+    }
+  }
   final driversByTeam = <String, List<AssetPrediction>>{};
   for (final prediction in drivers) {
-    final team = catalog[prediction.assetId]?.teamName ?? '';
+    final team = teams[prediction.assetId] ?? '';
     if (team.isNotEmpty) {
       driversByTeam.putIfAbsent(team, () => []).add(prediction);
     }
   }
   final result = <AssetPrediction>[];
-  for (final info in infos) {
-    final teamDrivers = [...(driversByTeam[info.name] ?? const [])]
+  for (final entry in driversByTeam.entries) {
+    final teamDrivers = entry.value
       ..sort((a, b) => b.expectedPoints.compareTo(a.expectedPoints));
-    if (teamDrivers.isEmpty) {
-      result.add(info.toPrediction());
-      continue;
-    }
     final top2 = teamDrivers.take(2).toList();
     final bothTop10 = top2.length == 2
         ? top2[0].top10Probability * top2[1].top10Probability
@@ -244,15 +212,15 @@ Future<List<AssetPrediction>> _buildConstructorPredictions(
           (sum, prediction) => sum + prediction.expectedPoints,
         ) +
         bothTop10 * 10;
-    final price = await repo.currentPrice(info.id, isConstructor: true);
+    final price = prices[entry.key] ?? 15.0;
     result.add(
       AssetPrediction(
-        assetId: info.id,
+        assetId: entry.key,
         expectedPoints: expected,
         winProbability: top2.first.winProbability,
         podiumProbability: top2.first.podiumProbability,
         top10Probability: bothTop10,
-        priceMillions: price ?? info.priceMillions,
+        priceMillions: price,
         breakdown: {
           for (final prediction in top2)
             prediction.assetId: prediction.expectedPoints,
@@ -277,12 +245,16 @@ class MyTeamNotifier extends AsyncNotifier<MyTeam?> {
 
   Future<void> save(MyTeam team) async {
     final repo = ref.read(dataRepositoryProvider);
-    final race = await ref.read(selectedRaceProvider.future);
+    final race = ref.read(selectedRaceProvider).valueOrNull;
     final officialRound = ref.read(liveFantasyProvider).valueOrNull;
+    final confirmed = officialRound != null && !officialRound.isLocked &&
+        !officialRound.isStale && officialRound.season == ref.read(currentSeasonProvider) &&
+        race?.season == officialRound.season && race?.round == officialRound.round;
     await repo.saveMyTeam(
       team,
-      season: officialRound?.season ?? race?.season,
-      round: officialRound?.round ?? race?.round,
+      season: officialRound?.season,
+      round: officialRound?.round,
+      deadline: confirmed ? officialRound.deadline : null,
     );
     state = AsyncData(team);
   }
@@ -325,6 +297,8 @@ final priceForecastsProvider = FutureProvider<List<PriceForecast>>((ref) async {
   final constructors = await ref.watch(
     engineConstructorPredictionsProvider.future,
   );
+  final race = await ref.watch(selectedRaceProvider.future);
+  if (race == null) return const [];
   final forecasts = <PriceForecast>[];
   for (final prediction in [...drivers, ...constructors]) {
     final isConstructor = constructors.any(
@@ -333,10 +307,11 @@ final priceForecastsProvider = FutureProvider<List<PriceForecast>>((ref) async {
     final previousPoints = await repo.recentFantasyPoints(
       prediction.assetId,
       isConstructor: isConstructor,
+      season: race.season, beforeRound: race.round,
       limit: 2,
     );
     forecasts.add(
-      engine.forecast(prediction: prediction, previousPoints: previousPoints),
+      engine.forecast(prediction: prediction, previousPoints: previousPoints, season: race.season),
     );
   }
   forecasts.sort((a, b) {
@@ -415,6 +390,7 @@ final strategyPlanProvider = FutureProvider<MultiRoundPlan>((ref) async {
     history[prediction.assetId] = await repo.recentFantasyPoints(
       prediction.assetId,
       isConstructor: isConstructor,
+      season: projections.first.season, beforeRound: projections.first.round,
       limit: 2,
     );
   }
@@ -438,14 +414,41 @@ final chipAdviceProvider = FutureProvider<List<ChipAdvice>>((ref) async {
 final liveFantasyProvider = StreamProvider<LiveFantasySnapshot>((ref) async* {
   final api = ref.watch(fantasyApiProvider);
   final season = ref.watch(currentSeasonProvider);
-  while (true) {
-    final snapshot = await api.getLiveSnapshot(season);
-    yield snapshot;
-    await Future<void>.delayed(
-      snapshot.isLive
-          ? const Duration(seconds: 20)
-          : const Duration(minutes: 5),
-    );
+  var disposed = false;
+  Timer? retry;
+  Completer<void>? waiting;
+  ref.onDispose(() {
+    disposed = true;
+    retry?.cancel();
+    final pending = waiting;
+    if (pending != null && !pending.isCompleted) pending.complete();
+  });
+  LiveFantasySnapshot? last;
+  var seconds = 5;
+  while (!disposed) {
+    Duration delay;
+    try {
+      final snapshot = await api.getLiveSnapshot(season);
+      if (disposed) return;
+      last = snapshot;
+      seconds = 5;
+      yield snapshot;
+      delay = snapshot.isLive ? const Duration(seconds: 20) : const Duration(minutes: 5);
+    } catch (error, stack) {
+      if (disposed) return;
+      if (last == null) {
+        yield* Stream<LiveFantasySnapshot>.error(error, stack);
+      } else {
+        yield last.stale();
+      }
+      delay = Duration(seconds: seconds);
+      seconds = (seconds * 2).clamp(5, 120).toInt();
+    }
+    if (disposed) return;
+    final pause = Completer<void>();
+    waiting = pause;
+    retry = Timer(delay, () => pause.complete());
+    await pause.future;
   }
 });
 

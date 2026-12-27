@@ -55,6 +55,7 @@ const num = (v) => {
   const n = Number(v);
   return Number.isFinite(n) ? n : '';
 };
+const score = v => v == null || String(v).trim() === '' ? '' : num(v);
 const csvCell = (v) => {
   const s = v === null || v === undefined ? '' : String(v);
   return /[",\n;]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
@@ -109,10 +110,10 @@ async function main() {
         id: a.PlayerId,
         nombre: a.FUllName || a.DisplayName,
         equipo: a.TeamName || a.FUllName || a.DisplayName,
-        activo: a.IsActive,
+        activo: Number(a.IsActive) === 1 ? 1 : 0,
         precio: num(a.Value),
         precio_anterior: num(a.OldPlayerValue),
-        puntos_gp: num(a.GamedayPoints),
+        puntos_gp: score(a.GamedayPoints),
         puntos_clasificacion: num(a.QualifyingPoints),
         puntos_sprint: num(a.SprintPoints),
         puntos_carrera: num(a.RacePoints),
@@ -186,12 +187,13 @@ async function main() {
   }
   const summary = [...byAsset.values()].map((rows) => {
     rows.sort((a, b) => a.jornada - b.jornada);
-    const played = rows.filter((r) => r.puntos_gp !== '' && r.activo);
+    const played = rows.filter((r) => r.puntos_gp !== '' && r.activo === 1);
     const pts = played.map((r) => r.puntos_gp);
     const best = played.reduce((m, r) => (m && m.puntos_gp >= r.puntos_gp ? m : r), null);
     const worst = played.reduce((m, r) => (m && m.puntos_gp <= r.puntos_gp ? m : r), null);
-    const first = rows[0];
-    const last = rows.at(-1);
+    const active = rows.filter(r => r.activo === 1);
+    const first = active[0] ?? rows[0];
+    const last = active.at(-1) ?? rows.at(-1);
     const total = pts.reduce((a, b) => a + b, 0);
     return {
       tipo: first.tipo,
@@ -207,8 +209,8 @@ async function main() {
       precio_final: last.precio,
       cambio_precio: +((last.precio || 0) - (first.precio_anterior || first.precio || 0)).toFixed(1),
       puntos_por_millon: last.precio ? +(total / last.precio).toFixed(1) : '',
-      seleccion_media_pct: +(rows.reduce((a, r) => a + (r.seleccion_pct || 0), 0) / rows.length).toFixed(1),
-      capitan_medio_pct: +(rows.reduce((a, r) => a + (r.capitan_pct || 0), 0) / rows.length).toFixed(1),
+      seleccion_media_pct: active.length ? +(active.reduce((a, r) => a + (r.seleccion_pct || 0), 0) / active.length).toFixed(1) : '',
+      capitan_medio_pct: active.length ? +(active.reduce((a, r) => a + (r.capitan_pct || 0), 0) / active.length).toFixed(1) : '',
     };
   });
   summary.sort((a, b) => b.puntos_total - a.puntos_total);
@@ -229,13 +231,19 @@ async function main() {
       await save(`liga/${String(gd).padStart(2, '0')}.json`, board);
       for (const r of board?.Value?.leaderboard ?? []) {
         const team = decode(r.team_name);
+        const entry = r.team_id ?? r.teamid ?? r.entry_id ?? r.entryid;
+        const owner = r.user_guid ?? r.userguid ?? r.yuserguid ?? r.user_id ?? r.social_id;
+        const number = r.team_no ?? r.teamno;
+        const identity = String(entry ?? '').trim() ? ['entry', String(entry)]
+          : String(owner ?? '').trim() && number != null ? ['owner', String(owner), String(number)] : null;
         leagueRows.push({
+          key: identity && JSON.stringify(identity),
           jornada: gd,
           gp: gpName[gd],
           equipo: team,
-          numero_equipo: r.team_no,
+          numero_equipo: number,
           puesto_gp: r.cur_rank,
-          puntos_gp: num(r.cur_points),
+          puntos_gp: score(r.cur_points),
         });
         for (const id of r.user_team ?? []) {
           lineupRows.push({ jornada: gd, gp: gpName[gd], equipo: team, id, elegido: names[id] ?? id });
@@ -243,17 +251,30 @@ async function main() {
       }
     }
     // Acumulado y puesto en la general tras cada GP.
-    const totals = {};
+    const totals = new Map();
     for (let gd = 1; gd <= lastDay; gd++) {
       const rows = leagueRows.filter((r) => r.jornada === gd);
-      for (const r of rows) r.acumulado = totals[r.equipo] = (totals[r.equipo] ?? 0) + (r.puntos_gp || 0);
-      [...rows]
+      const seen = new Set();
+      const duplicates = new Set();
+      for (const {key} of rows) {
+        if (seen.has(key)) duplicates.add(key);
+        seen.add(key);
+      }
+      for (const r of rows) {
+        if (!r.key || duplicates.has(r.key) || r.puntos_gp === '') {
+          r.estado = 'identidad o puntos sin confirmar';
+          continue;
+        }
+        r.acumulado = (totals.get(r.key) ?? 0) + r.puntos_gp;
+        totals.set(r.key, r.acumulado);
+      }
+      rows.filter(r => r.acumulado != null)
         .sort((a, b) => b.acumulado - a.acumulado)
         .forEach((r, i) => (r.puesto_general = i + 1));
     }
     await writeFile(
       join(csv, 'liga_por_gp.csv'),
-      toCsv(leagueRows, ['jornada', 'gp', 'equipo', 'numero_equipo', 'puesto_gp', 'puntos_gp', 'acumulado', 'puesto_general']),
+      toCsv(leagueRows, ['jornada', 'gp', 'equipo', 'numero_equipo', 'puesto_gp', 'puntos_gp', 'acumulado', 'puesto_general', 'estado']),
     );
     await writeFile(join(csv, 'liga_alineaciones.csv'), toCsv(lineupRows, ['jornada', 'gp', 'equipo', 'id', 'elegido']));
   }

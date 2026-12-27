@@ -69,6 +69,7 @@ final automaticAdvisorCaptureProvider = FutureProvider<void>((ref) async {
       race.season != official.season ||
       race.round != official.round ||
       official.isLocked ||
+      official.isStale ||
       official.deadline == null ||
       !DateTime.now().isBefore(official.deadline!)) {
     return;

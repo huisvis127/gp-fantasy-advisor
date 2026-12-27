@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart' show rootBundle;
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -77,6 +78,7 @@ final teamImportServiceProvider = Provider<TeamImportService>((ref) {
 final dataRepositoryProvider = Provider<DataRepository>((ref) {
   return DataRepository(
     db: ref.watch(databaseProvider),
+    archiveLoader: () => rootBundle.loadString('assets/fantasy_2026.json'),
     jolpica: ref.watch(jolpicaApiProvider),
     openF1: ref.watch(openF1ApiProvider),
     fantasyApi: ref.watch(fantasyApiProvider),

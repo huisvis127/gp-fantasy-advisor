@@ -52,6 +52,10 @@ class TeamImportService {
     if (snapshotRaw != null && snapshotRaw.isNotEmpty) {
       try {
         final snapshot = jsonDecode(snapshotRaw) as Map<String, dynamic>;
+        final year = int.tryParse('${snapshot['season']}');
+        if (year != null && year != season) {
+          throw TeamImportException('Captura el equipo de la temporada $season.');
+        }
         final capturedTeams = _firstNonEmptyMap([
           snapshot['teamDetails'],
           snapshot['teams'],
@@ -60,6 +64,8 @@ class TeamImportService {
         pickedJson = Map<String, dynamic>.from(
           capturedTeams as Map? ?? const <String, dynamic>{},
         );
+      } on TeamImportException {
+        rethrow;
       } catch (_) {
         throw TeamImportException(
           'La sesión guardada está dañada. Inicia sesión de nuevo.',

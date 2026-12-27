@@ -115,6 +115,7 @@ class StrategyPlanner {
           for (final prediction in [...drivers, ...constructors]) {
             final forecast = priceEngine.forecast(
               prediction: prediction,
+              season: projection.season,
               previousPoints: nextHistories[prediction.assetId] ?? const [],
             );
             nextPrices[prediction.assetId] =

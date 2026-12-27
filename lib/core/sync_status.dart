@@ -68,6 +68,7 @@ class SyncController extends Notifier<SyncState> {
     } catch (e) {
       state = state.copyWith(syncing: false, fatalError: e.toString());
     }
+    if (season != ref.read(currentSeasonProvider)) await syncNow();
   }
 }
 

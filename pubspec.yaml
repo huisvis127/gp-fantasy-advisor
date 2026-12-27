@@ -1,7 +1,7 @@
 name: gp_fantasy_advisor
 description: "Polewise car — asesor no oficial para F1 Fantasy."
 publish_to: "none"
-version: 1.6.7+46
+version: 1.6.8+47
 
 environment:
   sdk: ">=3.10.0 <4.0.0"
@@ -95,6 +95,7 @@ flutter:
         - asset: assets/fonts/BarlowCondensed-ExtraBold.ttf
           weight: 800
   assets:
+    - assets/fantasy_2026.json
     - assets/privacy.txt
     - assets/fonts/OFL-Barlow.txt
     - assets/fonts/OFL-JetBrainsMono.txt

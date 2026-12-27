@@ -44,7 +44,7 @@ class _MyTeamScreenState extends ConsumerState<MyTeamScreen> {
   bool _importing = false;
   String? _importError;
   String? _boostedDriverId;
-  double? _budgetCapMillions;
+
   double _storedBankMillions = 0;
   int _freeTransfersAvailable = 2;
 
@@ -110,10 +110,21 @@ class _MyTeamScreenState extends ConsumerState<MyTeamScreen> {
     final totalCost = chosenIds.fold<double>(0, (sum, id) => sum + priceOf(id));
     final isComplete =
         !_drivers.contains(null) && !_constructors.contains(null);
-    _budgetCapMillions ??= _loadedFromStorage && isComplete
-        ? totalCost + _storedBankMillions
+    // Revalue the saved lineup, never the temporary edits. New forecasts,
+    // a completed import or a GP change can arrive in any order.
+    final original = teamAsync.valueOrNull;
+    final owned = [
+      ...?original?.driverIds,
+      ...?original?.constructorIds,
+    ];
+    final ready = teamAsync.hasValue && !teamAsync.isLoading && !_importing &&
+        !driversAsync.isLoading && !constructorsAsync.isLoading &&
+        predictionsReady && owned.every(predById.containsKey);
+    final cap = original != null && original.isComplete
+        ? owned.fold<double>(original.remainingBudgetMillions,
+            (sum, id) => sum + priceOf(id))
         : GameRules.initialBudgetMillions;
-    final remaining = _budgetCapMillions! - totalCost;
+    final remaining = ((cap - totalCost) * 100).round() / 100;
 
     // Boost: el piloto del equipo con más puntos esperados (×2).
     String? boostId;
@@ -324,9 +335,9 @@ class _MyTeamScreenState extends ConsumerState<MyTeamScreen> {
               ),
               const SizedBox(height: 12),
               TransferNote(
-                isError: remaining < 0,
+                isError: ready && remaining < 0,
                 child: Text(
-                  remaining >= 0
+                  !ready ? "—" : remaining >= 0
                       ? '${strings.t('cost')} ${totalCost.toStringAsFixed(1)} M\$  ·  ${strings.t('bank')} ${remaining.toStringAsFixed(1)} M\$'
                       : '${strings.t('over_budget')} ${(-remaining).toStringAsFixed(1)} M\$',
                 ),
@@ -337,7 +348,7 @@ class _MyTeamScreenState extends ConsumerState<MyTeamScreen> {
                   Expanded(
                     child: ElevatedButton(
                       onPressed:
-                          isComplete && remaining >= 0 && predictionsReady
+                          isComplete && remaining >= 0 && ready
                           ? () => _save(remaining, selectedBoostId)
                           : null,
                       child: Text(strings.t('save_team')),
@@ -516,7 +527,7 @@ class _MyTeamScreenState extends ConsumerState<MyTeamScreen> {
         }
         _storedBankMillions = team.remainingBudgetMillions;
         _boostedDriverId = team.boostedDriverId;
-        _budgetCapMillions = null;
+        _freeTransfersAvailable = team.freeTransfersAvailable;
         _importing = false;
       });
       await ref.read(myTeamProvider.notifier).save(team);

@@ -43,6 +43,7 @@ class LiveFantasySnapshot {
     required this.updatedAt,
     required this.assets,
     this.deadline,
+    this.isStale = false,
   });
 
   final int season;
@@ -53,6 +54,13 @@ class LiveFantasySnapshot {
   final bool isLocked;
   final DateTime updatedAt;
   final DateTime? deadline;
+  final bool isStale;
+
+  LiveFantasySnapshot stale() => LiveFantasySnapshot(
+    season: season, round: round, meetingName: meetingName,
+    sessionName: sessionName, isLive: false, isLocked: isLocked,
+    updatedAt: updatedAt, deadline: deadline, assets: assets, isStale: true,
+  );
   final List<LiveAssetScore> assets;
 
   double? pointsForTeam(MyTeam team) {

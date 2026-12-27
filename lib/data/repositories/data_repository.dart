@@ -4,6 +4,7 @@ import 'package:drift/drift.dart' show Value;
 
 import '../../domain/engine/driver_context.dart';
 import '../../domain/models/my_team.dart';
+import '../../domain/models/fantasy_round_snapshot.dart';
 import '../../domain/models/qualifying_result.dart';
 import '../../domain/models/race.dart';
 import '../../domain/models/race_result.dart';
@@ -38,6 +39,7 @@ class DataRepository {
     required OpenF1Api openF1,
     required FantasyApi fantasyApi,
     SyncCheckpoints? syncCheckpoints,
+    this.archiveLoader,
     DateTime Function()? now,
   }) : _db = db,
        _jolpica = jolpica,
@@ -47,6 +49,18 @@ class DataRepository {
        _now = now ?? DateTime.now;
 
   final AppDatabase _db;
+  final Future<String> Function()? archiveLoader;
+  bool _archiveReady = false;
+
+  Future<void> restoreArchive() async {
+    if (_archiveReady || archiveLoader == null) return;
+    if ((await _db.roster(2026, 23)).length != 33) {
+      final snapshots = _fantasyApi.archive2026(await archiveLoader!());
+      await _storeRounds(snapshots);
+    }
+    _archiveReady = true;
+  }
+
   final JolpicaApi _jolpica;
   // ignore: unused_field
   final OpenF1Api _openF1;
@@ -63,6 +77,7 @@ class DataRepository {
     bool forceCurrent = true,
   }) async {
     final report = SyncReport();
+    await _trySync(report, 'archivo 2026', restoreArchive);
     // Prioriza la temporada actual: el calendario visible no debe depender
     // de que terminen primero todas las descargas históricas.
     final seasonsToSync = [currentSeason, currentSeason - 1, currentSeason - 2];
@@ -216,8 +231,36 @@ class DataRepository {
 
   Future<void> _syncPrices(int season, SyncReport report) async {
     final snapshots = await _fantasyApi.getRecentRoundSnapshots(season);
+    if (snapshots.isEmpty) return;
+    if (snapshots.any((r) => r.season != season)) {
+      throw const FormatException('Temporada del Fantasy incorrecta');
+    }
+    await _storeRounds(snapshots);
+    report.pricesSynced += snapshots.last.prices.length;
+    // Repair older gaps, including advisor-only rounds. Isolate failed reads.
+    for (var gp = snapshots.first.round - 1; gp > 0; gp--) {
+      final cached = await _db.roster(season, gp);
+      if (cached.isNotEmpty &&
+          (await _db.fantasyPointsForRound(season, gp)).length == cached.length) {
+        continue;
+      }
+      final round = gp;
+      await _trySync(report, 'historial $season GP $round', () async {
+        final old = await _fantasyApi.closedRound(season, round);
+        await _storeRounds([old]);
+      });
+    }
+  }
+
+  Future<void> _storeRounds(List<FantasyRoundSnapshot> snapshots) =>
+      _db.transaction(() async {
+    for (final day in snapshots) {
+      if (day.entries.isNotEmpty && day.entries.length < 7) {
+        throw const FormatException('Catálogo de Fantasy incompleto');
+      }
+      await _db.cacheRoster(day.season, day.round, day.entries);
+    }
     final prices = snapshots.expand((snapshot) => snapshot.prices).toList();
-    report.pricesSynced += snapshots.lastOrNull?.prices.length ?? 0;
     await _db.upsertPrices(
       prices
           .map(
@@ -245,7 +288,7 @@ class DataRepository {
         )
         .toList();
     await _db.upsertFantasyPoints(completedPoints);
-  }
+  });
 
   // ---- Lecturas (siempre desde caché local; instantáneas) ----
 
@@ -259,8 +302,8 @@ class DataRepository {
     return rows.map(_raceRowToDomain).toList();
   }
 
-  Future<double?> currentPrice(String assetId, {required bool isConstructor}) =>
-      _db.latestPrice(assetId, isConstructor ? 'constructor' : 'driver');
+  Future<Map<String, String>> roster(int year, int round) =>
+      _db.roster(year, round);
 
   Future<List<ResultRow>> resultsForRound(int season, int round) =>
       _db.resultsForRound(season, round);
@@ -268,60 +311,52 @@ class DataRepository {
   Future<List<FantasyPriceRow>> recentPriceRows(
     String assetId, {
     required bool isConstructor,
+    required int season, required int round,
     int limit = 3,
   }) => _db.recentPrices(
     assetId,
     isConstructor ? 'constructor' : 'driver',
-    limit: limit,
+    season: season, round: round, limit: limit,
   );
 
   Future<List<int>> recentFantasyPoints(
     String assetId, {
     required bool isConstructor,
+    required int season, required int beforeRound,
     int limit = 2,
   }) async {
     final rows = await _db.recentFantasyPoints(
       assetId,
       isConstructor ? 'constructor' : 'driver',
-      limit: limit,
+      season: season, beforeRound: beforeRound, limit: limit,
     );
     return rows.map((row) => row.points).toList();
   }
 
-  Future<List<double>> recentPrices(
-    String assetId, {
-    required bool isConstructor,
-    int limit = 3,
-  }) async {
-    final rows = await _db.recentPrices(
-      assetId,
-      isConstructor ? 'constructor' : 'driver',
-      limit: limit,
-    );
-    return rows.map((row) => row.priceMillions).toList();
-  }
-
-  /// ¿Hay precios reales de la API de F1 Fantasy en caché? Si no, la UI
-  /// usa los precios estimados (y lo indica con un aviso).
-  Future<bool> hasRealPrices() => _db.hasAnyPrices();
-
   /// Construye el contexto de features de todos los pilotos (sección 5.1)
   /// para el GP indicado, usando SOLO datos anteriores a ese GP. Así el
   /// selector de carrera funciona también para GPs pasados (modo backtest).
-  Future<List<DriverContext>> buildDriverContexts(Race race) async {
-    final cutSeason = race.season;
-    final cutRound = race.round;
+  Future<List<DriverContext>> buildDriverContexts(Race race, {Race? cutoff}) async {
+    final cutSeason = cutoff?.season ?? race.season;
+    final cutRound = cutoff?.round ?? race.round;
 
-    // Parrilla: pilotos con resultados en la temporada del GP; si aún no
-    // hay (principio de temporada), los de la temporada anterior.
-    var roster = await _db.driverIdsWithResultsInSeason(cutSeason);
-    if (roster.isEmpty) {
-      roster = await _db.driverIdsWithResultsInSeason(cutSeason - 1);
+    // The entry list is known before the race. Never inspect a later GP.
+    final entries = await _db.roster(cutSeason, cutRound);
+    var ids = entries.keys.where((id) => entries[id] != id).toSet();
+    if (ids.isEmpty) {
+      final rounds = (await _db.roundsWithResults(cutSeason))
+          .where((r) => r < cutRound).toList()..sort();
+      final previous = rounds.isEmpty ? cutSeason - 1 : cutSeason;
+      final prior = rounds.isEmpty
+          ? ((await _db.roundsWithResults(previous)).toList()..sort())
+          : rounds;
+      if (prior.isNotEmpty) {
+        ids = (await _db.resultsForRound(previous, prior.last))
+            .map((r) => r.driverId).toSet();
+      }
     }
-    final driverRows = (await _db.allDrivers())
-        .where((d) => roster.isEmpty || roster.contains(d.id))
-        .toList();
-    final gridSize = driverRows.isEmpty ? 20 : driverRows.length;
+    final driverIds = ids.toList()..sort();
+    final gridSize = driverIds.isEmpty ? 20 : driverIds.length;
     const raceScoreByPosition = {
       1: 25,
       2: 18,
@@ -336,21 +371,21 @@ class DataRepository {
     };
 
     final contexts = <DriverContext>[];
-    for (final driver in driverRows) {
+    for (final driverId in driverIds) {
       final recent8 = await _db.resultsForDriver(
-        driver.id,
+        driverId,
         limit: 8,
         beforeSeason: cutSeason,
         beforeRound: cutRound,
       );
       final recentQuali = await _db.qualifyingForDriver(
-        driver.id,
+        driverId,
         limit: 8,
         beforeSeason: cutSeason,
         beforeRound: cutRound,
       );
       final circuitHistory = await _db.resultsForDriverAtCircuit(
-        driver.id,
+        driverId,
         race.circuitId,
         limit: 4,
         beforeSeason: cutSeason,
@@ -359,9 +394,7 @@ class DataRepository {
 
       // Constructor vigente en el momento del corte (el del resultado más
       // reciente antes del GP), no el último conocido globalmente.
-      final constructorId = recent8.isNotEmpty
-          ? recent8.first.constructorId
-          : driver.constructorId;
+      final constructorId = entries[driverId] ?? recent8.firstOrNull?.constructorId ?? '';
       final constructorRecent = await _db.resultsForConstructor(
         constructorId,
         limit: 6,
@@ -373,7 +406,7 @@ class DataRepository {
 
       contexts.add(
         DriverContext(
-          driverId: driver.id,
+          driverId: driverId,
           constructorId: constructorId,
           // Se pasan las 8 (no solo 5): la feature de ritmo reciente usa solo
           // las 5 más recientes internamente (take(5)) y la de consistencia
@@ -411,7 +444,9 @@ class DataRepository {
 
   // ---- Mi equipo ----
 
-  Future<void> saveMyTeam(MyTeam team, {int? season, int? round}) async {
+  Future<void> saveMyTeam(MyTeam team, {
+    int? season, int? round, DateTime? deadline,
+  }) => _db.transaction(() async {
     await _db.saveMyTeam(
       MyTeamTableCompanion.insert(
         driverIdsCsv: team.driverIds.join(','),
@@ -423,7 +458,9 @@ class DataRepository {
         freeTransfersAvailable: Value(team.freeTransfersAvailable),
       ),
     );
-    if (season != null && round != null) {
+    final savedAt = _now();
+    if (season != null && round != null && deadline != null &&
+        savedAt.isBefore(deadline) && team.isComplete) {
       await _db.saveTeamSnapshot(
         TeamSnapshotsCompanion.insert(
           season: season,
@@ -433,11 +470,11 @@ class DataRepository {
           remainingBudgetMillions: team.remainingBudgetMillions,
           boostedDriverId: Value(team.boostedDriverId),
           chipsUsedCsv: Value(team.chipsUsed.join(',')),
-          savedAt: DateTime.now(),
+          savedAt: savedAt,
         ),
       );
     }
-  }
+  });
 
   Future<List<TeamSnapshotRow>> teamSnapshots() => _db.allTeamSnapshots();
 

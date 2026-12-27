@@ -15,21 +15,21 @@ piloto,1982,Oscar Piastri,McLaren,23,423,18.4,Las Vegas Grand Prix (57),Australi
 constructor,2640,Audi,Audi,23,378,16.4,Italian Grand Prix (41),Miami Grand Prix (-27),6.6,13.4,6.8,28.2,20.3,0
 constructor,26,Haas F1 Team,Haas F1 Team,23,354,15.4,Chinese Grand Prix (65),Dutch Grand Prix (-20),7.4,11.8,4.4,30,26.1,0
 constructor,210,Williams,Williams,23,295,12.8,Miami Grand Prix (42),Spanish Grand Prix (-11),12,13.2,1.2,22.3,10,0
-piloto,11032,Isack Hadjar,Red Bull Racing,23,289,12.6,Belgian Grand Prix (38),Miami Grand Prix (-16),15.1,16.9,1.8,17.1,29.6,2.9
-piloto,114,Liam Lawson,Racing Bulls,23,234,10.2,Chinese Grand Prix (35),Miami Grand Prix (-12),6.5,12.1,5.6,19.3,28.3,0.3
+piloto,11032,Isack Hadjar,Red Bull Racing,20,289,14.4,Belgian Grand Prix (38),Miami Grand Prix (-16),15.1,16.9,1.8,17.1,29.9,3
+piloto,114,Liam Lawson,Racing Bulls,20,234,11.7,Chinese Grand Prix (35),Miami Grand Prix (-12),6.5,12.1,5.6,19.3,28.6,0.3
 piloto,18,Pierre Gasly,Alpine,23,179,7.8,Las Vegas Grand Prix (26),Azerbaijan Grand Prix (-15),12,9.6,-2.4,18.6,18.9,1
-piloto,118,Esteban Ocon,Haas F1 Team,23,168,7.3,Chinese Grand Prix (24),Dutch Grand Prix (-10),7.3,10.1,2.8,16.6,13.3,0
+piloto,118,Esteban Ocon,Haas F1 Team,18,168,9.3,Chinese Grand Prix (24),Dutch Grand Prix (-10),7.3,9.9,2.6,17,13.8,0
 piloto,125,Carlos Sainz,Williams,23,162,7,Chinese Grand Prix (28),Spanish Grand Prix (-18),11.8,8.6,-3.2,18.8,23.6,1
 piloto,11059,Franco Colapinto,Alpine,23,148,6.4,British Grand Prix (27),Singapore Grand Prix (-28),6.2,8.2,2,18,19.3,0.8
 piloto,11051,Gabriel Bortoleto,Audi,23,112,4.9,United States Grand Prix (17),Singapore Grand Prix (-29),6.4,7.6,1.2,14.7,32.9,0
 piloto,11149,Arvid Lindblad,Racing Bulls,23,110,4.8,Bahrain Grand Prix (28),Abu Dhabi Grand Prix (-18),6.2,8.2,2,13.4,43.3,1
 piloto,11031,Oliver Bearman,Haas F1 Team,23,94,4.1,Chinese Grand Prix (34),Monaco Grand Prix (-19),7.4,5,-2.4,18.8,53.2,2
 piloto,111,Nico Hulkenberg,Audi,23,74,3.2,Bahrain Grand Prix (19),Miami Grand Prix (-29),6.8,7.2,0.4,10.3,34.7,0
-piloto,116,Liam Lawson,Red Bull Racing,12,53,4.4,Italian Grand Prix (25),Azerbaijan Grand Prix (0),14.5,15.1,0.6,3.5,1.3,0
+piloto,116,Liam Lawson,Red Bull Racing,3,53,17.7,Italian Grand Prix (25),Dutch Grand Prix (12),14.5,14.9,0.4,3.6,2,0
 piloto,121,Sergio Perez,Cadillac,23,38,1.7,Chinese Grand Prix (20),Hungarian Grand Prix (-20),6,3,-3,12.7,19.8,0
 piloto,12,Fernando Alonso,Aston Martin,23,29,1.3,Dutch Grand Prix (24),Canadian Grand Prix (-26),10,3.6,-6.4,8.1,8.6,0
-piloto,130,Yuki Tsunoda,Racing Bulls,12,23,1.9,Italian Grand Prix (17),Azerbaijan Grand Prix (0),10.3,9.7,-0.6,2.4,0.5,0
-piloto,11167,Ryo Hirakawa,Haas F1 Team,5,16,3.2,Mexico City Grand Prix (16),São Paulo Grand Prix (0),6,6.6,0.6,2.4,0,0
+piloto,130,Yuki Tsunoda,Racing Bulls,3,23,7.7,Italian Grand Prix (17),Spanish Grand Prix (1),10.3,9.9,-0.4,2.3,1,0
+piloto,11167,Ryo Hirakawa,Haas F1 Team,1,16,16,Mexico City Grand Prix (16),Mexico City Grand Prix (16),6,6,0,2.7,0,0
 piloto,11205,Rafael Câmara,Haas F1 Team,4,13,3.3,Abu Dhabi Grand Prix (10),São Paulo Grand Prix (-9),6,4.2,-1.8,3.1,0.5,0
 piloto,11,Alexander Albon,Williams,23,-3,-0.1,Miami Grand Prix (20),Las Vegas Grand Prix (-20),11.6,3.2,-8.4,-0.9,9.4,0
 constructor,24,Aston Martin,Aston Martin,23,-90,-3.9,Las Vegas Grand Prix (40),Australian Grand Prix (-38),10.3,3,-7.3,-30,2.7,0

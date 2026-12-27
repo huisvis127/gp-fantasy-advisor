@@ -37,6 +37,11 @@ class AppDatabase extends _$AppDatabase {
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
+    beforeOpen: (_) async {
+      await customStatement('CREATE TABLE IF NOT EXISTS fantasy_roster ('
+          'season INTEGER, round INTEGER, asset TEXT, player TEXT, team TEXT, '
+          'PRIMARY KEY (season, round, asset))');
+    },
     onCreate: (m) async {
       await m.createAll();
     },
@@ -152,58 +157,50 @@ class AppDatabase extends _$AppDatabase {
     return rows.map((row) => row.read(results.round)!).toSet();
   }
 
-  Future<bool> hasAnyPrices() async {
-    final rows = await (select(fantasyPrices)..limit(1)).get();
-    return rows.isNotEmpty;
+  Future<Map<String, String>> roster(int year, int gp) async {
+    final rows = await customSelect(
+      'SELECT asset, team FROM fantasy_roster WHERE season = ? AND round = ?',
+      variables: [Variable.withInt(year), Variable.withInt(gp)],
+    ).get();
+    return {for (final row in rows) row.read<String>('asset'): row.read<String>('team')};
   }
 
-  Future<double?> latestPrice(String assetId, String assetType) async {
-    final rows =
-        await (select(fantasyPrices)
-              ..where(
-                (r) =>
-                    r.assetId.equals(assetId) & r.assetType.equals(assetType),
-              )
-              ..orderBy([
-                (r) => OrderingTerm.desc(r.season),
-                (r) => OrderingTerm.desc(r.round),
-              ])
-              ..limit(1))
-            .get();
-    return rows.isEmpty ? null : rows.first.priceMillions;
+  Future<void> cacheRoster(int year, int gp,
+      Map<String, ({String player, String team})> entries) async {
+    if (entries.isEmpty) return;
+    final old = await roster(year, gp);
+    if (old.length > entries.length) {
+      throw const FormatException('Parrilla de Fantasy incompleta');
+    }
+    await customStatement('DELETE FROM fantasy_roster WHERE season = ? AND round = ?', [year, gp]);
+    for (final entry in entries.entries) {
+      await customStatement('INSERT INTO fantasy_roster VALUES (?, ?, ?, ?, ?)',
+          [year, gp, entry.key, entry.value.player, entry.value.team]);
+    }
+    // Remove obsolete entrants only when a complete catalogue is available.
+    await (delete(fantasyPrices)..where((r) => r.season.equals(year) &
+        r.round.equals(gp) & r.assetId.isNotIn(entries.keys))).go();
+    await (delete(fantasyPointsTable)..where((r) => r.season.equals(year) &
+        r.round.equals(gp) & r.assetId.isNotIn(entries.keys))).go();
   }
 
   Future<List<FantasyPriceRow>> recentPrices(
-    String assetId,
-    String assetType, {
-    int limit = 3,
-  }) =>
-      (select(fantasyPrices)
-            ..where(
-              (r) => r.assetId.equals(assetId) & r.assetType.equals(assetType),
-            )
-            ..orderBy([
-              (r) => OrderingTerm.desc(r.season),
-              (r) => OrderingTerm.desc(r.round),
-            ])
-            ..limit(limit))
-          .get();
+    String assetId, String assetType, {
+    required int season, required int round, int limit = 3,
+  }) => (select(fantasyPrices)
+        ..where((r) => r.assetId.equals(assetId) & r.assetType.equals(assetType) &
+            r.season.equals(season) & r.round.isSmallerOrEqualValue(round))
+        ..orderBy([(r) => OrderingTerm.desc(r.round)])
+        ..limit(limit)).get();
 
   Future<List<FantasyPointsRow>> recentFantasyPoints(
-    String assetId,
-    String assetType, {
-    int limit = 2,
-  }) =>
-      (select(fantasyPointsTable)
-            ..where(
-              (r) => r.assetId.equals(assetId) & r.assetType.equals(assetType),
-            )
-            ..orderBy([
-              (r) => OrderingTerm.desc(r.season),
-              (r) => OrderingTerm.desc(r.round),
-            ])
-            ..limit(limit))
-          .get();
+    String assetId, String assetType, {
+    required int season, required int beforeRound, int limit = 2,
+  }) => (select(fantasyPointsTable)
+        ..where((r) => r.assetId.equals(assetId) & r.assetType.equals(assetType) &
+            r.season.equals(season) & r.round.isSmallerThanValue(beforeRound))
+        ..orderBy([(r) => OrderingTerm.desc(r.round)])
+        ..limit(limit)).get();
 
   Future<List<ResultRow>> resultsForDriverAtCircuit(
     String driverId,

@@ -1,6 +1,6 @@
 # Polewise car
 
-Aplicación Android y Windows no oficial para preparar equipos de F1 Fantasy, consultar datos de pista y analizar ligas. Versión local: **1.6.7+46**, comprobada con cuenta real en una variante Android de prueba y pendiente de distribución por Play. No está afiliada a Formula One Licensing B.V.
+Aplicación Android y Windows no oficial para preparar equipos de F1 Fantasy, consultar datos de pista y analizar ligas. Versión de desarrollo **1.6.8+47**. La rama `archive/polewise-car-1.6.7-46` conserva la base auditada. Esta revisión aún no se ha enviado a Play. No está afiliada a Formula One Licensing B.V.
 
 El [cierre de recuperación de datos](docs/reports/cierre-recuperacion-2026-11-03.md)
 documenta las correcciones de entrenamientos, ligas, sustituciones y puntos,

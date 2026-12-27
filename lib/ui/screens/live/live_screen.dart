@@ -66,6 +66,12 @@ class LiveScreen extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        if (snapshot.isStale)
+          StatusBanner(
+            message: "${strings.t('live_unavailable')} · $updated",
+            isError: true,
+            onRetry: () => ref.invalidate(liveFantasyProvider),
+          ),
         HeroCard(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,

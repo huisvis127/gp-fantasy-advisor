@@ -16,6 +16,7 @@ class PriceForecastEngine {
 
   PriceForecast forecast({
     required AssetPrediction prediction,
+    int season = 2026,
     required List<int> previousPoints,
   }) {
     final hasOfficialHistory = previousPoints.length >= 2;
@@ -77,7 +78,7 @@ class PriceForecastEngine {
         PriceBandProbability(
           band: bands[i],
           probability: probabilities[i],
-          priceDeltaMillions: deltaForBand(bands[i], prediction.priceMillions),
+          priceDeltaMillions: deltaForBand(bands[i], prediction.priceMillions, season: season),
         ),
     ];
 
@@ -90,9 +91,10 @@ class PriceForecastEngine {
       projectedDeltaMillions: deltaForBand(
         projectedBand,
         prediction.priceMillions,
+        season: season,
       ),
       requiredForGood: thresholds[1].ceil(),
-      requiredForGreat: thresholds[2].ceil(),
+      requiredForGreat: thresholds[2].floor() + 1,
       bandProbabilities: List.unmodifiable(bandProbabilities),
       hasOfficialHistory: hasOfficialHistory,
     );
@@ -104,7 +106,8 @@ class PriceForecastEngine {
     required List<int> previousPoints,
   }) {
     final known = previousPoints.take(2).fold<int>(0, (sum, p) => sum + p);
-    return boundary * 3 * price - known;
+    // Integer hundredths avoid rounding an exact threshold up by one point.
+    return (boundary * 10).round() * 3 * (price * 10).round() / 100 - known;
   }
 
   PricePerformanceBand bandForPpm(double ppm) {
@@ -114,14 +117,19 @@ class PriceForecastEngine {
     return PricePerformanceBand.great;
   }
 
-  double deltaForBand(PricePerformanceBand band, double price) {
+  double deltaForBand(PricePerformanceBand band, double price, {int season = 2026}) {
     final premium = price >= premiumBoundaryMillions;
-    return switch (band) {
+    final raw = switch (band) {
       PricePerformanceBand.terrible => premium ? -0.3 : -0.6,
       PricePerformanceBand.poor => premium ? -0.1 : -0.2,
       PricePerformanceBand.good => premium ? 0.1 : 0.2,
       PricePerformanceBand.great => premium ? 0.3 : 0.6,
     };
+    // Empirical bounds from the 2026 archive only.
+    if (season != 2026 || price < 3 || price > 34) return raw;
+    final tenths = (price * 10).round();
+    final next = (tenths + (raw * 10).round()).clamp(30, 340);
+    return (next - tenths) / 10;
   }
 
   double _averagePpm({required double price, required List<num> points}) {

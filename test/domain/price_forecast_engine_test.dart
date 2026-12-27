@@ -17,6 +17,19 @@ AssetPrediction _prediction({double points = 20, double price = 10}) =>
 void main() {
   const engine = PriceForecastEngine();
 
+  test('2026 price bounds and strict integer thresholds', () {
+    expect(engine.deltaForBand(PricePerformanceBand.terrible, 3), 0);
+    expect(engine.deltaForBand(PricePerformanceBand.great, 34), 0);
+    expect(engine.deltaForBand(PricePerformanceBand.great, 33.9), 0.1);
+    expect(engine.deltaForBand(PricePerformanceBand.great, 34, season: 2027), 0.3);
+    expect(engine.forecast(prediction: _prediction(price: 34),
+        previousPoints: const [60, 60]).riseProbability, 0);
+    expect(engine.forecast(prediction: _prediction(price: 9.6),
+        previousPoints: const [20, 6]).requiredForGreat, 9);
+    expect(engine.forecast(prediction: _prediction(price: 10),
+        previousPoints: const [20, 7]).requiredForGreat, 10);
+  });
+
   test('calcula los puntos necesarios con la ventana de tres carreras', () {
     final required = engine.requiredPoints(
       boundary: PriceForecastEngine.goodBoundary,

@@ -38,10 +38,6 @@ class PriceForecast {
   final bool hasOfficialHistory;
 
   double get riseProbability => bandProbabilities
-      .where(
-        (item) =>
-            item.band == PricePerformanceBand.good ||
-            item.band == PricePerformanceBand.great,
-      )
+      .where((item) => item.priceDeltaMillions > 0)
       .fold(0.0, (sum, item) => sum + item.probability);
 }
