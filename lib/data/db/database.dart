@@ -301,7 +301,11 @@ class AppDatabase extends _$AppDatabase {
   }
 
   Future<void> saveMyTeam(MyTeamTableCompanion row) async {
-    await into(myTeamTable).insertOnConflictUpdate(row);
+    // INTEGER PRIMARY KEY aliases rowid. Omitting it allocates 1, 2, ...
+    // even with a DEFAULT 0 clause. Always update the same draft.
+    await into(myTeamTable).insertOnConflictUpdate(
+      row.copyWith(id: const Value(0)),
+    );
   }
 
   Future<void> saveTeamSnapshot(TeamSnapshotsCompanion row) async {
@@ -328,10 +332,16 @@ class AppDatabase extends _$AppDatabase {
           .get();
 
   Future<MyTeamRow?> loadMyTeam() async {
-    final rows = await (select(
-      myTeamTable,
-    )..where((r) => r.id.equals(0))).get();
-    return rows.isEmpty ? null : rows.first;
+    final draft = await (select(myTeamTable)
+          ..where((r) => r.id.equals(0)))
+        .getSingleOrNull();
+    if (draft != null) return draft;
+    // Older builds created a new row on every save. Recover the most recent
+    // without deleting any older draft or touching the per-GP snapshots.
+    return (select(myTeamTable)
+          ..orderBy([(r) => OrderingTerm.desc(r.id)])
+          ..limit(1))
+        .getSingleOrNull();
   }
 }
 

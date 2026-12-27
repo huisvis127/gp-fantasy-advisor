@@ -116,6 +116,22 @@ void main() {
     expect(grid.singleWhere((d) => d.driverId == 'lawson').constructorId, 'red_bull');
   });
 
+  test('recover the newest legacy draft, then use a stable row', () async {
+    for (final bank in [3.0, 7.0]) {
+      await db.into(db.myTeamTable).insert(MyTeamTableCompanion.insert(
+        driverIdsCsv: 'a,b,c,d,e', constructorIdsCsv: 'f,g',
+        remainingBudgetMillions: bank, source: 'manual',
+      ));
+    }
+    final restored = (await repo.loadMyTeam())!;
+    expect(restored.remainingBudgetMillions, 7);
+    await repo.saveMyTeam(restored.copyWith(remainingBudgetMillions: 5));
+    await repo.saveMyTeam(restored.copyWith(remainingBudgetMillions: 6));
+    expect((await db.loadMyTeam())!.id, 0);
+    expect((await repo.loadMyTeam())!.remainingBudgetMillions, 6);
+    expect(await db.select(db.myTeamTable).get(), hasLength(3));
+  });
+
   test('editing after lock or offline leaves the historical team intact', () async {
     const team = MyTeam(driverIds: ['a','b','c','d','e'],
         constructorIds: ['f','g'], remainingBudgetMillions: 2);
